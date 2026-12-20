@@ -55,3 +55,20 @@ s053,EM-107,Verbatim,US,Fox News,https://www.foxnews.com/tech/fake-account-recov
 s054,EM-096,Verbatim,US,ClickOnDetroit,https://www.clickondetroit.com/news/national/2023/01/31/how-to-spot-this-paypal-invoice-scam
 s055,WEB-115,Verbatim,UK,Which? scam alerts log,https://www.which.co.uk/news/2021/10/scams-impact-on-victims-costs-9-3-billion-a-year/
 s056,EM-118,Partial verbatim,Global,Malwarebytes,https://www.malwarebytes.com/blog/scams/2026/06/total-access-to-all-your-devices-sextortion-scammers-strike-again
+g001,GN-001,Official template,UK,NHS service manual: Writing NHS messages,https://service-manual.nhs.uk/content/writing-nhs-messages
+g002,GN-002,Official template,UK,NHS service manual: Writing NHS messages,https://service-manual.nhs.uk/content/writing-nhs-messages
+g003,GN-005,Official template,UK,NHS service manual: Writing NHS messages,https://service-manual.nhs.uk/content/writing-nhs-messages
+g004,GN-006,Official example,UK,NHS service manual: Writing NHS messages,https://service-manual.nhs.uk/content/writing-nhs-messages
+g005,GN-008,Official example,UK,GOV.UK: NHS screening text message principles,https://www.gov.uk/government/publications/nhs-population-screening-effective-text-message-use/screening-text-message-principles
+g006,GN-009,Official template,UK,Digital Health and Care Wales,https://dhcw.nhs.wales/ig/ig-documents/ig-support-for-primary-care/quick-guide-to-my-health-text-messaging-for-appointment-reminders-pdf/
+g007,GN-010,Official template,UK,NHS Greater Glasgow and Clyde,https://www.nhsggc.scot/?p=110940
+g008,GN-011,Official template,UK,NHS Greater Glasgow and Clyde,https://www.nhsggc.scot/?p=110940
+g009,GN-012,Official template,UK,NHS Greater Glasgow and Clyde,https://www.nhsggc.scot/?p=110940
+g010,GN-013,Official template,UK,Digital Health and Care Wales,https://dhcw.nhs.wales/nhs-wales-app-resource-centre/gp-practice-toolkit/configurable-messages-for-practices/
+g011,GN-015,Official example,UK,AIB,https://www.business.aib.ie/text-alerts
+g012,GN-016,Official example (partial),UK,AIB,https://www.business.aib.ie/text-alerts
+g013,GN-017,Official example,UK,M&S Bank,https://bank.marksandspencer.com/security/text-messages/
+g014,GN-018,Official example (partial),UK,M&S Bank,https://bank.marksandspencer.com/security/text-messages/
+g015,GN-025,Official example,US,IHS newsletter (Feb 2026); Daily Voice,https://www.ihs.gov/sites/oit/themes/responsive2017/display_objects/documents/February2026_DIS_Newsletter.pdf
+g016,GN-048,User-reported,UK,Scope forum,https://forum.scope.org.uk/discussion/comment/558178
+g017,GN-049,User-reported,UK,Apple Support Community; Google,https://support.google.com/accounts/answer/3367674
