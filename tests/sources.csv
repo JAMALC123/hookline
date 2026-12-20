@@ -1,0 +1,57 @@
+id,source_id,fidelity,region,source,source_url
+s001,SM-001,Verbatim,UK,Trend Micro,https://news.trendmicro.com/2025/05/16/evri-text-scam
+s002,SM-003,Verbatim,UK,GB News,https://www.gbnews.com/money/fraud-warning-festive-criminals-phone
+s003,SM-005,Verbatim,UK,GB News,https://www.gbnews.com/money/fraud-warning-festive-criminals-phone
+s004,SM-006,Official example,UK,Royal Mail: Spot the Scam,https://royalmail.com/help/scam-examples
+s005,SM-007,Official example,UK,Royal Mail: Spot the Scam,https://royalmail.com/help/scam-examples
+s006,EM-009,Official example,UK,Royal Mail: Spot the Scam,https://royalmail.com/help/scam-examples
+s007,EM-010,Official example,UK,Royal Mail: Spot the Scam,https://royalmail.com/help/scam-examples
+s008,SM-011,Partial verbatim,UK,Yahoo News UK,https://uk.news.yahoo.com/royal-mail-scam-alert-people-143619100.html
+s009,SM-013,Verbatim,UK,Evening Standard via inkl,https://inkl.com/news/what-is-the-local-depot-27-scam-royal-mail-phishing-text-about-a-missed-delivery
+s010,EM-016,Verbatim,UK,Chartered Trading Standards Institute,https://www.tradingstandards.uk/news-policy-campaigns/news-room/2020/royal-mail-delivery-scam-hits-inboxes-as-christmas-approaches/
+s011,SM-017,Verbatim,US,Hawaii Tribune-Herald,https://www.hawaiitribune-herald.com/syndicated/the-delivery-text-that-isnt-from-the-post-office-how-the-fake-package-scam-works-and-why-it-spikes-before-the-holidays
+s012,SM-018,Verbatim,US,Snopes,https://www.snopes.com/fact-check/usps-text-message-scam/
+s013,SM-020,Verbatim,UK,RAC (citing Which?),https://www.rac.co.uk/drive/news/motoring-news/scam-alert-drivers-urged-to-avoid-clicking-on-fraud-dvla-message
+s014,EM-021,Verbatim,UK,Which?,https://act.which.co.uk/s/6388256/NZSrZ5xdn
+s015,SM-029,Verbatim,US,FOX 5 New York,https://www.fox5ny.com/news/text-message-scam-unpaid-toll
+s016,SM-031,Partial verbatim,UK,GB News,https://www.gbnews.com/money/dwp-scam-pensioner-winter-fuel-payment
+s017,SM-032,Partial verbatim,UK,STV News,https://news.stv.tv/scotland/scots-warned-over-scam-text-messages-offering-help-with-heating-bills
+s018,SM-039,Verbatim,UK,Norfolk Trading Standards via Beinsure,https://beinsure.com/news/nationwide-fraudulent-texts-target-uk-customers-during-festive-season/
+s019,SM-041,Verbatim,UK,Gazette (Newsquest),https://www.gazette-news.co.uk/news/19194884.hsbc-barclays-lloyds-halifax-customers-sent-urgent-scam-warning/
+s020,SM-049,Verbatim,US,Apple Support Community,https://discussions.apple.com/thread/256316080
+s021,SM-050,Reported sample,US,MalwareTips,https://malwaretips.com/blogs/?p=493069
+s022,SM-053,Verbatim,UK,EE Community,https://community.ee.co.uk/t5/Security/Text-scam-Payment-Direct-Debit-failure-message/td-p/893888
+s023,SM-054,Verbatim,UK,EE Community,https://community.ee.co.uk/t5/Security/Text-scam-Payment-Direct-Debit-failure-message/m-p/1066283
+s024,SM-055,Verbatim,UK,EE Community,https://community.ee.co.uk/t5/Contracts-Billing/Is-this-a-scam-text/td-p/1562466
+s025,SM-056,Verbatim,UK,EE Community,https://community.ee.co.uk/t5/Security/Text-scam-Payment-Direct-Debit-failure-message/m-p/1009565/highlight/true
+s026,SM-057,Verbatim,UK,EE Community,https://community.ee.co.uk/t5/Security/SMS-from-EE/td-p/1340736
+s027,SM-058,Verbatim,UK,EE Community,https://community.ee.co.uk/t5/Security/Text-scam-Payment-Direct-Debit-failure-message/m-p/1009565/highlight/true
+s028,SM-059,Verbatim,UK,EE Community,https://community.ee.co.uk/t5/Security/Text-scam-Payment-Direct-Debit-failure-message/m-p/1049074
+s029,EM-098,Verbatim,US,Snopes,https://www.snopes.com:443/fact-check/norton-email-renewal-scam/
+s030,EM-099,Reported sample,US,MalwareTips,https://malwaretips.com/blogs/?p=366890
+s031,SM-100,Verbatim,Global,Trend Micro,https://news.trendmicro.com/2025/05/26/icloud-storage-scam/
+s032,SM-101,Verbatim,Global,Trend Micro,https://news.trendmicro.com/2025/05/26/icloud-storage-scam/
+s033,EM-102,Verbatim,Global,Snopes,https://www.snopes.com/fact-check/icloud-storage-scam-email/
+s034,EM-108,Verbatim,UK,Which?,https://www.which.co.uk/news/article/tv-licence-scams-are-soaring-how-to-spot-a-dodgy-message-aAagk1z9ZZPm
+s035,EM-110,Verbatim,UK,The Guardian (via BizToc),https://biztoc.com/x/51592a5e9299c585
+s036,SM-061,Verbatim,UK,Yahoo News UK,https://uk.news.yahoo.com/cruel-whatsapp-scam-targeting-parents-104835475.html
+s037,SM-062,Verbatim,UK,Yahoo News UK,https://uk.news.yahoo.com/cruel-whatsapp-scam-targeting-parents-104835475.html
+s038,SM-064,Verbatim,UK,Which?,https://www.which.co.uk/news/article/notorious-hi-mum-and-dad-scam-spreads-from-whatsapp-to-text-message-an7N34c0gVbP
+s039,SM-065,Verbatim,US,Fox News CyberGuy,https://www.foxnews.com/tech/hi-mom-text-scam-how-to-spot-fake-emergency-texts
+s040,WA-066,Verbatim,AU,Canberra Times,https://www.canberratimes.com.au/story/7860500/hi-mum-scam-almost-became-a-reality-for-my-mum/
+s041,WA-067,Verbatim,UK,News of Bahrain (reprint),https://www.newsofbahrain.com/en/article/hey-mum-whatsapp-scammers-are-duping-parents-by-pretending-to-be-their-c-wk_post-83097.md
+s042,WA-071,Partial verbatim,UK,Which? scam alerts log,https://www.which.co.uk/news/2021/10/scams-impact-on-victims-costs-9-3-billion-a-year/
+s043,WA-073,Verbatim,EU,Bitdefender,https://www.bitdefender.com/en-us/blog/hotforsecurity/whatsapp-enabled-vote-for-my-child-scams-are-rapidly-spreading-across-europe-bitdefender-lab-warns
+s044,WA-074,Verbatim,FR / BE / ES,Bitdefender,https://www.bitdefender.com/en-us/blog/hotforsecurity/vote-for-my-child-whatsapp-scam-spreads-in-europe-2026
+s045,FB-094,Verbatim,Global,TMJ4; Sophos,https://www.tmj4.com/call4action/watch-out-for-a-is-this-you-facebook-message
+s046,FB-093,Reported sample,Global,MalwareTips,https://malwaretips.com/blogs/meta-suspension-pending-review/
+s047,SM-088,Verbatim,US / Global,Nomorobo,https://www.nomorobo.com/?p=1662
+s048,SM-089,Verbatim,US / Global,Norton,https://us.norton.com/blog/online-scams/wrong-number-text
+s049,SM-081,Partial verbatim,US,ConsumerAffairs,https://www.consumeraffairs.com/news/job-scams-are-multiplying-and-costing-victims-thousands-101724.html
+s050,IM-090,Verbatim,US,Malwarebytes,https://www.malwarebytes.com/?p=472179
+s051,SM-104,Verbatim,US / Global,Guardio via Inc.,https://inc.com/ava-levinson/amazon-phishing-scam-text-experts/91299192
+s052,EM-106,Verbatim,UK,Malwarebytes,https://www.malwarebytes.com/blog/news/2026/04/scammers-pose-as-amazon-support-to-steal-your-account
+s053,EM-107,Verbatim,US,Fox News,https://www.foxnews.com/tech/fake-account-recovery-amazon-email
+s054,EM-096,Verbatim,US,ClickOnDetroit,https://www.clickondetroit.com/news/national/2023/01/31/how-to-spot-this-paypal-invoice-scam
+s055,WEB-115,Verbatim,UK,Which? scam alerts log,https://www.which.co.uk/news/2021/10/scams-impact-on-victims-costs-9-3-billion-a-year/
+s056,EM-118,Partial verbatim,Global,Malwarebytes,https://www.malwarebytes.com/blog/scams/2026/06/total-access-to-all-your-devices-sextortion-scammers-strike-again
