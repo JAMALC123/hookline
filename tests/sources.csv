@@ -72,3 +72,36 @@ g014,GN-018,Official example (partial),UK,M&S Bank,https://bank.marksandspencer.
 g015,GN-025,Official example,US,IHS newsletter (Feb 2026); Daily Voice,https://www.ihs.gov/sites/oit/themes/responsive2017/display_objects/documents/February2026_DIS_Newsletter.pdf
 g016,GN-048,User-reported,UK,Scope forum,https://forum.scope.org.uk/discussion/comment/558178
 g017,GN-049,User-reported,UK,Apple Support Community; Google,https://support.google.com/accounts/answer/3367674
+g018,GN-063,User-reported,UK,Trustpilot review (Oct 2024),https://uk.trustpilot.com/review/srewfix.co.uk?page=2
+g019,GV-01,Full except last clause,UK,Financial Ombudsman DRN-5045074,https://www.financial-ombudsman.org.uk/decision/DRN-5045074.pdf
+g020,GV-02,Full,UK,Financial Ombudsman DRN-5045074,https://www.financial-ombudsman.org.uk/decision/DRN-5045074.pdf
+g021,GV-03,Full,UK,Financial Ombudsman DRN-3352485,https://www.financial-ombudsman.org.uk/decision/DRN-3352485.pdf
+g022,GV-04,Full,UK,Financial Ombudsman DRN-3352485,https://www.financial-ombudsman.org.uk/decision/DRN-3352485.pdf
+g023,GV-05,Full except end of last merchant name,UK,Financial Ombudsman DRN-4641026,https://www.financial-ombudsman.org.uk/decision/DRN-4641026.pdf
+g024,GV-06,Full,UK,Financial Ombudsman DRN3727755,https://www.financial-ombudsman.org.uk/decision/DRN3727755.pdf
+g025,GV-07,Full,UK,MoneySavingExpert forum,https://forums.moneysavingexpert.com/showthread.php?t=4961975
+g026,GV-10,Full,UK,temporary-number.online,https://temporary-number.online/show/%2B447598328056
+g027,GV-11,Full (code masked by site),UK,longsms.net,https://longsms.net/en
+g028,GV-12,Full except tail,UK,DPD Local tariff guide,https://www.dpdlocal.co.uk/pdf/dpdlocal_tariffguide.pdf
+g029,GV-13,Full,UK,DPD Local tariff guide,https://www.dpdlocal.co.uk/pdf/dpdlocal_tariffguide.pdf
+g030,GV-14,Full (first line),UK,DPD UK tariff guide,https://www.scribd.com/document/307056945/DPD-Tariff-Guide
+g031,GV-15,Full except address,UK,DPD UK tariff guide,https://www.scribd.com/document/307056945/DPD-Tariff-Guide
+g032,GV-16,Full,UK,Mumsnet,https://www.mumsnet.com/talk/_chat/4748729-evri-delivery
+g033,GV-17,Full,UK,NHS North East and North Cumbria ICB,https://nenc-teesvalley.icb.nhs.uk/sms-vaccination-appointment-invites/
+g034,GV-19,Full (practice's own example),UK,The Glen Medical Group,https://www.theglenmedicalgroup.nhs.uk/coronavirus/covid-vaccination-text-invite/
+g035,GV-20,Full (NHS example),UK,NHS North East London ICB,https://primarycare.northeastlondon.icb.nhs.uk/wp-content/uploads/2024/12/SMS-reduction-advice-v2.pdf
+g036,GV-21,Full,UK,GOV.UK,https://www.gov.uk/government/news/nhs-covid-19-app-emails-and-sms-messages
+g037,GV-22,Full except name greeting,UK,Mumsnet,https://www.mumsnet.com/talk/coronavirus/4117540-NHS-test-trace-text-message
+g038,GV-23,Full,UK,mytempsms.com,https://mytempsms.com/receive-sms-online/uk-phone-number-3744482569.html
+g039,GV-24,Full,UK,tempsmsonline.com,https://tempsmsonline.com/receive-sms/amazon/united-kingdom/
+g040,GV-25,Full,UK,tempsmsonline.com,https://tempsmsonline.com/receive-sms/amazon/united-kingdom/
+g041,GV-26,Full,UK,voxisim.com,https://voxisim.com/services/receive-sms
+g042,GV-28,Full,US inbox,mobilesms.io,https://mobilesms.io/free/us/
+g043,GV-29,Full,US inbox,mobilesms.io,https://mobilesms.io/free/us/
+g044,GV-30,Full (code masked by site),UK,longsms.net,https://longsms.net/en
+g045,GV-31,Full,UK,receive-smss.com,https://receive-smss.com/sms/447367524129/
+g046,GV-32,Full,UK,Head for Points forum,https://www.headforpoints.com/forums/topic/to-protect-your-account-were-replacing-your-barclaycard-ending-in-xxxx/
+g047,GV-33,Full (code removed by site),US inbox,receive-smss.live,https://receive-smss.live/sms/us/12542551384
+g048,GV-34,Full,UK,Financial Ombudsman DRN-4576730,https://www.financial-ombudsman.org.uk/decision/DRN-4576730.pdf
+g049,GV-35,Full (regulator's own example),UK,The Pensions Regulator,https://www.thepensionsregulator.gov.uk/ae-questions-and-answers/re-enrolment/did-you-receive-a-text-message-from-us
+g050,GV-36,Council's own example (from image description),UK,Leeds City Council,https://www.leeds.gov.uk/council-tax/text-email-and-phone-messages
