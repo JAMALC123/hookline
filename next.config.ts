@@ -9,6 +9,22 @@ const nextConfig: NextConfig = {
     "/**/*": ["./prompts/**/*"],
   },
   partialPrefetching: true,
+  // Basic security headers for every page (step 2.8).
+  // A full Content-Security-Policy needs nonces for Next's inline scripts; that's a later step.
+  async headers() {
+    return [
+      {
+        source: "/:path*",
+        headers: [
+          { key: "Content-Security-Policy", value: "frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'" },
+          { key: "X-Frame-Options", value: "DENY" },
+          { key: "Referrer-Policy", value: "no-referrer" },
+          { key: "X-Content-Type-Options", value: "nosniff" },
+          { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=(), payment=()" },
+        ],
+      },
+    ];
+  },
   turbopack: {
     rules: {
       "*.css": {

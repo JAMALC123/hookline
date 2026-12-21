@@ -1,0 +1,103 @@
+// Words and small helpers for the Check page (plan step 2.8).
+// Kept apart from the React code so it can be tested offline (npm run check:ui).
+//
+// Rules this file must keep (brief: "Verdict rules"):
+// - Our own words never call a message "safe". The best result is "No red flags found",
+//   always with "check through the official route".
+// - Nothing here turns text into a link. Evidence is shown as plain text only.
+import type { Verdict } from "./verdict";
+
+export type Level = Verdict["verdict"];
+
+export type LevelCopy = {
+  /** Big words on the traffic-light card. */
+  headline: string;
+  /** One line under the headline. */
+  sub: string;
+  /** Spoken by screen readers before the headline, and shown as a badge. */
+  badge: string;
+};
+
+export const LEVEL_COPY: Record<Level, LevelCopy> = {
+  scam: {
+    badge: "Red",
+    headline: "This looks like a scam",
+    sub: "Don't click, call or reply. Don't send money or codes.",
+  },
+  suspicious: {
+    badge: "Amber",
+    headline: "Be careful: this could be a scam",
+    sub: "Don't use anything in the message until you've checked it another way.",
+  },
+  no_red_flags: {
+    badge: "Still verify",
+    headline: "No red flags found",
+    sub: "That doesn't prove it's genuine. Check it through the official route.",
+  },
+};
+
+/** Plain-English names for scam_type (lib/scam-types.json). "none" has no label. */
+export const SCAM_TYPE_LABEL: Record<string, string> = {
+  hi_mum: "\"Hi Mum\" or new-number scam",
+  parcel: "Parcel delivery scam",
+  tax_refund: "Tax refund scam",
+  government: "Fake government message",
+  bank_impersonation: "Fake bank message",
+  subscription: "Fake subscription or renewal",
+  romance: "Romance scam",
+  investment: "Investment scam",
+  job_task: "Job or task scam",
+  marketplace: "Marketplace scam",
+  energy_refund: "Energy bill scam",
+  account_hacked: "Account hacked or locked scam",
+  prize_lottery: "Prize or lottery scam",
+  other: "",
+  none: "",
+};
+
+export function scamTypeLabel(t: string): string {
+  return SCAM_TYPE_LABEL[t] ?? "";
+}
+
+/** Same limits as the server (lib/check-api.ts). Duplicated so the browser bundle doesn't pull in server code. */
+export const MAX_TEXT_CHARS = 5_000;
+
+/** Characters as people count them (an emoji is one), matching the server. */
+export const charCount = (s: string) => [...s].length;
+
+/**
+ * What "Ask family" shares. Deliberately leaves out the message itself and the evidence quotes:
+ * quotes can hold the scammer's link or number, and WhatsApp or Messages would make them tappable
+ * on the family member's phone. Red-flag titles and advice can't hold links (lib/verdict.ts checks).
+ */
+export function shareText(v: Verdict): string {
+  const c = LEVEL_COPY[v.verdict];
+  const lines = [`I checked a message with Hookline. Result: ${c.headline}.`];
+  const type = scamTypeLabel(v.scam_type);
+  if (type) lines.push(`Type: ${type}.`);
+  if (v.red_flags.length) {
+    lines.push("", "Red flags:");
+    for (const f of v.red_flags) lines.push(`- ${f.flag}`);
+  }
+  lines.push("", "What to do now:");
+  for (const s of v.what_to_do) lines.push(`- ${s}`);
+  lines.push("", "Can you have a look with me before I do anything?");
+  return lines.join("\n");
+}
+
+/** "about 40 minutes" from a Retry-After value in seconds. */
+export function waitText(seconds: number | null): string {
+  if (!seconds || !Number.isFinite(seconds) || seconds <= 0) return "later";
+  const mins = Math.ceil(seconds / 60);
+  if (mins <= 1) return "in a minute";
+  if (mins < 60) return `in about ${mins} minutes`;
+  return "in about an hour";
+}
+
+/** Messages for problems that happen before or instead of a server answer. */
+export const CLIENT_ERRORS = {
+  empty: "Paste a message or add a screenshot first.",
+  tooLong: `That's too long to check. Paste up to ${MAX_TEXT_CHARS.toLocaleString("en-GB")} characters.`,
+  badImage: "We couldn't open that picture. Please take a normal screenshot and try again, or paste the message text instead.",
+  offline: "We couldn't reach Hookline. Check your internet connection and try again. If you're worried, don't click links, call numbers or reply.",
+} as const;
