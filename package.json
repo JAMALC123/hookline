@@ -12,9 +12,12 @@
     "check:testset": "node scripts/validate-testset.mjs",
     "check:extract": "tsx scripts/check-extract.ts",
     "check:lookups": "tsx scripts/check-lookups.ts",
-    "lookup:live": "tsx --env-file=.env.local scripts/lookup-live.ts"
+    "lookup:live": "tsx --env-file=.env.local scripts/lookup-live.ts",
+    "check:prompt": "tsx scripts/check-prompt.ts",
+    "check:live": "tsx --env-file=.env.local scripts/check-live.ts"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "^1.23.0",
     "next": "16.5.3",
     "react": "19.3.1",
     "react-dom": "19.3.1",
