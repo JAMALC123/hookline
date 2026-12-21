@@ -1,0 +1,289 @@
+// The logic behind POST /api/check (plan step 2.6). app/api/check/route.ts is a thin wrapper,
+// so this file can be tested without a server (npm run check:route).
+//
+// Order of work, cheapest first, so junk is turned away before it costs anything:
+//   1. Same-site check (Origin header)        -> 403
+//   2. Size limit, before and while reading     -> 413
+//   3. Shape check (JSON text or one image)     -> 400 / 415
+//   4. Rate limit                               -> 429 (person) / 503 (service cap or limiter down)
+//   5. The check itself (steps 2.3 to 2.5), raced against a 10-second clock -> 504 "try again"
+//
+// Security notes (for review):
+// - The message is untrusted data. It is never logged, never stored here, never put in a header
+//   or an error. It goes to checkMessage(), which wraps it for the AI (see docs/check.md).
+// - Logs: one JSON line per request with outcome, timings, cost, verdict level and scam type.
+//   No message text, no transcript, no red-flag quotes, no IP. Error logs give the error's class only,
+//   because some error messages echo the input.
+// - Nothing is saved in 2.6. Step 2.9 adds the `checks` table (deleted after 30 days by pg_cron)
+//   and the anonymised `patterns` table. Until then, a checked message only lives in memory for
+//   the length of the request (and at Anthropic: see docs/check-api.md).
+// - Errors to the browser are fixed, friendly sentences. No stack traces, model names or costs.
+import { randomUUID } from "node:crypto";
+import { CHANNELS, type Channel, type CheckInput } from "./prompt";
+import type { CheckResult } from "./check";
+import type { ScreenshotCheck } from "./screenshot";
+import type { Verdict } from "./verdict";
+import { clientAddress, personKey, type Limiter } from "./ratelimit";
+
+// ---------- Limits ----------
+
+export const MAX_TEXT_CHARS = 5_000; // plan 2.6
+export const MAX_SENDER_CHARS = 200;
+const MAX_JSON_BYTES = 64 * 1024; // 5,000 characters is at most ~30 KB once JSON-escaped
+/**
+ * Plan 2.6 says 5 MB per image, but Vercel refuses request bodies over 4.5 MB on our plan
+ * (the 20 MiB beta is Pro-only). So 4 MB here; the result screen (2.8) should shrink big
+ * screenshots in the browser before sending.
+ */
+export const MAX_IMAGE_BYTES = 4 * 1024 * 1024;
+const MAX_FORM_BYTES = MAX_IMAGE_BYTES + 64 * 1024; // room for the multipart wrapping
+export const TIMEOUT_MS = 10_000; // plan 2.6: give up at 10 s with a friendly "try again"
+
+// ---------- Responses ----------
+
+export type ErrorCode =
+  | "bad_origin"
+  | "too_large"
+  | "bad_request"
+  | "unsupported_type"
+  | "rate_limited"
+  | "busy"
+  | "unreadable"
+  | "timeout"
+  | "error";
+
+export type CheckApiResponse =
+  | { ok: true; kind: "text" | "screenshot"; verdict: Verdict; transcript?: string; checksLeftThisHour: number }
+  | { ok: false; error: ErrorCode; message: string };
+
+const SAFETY = "If you're worried, don't click links, call numbers or reply. Contact the company through a route you already trust.";
+
+const MESSAGES: Record<ErrorCode, string> = {
+  bad_origin: "Please use the Hookline website to check a message.",
+  too_large: `That's too big to check. Paste up to ${MAX_TEXT_CHARS.toLocaleString("en-GB")} characters, or a screenshot under 4 MB.`,
+  bad_request: "Please paste a message or add a screenshot to check.",
+  unsupported_type: "Please add a screenshot as a PNG, JPEG, WebP or GIF image.",
+  rate_limited: `You've done a lot of checks this hour. Please try again later. ${SAFETY}`,
+  busy: `Hookline is very busy right now. Please try again in a few minutes. ${SAFETY}`,
+  unreadable: "We couldn't read the text in that screenshot. Please paste the message text instead.",
+  timeout: `That took too long. Please try again. ${SAFETY}`,
+  error: `Something went wrong on our side. Please try again. ${SAFETY}`,
+};
+
+const STATUS: Record<ErrorCode, number> = {
+  bad_origin: 403,
+  too_large: 413,
+  bad_request: 400,
+  unsupported_type: 415,
+  rate_limited: 429,
+  busy: 503,
+  unreadable: 422,
+  timeout: 504,
+  error: 500,
+};
+
+const BASE_HEADERS = {
+  "Cache-Control": "no-store", // verdicts quote the message: never cache them anywhere
+  "X-Content-Type-Options": "nosniff",
+};
+
+function json(body: CheckApiResponse, status: number, extra: Record<string, string> = {}): Response {
+  return Response.json(body, { status, headers: { ...BASE_HEADERS, ...extra } });
+}
+
+function fail(code: ErrorCode, extra: Record<string, string> = {}): Response {
+  return json({ ok: false, error: code, message: MESSAGES[code] }, STATUS[code], extra);
+}
+
+// ---------- Reading the body safely ----------
+
+class TooLarge extends Error {}
+
+/**
+ * Read at most `max` bytes. Content-Length can be missing (chunked upload) or lie,
+ * so we count while reading and stop as soon as it's over, instead of trusting the header
+ * or calling request.formData() on an unbounded body.
+ */
+async function readCapped(req: Request, max: number): Promise<Uint8Array<ArrayBuffer>> {
+  const declared = Number(req.headers.get("content-length"));
+  if (Number.isFinite(declared) && declared > max) throw new TooLarge();
+  if (!req.body) return new Uint8Array(0);
+  const reader = req.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let size = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    size += value.byteLength;
+    if (size > max) {
+      await reader.cancel().catch(() => {});
+      throw new TooLarge();
+    }
+    chunks.push(value);
+  }
+  const out = new Uint8Array(size);
+  let off = 0;
+  for (const c of chunks) {
+    out.set(c, off);
+    off += c.byteLength;
+  }
+  return out;
+}
+
+/** Only our own pages may call this from a browser. Non-browser callers send no Origin; the rate limit covers them. */
+function sameOrigin(req: Request): boolean {
+  const origin = req.headers.get("origin");
+  if (!origin) return true;
+  const host = req.headers.get("x-forwarded-host") ?? req.headers.get("host");
+  try {
+    return !!host && new URL(origin).host === host;
+  } catch {
+    return false;
+  }
+}
+
+type Parsed = { kind: "text"; input: CheckInput } | { kind: "screenshot"; image: Buffer } | { error: ErrorCode };
+
+async function parseRequest(req: Request): Promise<Parsed> {
+  const rawType = req.headers.get("content-type") ?? "";
+  const type = rawType.toLowerCase(); // for matching only: the multipart boundary is case-sensitive
+
+  if (type.startsWith("application/json")) {
+    const bytes = await readCapped(req, MAX_JSON_BYTES);
+    let body: unknown;
+    try {
+      body = JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(bytes));
+    } catch {
+      return { error: "bad_request" };
+    }
+    if (!body || typeof body !== "object" || Array.isArray(body)) return { error: "bad_request" };
+    const { text, channel, sender, ...extra } = body as Record<string, unknown>;
+    if (Object.keys(extra).length) return { error: "bad_request" }; // unknown fields: refuse, don't ignore
+    if (typeof text !== "string" || !text.trim()) return { error: "bad_request" };
+    // Count characters as people see them (an emoji is one), not UTF-16 units.
+    if ([...text].length > MAX_TEXT_CHARS) return { error: "too_large" };
+    if (channel !== undefined && !(typeof channel === "string" && (CHANNELS as readonly string[]).includes(channel))) return { error: "bad_request" };
+    if (sender !== undefined && (typeof sender !== "string" || [...sender].length > MAX_SENDER_CHARS)) return { error: "bad_request" };
+    const s = typeof sender === "string" ? sender.trim() : "";
+    return { kind: "text", input: { text, ...(channel ? { channel: channel as Channel } : {}), ...(s && { sender: s }) } };
+  }
+
+  if (type.startsWith("multipart/form-data")) {
+    const bytes = await readCapped(req, MAX_FORM_BYTES);
+    let form: FormData;
+    try {
+      // Re-wrap the bytes we've already size-checked, so formData() can't read more than that.
+      form = await new Response(bytes, { headers: { "content-type": rawType } }).formData();
+    } catch {
+      return { error: "bad_request" };
+    }
+    const names = [...new Set(form.keys())];
+    const files = form.getAll("image");
+    if (names.length !== 1 || names[0] !== "image" || files.length !== 1) return { error: "bad_request" };
+    const file = files[0];
+    if (typeof file === "string") return { error: "bad_request" };
+    if (file.size === 0) return { error: "bad_request" };
+    if (file.size > MAX_IMAGE_BYTES) return { error: "too_large" };
+    // The real type is checked from the file's first bytes in lib/screenshot.ts, not from its name or label.
+    return { kind: "screenshot", image: Buffer.from(await file.arrayBuffer()) };
+  }
+
+  return { error: "unsupported_type" };
+}
+
+// ---------- The handler ----------
+
+export type CheckApiDeps = {
+  limiter: Limiter;
+  checkText: (input: CheckInput, opts: { startedAt: number }) => Promise<CheckResult>;
+  checkImage: (image: Buffer, opts: { startedAt: number }) => Promise<ScreenshotCheck>;
+  log?: (line: Record<string, unknown>) => void;
+  timeoutMs?: number;
+};
+
+const defaultLog = (line: Record<string, unknown>) => console.info(JSON.stringify(line));
+
+export async function handleCheck(req: Request, deps: CheckApiDeps): Promise<Response> {
+  const startedAt = Date.now();
+  const id = randomUUID();
+  const log = deps.log ?? defaultLog;
+  const base = { evt: "check", id };
+  const done = (res: Response, extra: Record<string, unknown> = {}) => {
+    log({ ...base, status: res.status, ms: Date.now() - startedAt, ...extra });
+    return res;
+  };
+
+  try {
+    if (!sameOrigin(req)) return done(fail("bad_origin"));
+
+    let parsed: Parsed;
+    try {
+      parsed = await parseRequest(req);
+    } catch (e) {
+      if (e instanceof TooLarge) return done(fail("too_large"));
+      throw e;
+    }
+    if ("error" in parsed) return done(fail(parsed.error));
+
+    const key = personKey(clientAddress(req.headers));
+    if (!key) return done(fail("busy"), { why: "RATE_LIMIT_SECRET missing" });
+    const limit = await deps.limiter.check(key);
+    if (!limit.ok) {
+      const code = limit.reason === "person" ? "rate_limited" : "busy";
+      return done(fail(code, { "Retry-After": String(limit.retryAfterS) }), { kind: parsed.kind, limit: limit.reason });
+    }
+
+    // The check. checkMessage() keeps itself under ~9 s; this clock is the safety net.
+    // If it fires, the work carries on in the background until its own deadline, but the person gets an answer.
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const clock = new Promise<"timeout">((resolve) => (timer = setTimeout(() => resolve("timeout"), deps.timeoutMs ?? TIMEOUT_MS)));
+    const work =
+      parsed.kind === "text"
+        ? deps.checkText(parsed.input, { startedAt }).then((check) => ({ kind: "text" as const, check }))
+        : deps.checkImage(parsed.image, { startedAt }).then((shot) => ({ kind: "screenshot" as const, shot }));
+    const outcome = await Promise.race([work, clock]).finally(() => clearTimeout(timer));
+    const left = { "X-RateLimit-Remaining": String(limit.remaining) };
+
+    if (outcome === "timeout") return done(fail("timeout"), { kind: parsed.kind });
+
+    if (outcome.kind === "screenshot") {
+      const shot = outcome.shot;
+      if (!shot.ok) {
+        // Never guess a verdict from an image we couldn't read: ask for the text instead.
+        const code: ErrorCode = shot.reason === "bad_image" ? "unsupported_type" : shot.reason === "timeout" ? "timeout" : "unreadable";
+        return done(fail(code), { kind: "screenshot", read: shot.reason, readMs: shot.readMs });
+      }
+      return done(
+        json({ ok: true, kind: "screenshot", verdict: shot.check.verdict, transcript: shot.transcript, checksLeftThisHour: limit.remaining }, 200, left),
+        { kind: "screenshot", readMs: shot.readMs, ...summary(shot.check) },
+      );
+    }
+
+    return done(json({ ok: true, kind: "text", verdict: outcome.check.verdict, checksLeftThisHour: limit.remaining }, 200, left), {
+      kind: "text",
+      ...summary(outcome.check),
+    });
+  } catch (e) {
+    // Class name only: an error message could contain part of the user's message.
+    return done(fail("error"), { errorClass: e instanceof Error ? e.constructor.name : typeof e });
+  }
+}
+
+/** What we log about a finished check. Anonymised: no text, no quotes, no IP. */
+function summary(c: CheckResult) {
+  return {
+    verdict: c.verdict.verdict,
+    scamType: c.verdict.scam_type,
+    confidence: c.verdict.confidence,
+    flags: c.verdict.red_flags.length,
+    decidedBy: c.trace.decidedBy,
+    escalated: c.trace.escalated,
+    escalationReason: c.trace.escalationReason,
+    prompt: c.trace.prompt,
+    lookupMs: c.trace.lookupMs,
+    checkMs: c.trace.totalMs,
+    costUsd: Math.round(c.trace.costUsd * 1e5) / 1e5,
+    calls: c.trace.calls.map((k) => ({ model: k.model, outcome: k.outcome, ms: k.ms, errorClass: k.errorClass })),
+    problems: c.problems.length,
+  };
+}
