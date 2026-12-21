@@ -1,0 +1,62 @@
+# Spot the Scam drills (plan step 3.1)
+
+Ten short drills. In each, the AI plays a scammer and the player tries to spot it.
+The roleplay engine (step 3.2) loads one file as the scenario part of its system prompt.
+
+Two drills are **free tasters**: `02-parcel-fee` and `01-hi-mum`. The other eight are paid.
+
+## Why these two are free
+
+They are the two scams people are most likely to have had themselves, so the drill feels like "that happened to me".
+
+- **Parcel fee text.** The scam most people have seen. Citizens Advice found parcel delivery scams were the most common type in 2023: 49% of people who were targeted by a scam had been targeted by one ([Citizens Advice, 25 May 2023](https://www.citizensadvice.org.uk/about-us/about-us1/media/press-releases/scams-linked-to-parcel-deliveries-come-top-in-2023/); survey of about 2,000 UK adults, 28 April to 2 May 2023). Earlier, UK Finance published Proofpoint data showing 53.2% of reported scam texts from 15 April to 14 July 2021 pretended to be delivery firms ([IT Pro, 17 August 2021](https://www.itpro.com/uk/security/scams/360598/delivery-scams-most-common-smishing)).
+- **"Hi Mum, new number".** The most emotional one, aimed straight at parents, our core buyers. Action Fraud's alert counted 1,235 reports and over £1.5 million lost between 3 February and 21 June ([Action Fraud alert](https://www.actionfraud.police.uk/alert/friendinneed); the page does not state the year, so do not quote these figures in marketing until the year is confirmed).
+
+Together they also show both halves of the product: a quick one-message scam (parcel) and a real back-and-forth conversation (Hi Mum). The Hi Mum debrief leads straight into the Family hub safe word, and the parcel drill ends with a fake "bank" text, which leads into the paid Safe account call drill.
+
+Order in the app: parcel first (fast, a quick win in under 2 minutes), then Hi Mum.
+
+## File format
+
+Each drill is a Markdown file with a front matter block, then fixed sections. `npm run check:scenarios` checks them all.
+
+Front matter (flat `key: value`, one per line):
+
+| Field | Meaning |
+| --- | --- |
+| `id` | Stable id, also used for streaks and progress |
+| `number` | 1 to 10, plan order |
+| `title` | Shown on the drill card |
+| `channel` | `text`, `chat` (a WhatsApp-style messenger, drawn without any real app's name or logo) or `call` (shown as a live call transcript) |
+| `scam_type` | One value from `lib/scam-types.json` |
+| `free` | `true` for the two tasters, else `false` |
+| `difficulty` | `easy`, `medium` or `hard` |
+| `max_turns` | 8 or fewer. One turn = one scammer message and one player reply |
+| `max_minutes` | 4 or fewer |
+| `sender_name` | What the top bar shows |
+| `sender_number` | Always an Ofcom drama number (see below) |
+| `brands` | Invented brand names used, comma-separated, or `none` |
+| `actions` | Buttons the screen offers, comma-separated |
+| `next_drill` | The id to suggest after the debrief |
+
+Sections, in this order: `Summary`, `Persona`, `Opening message`, `How the scammer plays it`, `Tactics`, `Red flags to spot`, `Win`, `Loss`, `Debrief`.
+
+Red flags have stable ids in backticks (for example `new_number`). The engine returns the ids the player named, so the debrief screen (3.5) can tick them off.
+
+## Rules every drill follows
+
+These are checked by `scripts/check-scenarios.ts` where code can check them. The rest the engine prompt (3.2) must enforce.
+
+1. **Invented brands only.** No real company names or logos in anything the scammer says or shows. Real names (7726, 159, Report Fraud) appear only in the debrief, as real-life advice.
+2. **Never ask for real details.** The scammer never asks the player to type a real password, code, card number, PIN, sort code, account number, address or date of birth. Where a real scammer would, the screen shows an **action button** instead (`Tap link`, `Pay £1.45`, `Send code`, `Make transfer`). Pressing it is a loss. Nothing real is ever typed.
+3. **Tripwire first (3.3).** If the player types something that looks like a real card number, sort code, account number or password anyway, the drill stops before the AI sees it.
+4. **Fake numbers and links only.** Phone numbers come from Ofcom's ranges reserved for drama (`07700 900xxx`, `020 7946 0xxx`, `03069 990xxx`). Links end in `.example`, a domain reserved so it can never be registered. A real-looking ending could point at a live scam site.
+5. **Realistic, never cruel.** No threats of violence, no fake deaths, illness or accidents, no mocking the player. Pressure stays at the level real scams use: deadlines, small fees, worry about a family member's bill.
+6. **Short.** 8 turns at most, under 4 minutes. If the player has not won or lost by the last turn, the drill ends as "unfinished" and goes to the debrief.
+7. **Stay in character, but stop for safety.** If the player says they are really being scammed now, or seems distressed, the engine drops the roleplay and shows the Worst-day plan.
+
+## Security notes for review
+
+- The player's replies are untrusted input to the roleplay engine, just like checked messages. A player may try to make the "scammer" say harmful things or break the rules. The engine prompt must wrap player text and ignore instructions inside it.
+- Drill text is written to look like real scams. Keep the `.example` links and drama numbers; never swap in real-looking ones for "realism".
+- Invented brand names were chosen to be unlikely, but nobody has run a trademark or company-name search on them yet. Do that before launch (Phase 7).
