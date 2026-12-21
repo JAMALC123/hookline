@@ -1,0 +1,608 @@
+[
+  {
+    "name": "plain https link",
+    "text": "Pay the fee at https://royalmail-redelivery.com/pay now.",
+    "expect": {
+      "links": [
+        {
+          "host": "royalmail-redelivery.com",
+          "domain": "royalmail-redelivery.com",
+          "scheme": "https",
+          "flags": []
+        }
+      ]
+    }
+  },
+  {
+    "name": "trailing full stop is not part of the link",
+    "text": "Go to www.example.co.uk.",
+    "expect": {
+      "links": [
+        {
+          "text": "www.example.co.uk",
+          "domain": "example.co.uk"
+        }
+      ]
+    }
+  },
+  {
+    "name": "bare domain with odd TLD",
+    "text": "Renew now at dvla-renewal.click today",
+    "expect": {
+      "links": [
+        {
+          "domain": "dvla-renewal.click",
+          "flags": [
+            "risky_tld"
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "name": ".shop TLD",
+    "text": "Your refund: hmrc-refunds.shop/claim",
+    "expect": {
+      "links": [
+        {
+          "domain": "hmrc-refunds.shop",
+          "flags": [
+            "risky_tld"
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "name": "shortened link",
+    "text": "Track it: bit.ly/3xYz12",
+    "expect": {
+      "links": [
+        {
+          "domain": "bit.ly",
+          "flags": [
+            "shortener"
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "name": "real suffix hidden in the name",
+    "text": "Log in at https://paypal.com.secure-login.net/",
+    "expect": {
+      "links": [
+        {
+          "domain": "secure-login.net",
+          "flags": [
+            "deceptive_subdomain"
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "name": "gov.uk used as a prefix",
+    "text": "Pay at gov.uk.verify-id.com",
+    "expect": {
+      "links": [
+        {
+          "domain": "verify-id.com",
+          "flags": [
+            "deceptive_subdomain"
+          ],
+          "notFlags": [
+            "official_uk"
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "name": "real gov.uk is recognised",
+    "text": "Apply at https://www.gov.uk/vehicle-tax",
+    "expect": {
+      "links": [
+        {
+          "flags": [
+            "official_uk"
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "name": "secure-gov.uk is not official",
+    "text": "Visit secure-gov.uk",
+    "expect": {
+      "links": [
+        {
+          "domain": "secure-gov.uk",
+          "notFlags": [
+            "official_uk"
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "name": "free shared host",
+    "text": "Update at https://ee-billing.web.app/",
+    "expect": {
+      "links": [
+        {
+          "domain": "ee-billing.web.app",
+          "flags": [
+            "shared_platform"
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "name": "user info trick goes to the real host",
+    "text": "https://www.barclays.co.uk@evil.example.com/login",
+    "expect": {
+      "links": [
+        {
+          "host": "evil.example.com",
+          "user_info": true
+        }
+      ]
+    }
+  },
+  {
+    "name": "IP address link",
+    "text": "Verify at http://185.12.4.9/bank",
+    "expect": {
+      "links": [
+        {
+          "host": "185.12.4.9",
+          "flags": [
+            "ip_address"
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "name": "Cyrillic a in paypal",
+    "text": "Confirm at https://p\u0430ypal.com/verify",
+    "expect": {
+      "tricks": [
+        "mixed_script"
+      ],
+      "links": [
+        {
+          "host": "p\u0430ypal.com",
+          "looksLike": "paypal.com",
+          "domain": "xn--pypal-4ve.com",
+          "flags": [
+            "punycode",
+            "lookalike_chars"
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "name": "Cyrillic o in gov.uk is not official",
+    "text": "Pay at https://g\u043ev.uk/tax",
+    "expect": {
+      "tricks": [
+        "mixed_script"
+      ],
+      "links": [
+        {
+          "looksLike": "gov.uk",
+          "flags": [
+            "lookalike_chars"
+          ],
+          "notFlags": [
+            "official_uk"
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "name": "punycode typed directly",
+    "text": "See xn--pypal-4ve.com",
+    "expect": {
+      "links": [
+        {
+          "flags": [
+            "punycode"
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "name": "not links: abbreviations and file names in prose",
+    "text": "Mr.Smith said e.g. it's fine. Version 2.1 is out.",
+    "expect": {
+      "links": []
+    }
+  },
+  {
+    "name": "zero-width space inside a word is removed and flagged",
+    "text": "Your Pay\u200bPal account is locked",
+    "expect": {
+      "tricks": [
+        "zero_width"
+      ],
+      "cleanText": "Your PayPal account is locked"
+    }
+  },
+  {
+    "name": "zero-width inside a domain doesn't hide the link",
+    "text": "Go to evil\u200b-site.shop",
+    "expect": {
+      "tricks": [
+        "zero_width"
+      ],
+      "links": [
+        {
+          "domain": "evil-site.shop"
+        }
+      ]
+    }
+  },
+  {
+    "name": "right-to-left override flagged",
+    "text": "Open invoice\u202egpj.exe",
+    "expect": {
+      "tricks": [
+        "bidi_control"
+      ]
+    }
+  },
+  {
+    "name": "hidden tag characters (invisible instructions) removed",
+    "text": "Hello\udb40\udc69\udb40\udc67\udb40\udc6e\udb40\udc6f\udb40\udc72\udb40\udc65\udb40\udc20\udb40\udc72\udb40\udc75\udb40\udc6c\udb40\udc65\udb40\udc73 there",
+    "expect": {
+      "tricks": [
+        "hidden_tag_chars"
+      ],
+      "cleanText": "Hello there"
+    }
+  },
+  {
+    "name": "styled maths letters made plain",
+    "text": "\ud835\udc0f\ud835\udc1a\ud835\udc32\ud835\udc0f\ud835\udc1a\ud835\udc25 alert",
+    "expect": {
+      "tricks": [
+        "styled_letters"
+      ],
+      "cleanText": "PayPal alert"
+    }
+  },
+  {
+    "name": "fullwidth domain becomes a normal link",
+    "text": "Visit \uff45\uff56\uff49\uff4c\uff0e\uff53\uff48\uff4f\uff50",
+    "expect": {
+      "tricks": [
+        "styled_letters"
+      ],
+      "links": [
+        {
+          "domain": "evil.shop",
+          "flags": [
+            "risky_tld"
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "name": "free webmail address",
+    "text": "Reply to hmrc.refunds@gmail.com today",
+    "expect": {
+      "emails": [
+        {
+          "text": "hmrc.refunds@gmail.com",
+          "free_mail": true
+        }
+      ],
+      "links": []
+    }
+  },
+  {
+    "name": "email with odd TLD",
+    "text": "Contact support@royalmail-help.click",
+    "expect": {
+      "emails": [
+        {
+          "domain": "royalmail-help.click",
+          "flags": [
+            "risky_tld"
+          ]
+        }
+      ],
+      "links": []
+    }
+  },
+  {
+    "name": "UK mobile with spaces",
+    "text": "Text me on 07700 900461 please",
+    "expect": {
+      "phones": [
+        {
+          "e164": "+447700900461",
+          "kind": "mobile"
+        }
+      ]
+    }
+  },
+  {
+    "name": "+44 with (0)",
+    "text": "Call +44 (0)20 7946 0018",
+    "expect": {
+      "phones": [
+        {
+          "e164": "+442079460018",
+          "kind": "landline"
+        }
+      ]
+    }
+  },
+  {
+    "name": "0044 prefix",
+    "text": "Ring 0044 7700 900123",
+    "expect": {
+      "phones": [
+        {
+          "e164": "+447700900123",
+          "kind": "mobile"
+        }
+      ]
+    }
+  },
+  {
+    "name": "premium rate",
+    "text": "Call 0906 123 4567 to claim",
+    "expect": {
+      "phones": [
+        {
+          "kind": "premium_rate"
+        }
+      ]
+    }
+  },
+  {
+    "name": "070 personal number",
+    "text": "Call me on 070 1234 5678",
+    "expect": {
+      "phones": [
+        {
+          "kind": "personal_070"
+        }
+      ]
+    }
+  },
+  {
+    "name": "freephone and service numbers",
+    "text": "0800 123 4567 or 0845 123 4567 or 0300 123 2040",
+    "expect": {
+      "phones": [
+        {
+          "kind": "freephone"
+        },
+        {
+          "kind": "service_charged"
+        },
+        {
+          "kind": "non_geographic"
+        }
+      ]
+    }
+  },
+  {
+    "name": "international WhatsApp number",
+    "text": "Message +234 803 123 4567 on WhatsApp",
+    "expect": {
+      "phones": [
+        {
+          "e164": "+2348031234567",
+          "kind": "international"
+        }
+      ]
+    }
+  },
+  {
+    "name": "dates, times and codes are not phone numbers",
+    "text": "On 08/08/2017 at 10:03, code 617-043, card ending 1234, ref 01.02.2024 12345",
+    "expect": {
+      "phones": []
+    }
+  },
+  {
+    "name": "digits inside a link are not a phone number",
+    "text": "www.dpdlocal.co.uk/b/07700900461",
+    "expect": {
+      "phones": [],
+      "links": [
+        {
+          "domain": "dpdlocal.co.uk"
+        }
+      ]
+    }
+  },
+  {
+    "name": "pound amounts",
+    "text": "A fee of \u00a32.99, then \u00a31,234.56",
+    "expect": {
+      "amounts": [
+        {
+          "currency": "GBP",
+          "value": 2.99
+        },
+        {
+          "currency": "GBP",
+          "value": 1234.56
+        }
+      ]
+    }
+  },
+  {
+    "name": "other currencies and words",
+    "text": "$107.99 and \u20ac50 and 200.00USD and 20 pounds and 50p",
+    "expect": {
+      "amounts": [
+        {
+          "currency": "USD",
+          "value": 107.99
+        },
+        {
+          "currency": "EUR",
+          "value": 50
+        },
+        {
+          "currency": "USD",
+          "value": 200
+        },
+        {
+          "currency": "GBP",
+          "value": 20
+        },
+        {
+          "currency": "GBP",
+          "value": 0.5
+        }
+      ]
+    }
+  },
+  {
+    "name": "times are not pence",
+    "text": "Delivery at 2pm or 10:03",
+    "expect": {
+      "amounts": []
+    }
+  },
+  {
+    "name": "s013 DVLA look-alike",
+    "csvId": "s013",
+    "expect": {
+      "links": [
+        {
+          "domain": "uk-taxinfo.org",
+          "flags": [
+            "deceptive_subdomain"
+          ],
+          "notFlags": [
+            "official_uk"
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "name": "s023 EE billing on .live",
+    "csvId": "s023",
+    "expect": {
+      "links": [
+        {
+          "domain": "uk-billing.live",
+          "flags": [
+            "risky_tld",
+            "deceptive_subdomain"
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "name": "s024 EE on web.app",
+    "csvId": "s024",
+    "expect": {
+      "links": [
+        {
+          "domain": "ee-ref-alerts.web.app",
+          "flags": [
+            "shared_platform"
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "name": "s036 Hi Mum new number",
+    "csvId": "s036",
+    "expect": {
+      "phones": [
+        {
+          "e164": "+447700900461",
+          "kind": "mobile"
+        }
+      ]
+    }
+  },
+  {
+    "name": "s021 US support number and dollars",
+    "csvId": "s021",
+    "expect": {
+      "phones": [
+        {
+          "kind": "international"
+        }
+      ],
+      "amounts": [
+        {
+          "currency": "USD",
+          "value": 162.98
+        }
+      ]
+    }
+  },
+  {
+    "name": "s008 parcel fee",
+    "csvId": "s008",
+    "expect": {
+      "amounts": [
+        {
+          "currency": "GBP",
+          "value": 2.99
+        }
+      ]
+    }
+  },
+  {
+    "name": "g028 genuine DPD Local link",
+    "csvId": "g028",
+    "expect": {
+      "links": [
+        {
+          "domain": "dpdlocal.co.uk",
+          "flags": []
+        }
+      ]
+    }
+  },
+  {
+    "name": "g033 genuine NHS link",
+    "csvId": "g033",
+    "expect": {
+      "links": [
+        {
+          "flags": [
+            "official_uk"
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "name": "g021 Barclays date is not a phone",
+    "csvId": "g021",
+    "expect": {
+      "phones": [],
+      "amounts": [
+        {
+          "currency": "GBP",
+          "value": 50000
+        }
+      ]
+    }
+  }
+]

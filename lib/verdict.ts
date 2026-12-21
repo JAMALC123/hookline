@@ -3,6 +3,7 @@
 // anything reaches the user. If it fails, we fail towards caution.
 import { z } from "zod";
 import scamTypes from "./scam-types.json";
+import { containsUnofficialLink } from "./extract";
 
 export const SCHEMA_VERSION = 1;
 
@@ -18,11 +19,11 @@ export const VERIFY_LINE =
 // Model-written text must not carry links: a phishing URL echoed back
 // in our own UI would look endorsed. Evidence may quote links, but the
 // UI must render it as plain text, never as a clickable anchor.
-// Official sites we're happy to name in advice (shown as plain text, not links).
-// The lookbehind stops look-alikes such as "secure-gov.uk" slipping through.
-const OFFICIAL = /(?<![\w-])(?:[a-z0-9-]+\.)*(?:gov|nhs|police)\.uk\b|(?<![\w-])citizensadvice\.org\.uk\b/gi;
-const NO_LINKS = /(https?:\/\/|www\.|\b[a-z0-9-]+\.(com|co\.uk|uk|net|org|info|xyz|top|app|io|ly)\b)/i;
-const hasLink = (s: string) => NO_LINKS.test(s.replace(OFFICIAL, ""));
+// Official sites we're happy to name in advice (gov.uk, nhs.uk, police.uk,
+// citizensadvice.org.uk; shown as plain text, not links). Uses the step 2.3
+// extractor, so every real TLD counts (.shop, .click, ...), and look-alikes
+// such as "secure-gov.uk" or "gov.uk.evil.com" are not official.
+const hasLink = (s: string) => containsUnofficialLink(s);
 const plain = (max: number) =>
   z.string().trim().min(1).max(max).refine((s) => !hasLink(s), "contains a link");
 
