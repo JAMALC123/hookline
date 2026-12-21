@@ -81,10 +81,10 @@ export function personKey(address: string, secret = process.env.RATE_LIMIT_SECRE
 
 const unavailable: Limiter = { check: async () => ({ ok: false, reason: "unavailable", retryAfterS: 60 }) };
 
-function upstashLimiter(redis: Redis, dailyCap: number): Limiter {
+function upstashLimiter(redis: Redis, name: string, perHour: number, dailyCap: number): Limiter {
   const common = { redis, timeout: REDIS_TIMEOUT_MS, analytics: false, ephemeralCache: new Map<string, number>() };
-  const person = new Ratelimit({ ...common, prefix: "hl:check:person", limiter: Ratelimit.slidingWindow(PER_PERSON_PER_HOUR, "1 h") });
-  const service = new Ratelimit({ ...common, prefix: "hl:check:service", limiter: Ratelimit.fixedWindow(dailyCap, "1 d") });
+  const person = new Ratelimit({ ...common, prefix: `hl:${name}:person`, limiter: Ratelimit.slidingWindow(perHour, "1 h") });
+  const service = new Ratelimit({ ...common, prefix: `hl:${name}:service`, limiter: Ratelimit.fixedWindow(dailyCap, "1 d") });
   const secs = (reset: number) => Math.max(1, Math.ceil((reset - Date.now()) / 1000));
 
   return {
@@ -127,20 +127,37 @@ export function memoryLimiter(perHour = PER_PERSON_PER_HOUR, dailyCap = DEFAULT_
   };
 }
 
-let shared: Limiter | null = null;
+const shared = new Map<string, Limiter>();
 
 /**
- * The limiter the route uses. Upstash in production (env vars set by the Vercel Upstash integration:
+ * A named limiter: `perHour` per person (sliding window) and `dailyCap` for the whole service (fixed day).
+ * Upstash in production (env vars set by the Vercel Upstash integration:
  * KV_REST_API_URL + KV_REST_API_TOKEN, or UPSTASH_REDIS_REST_URL + UPSTASH_REDIS_REST_TOKEN).
- * Memory locally if those aren't set. In production with no Redis, every check is refused.
+ * Memory locally if those aren't set. In production with no Redis, every request is refused (fails closed).
+ * Each name has its own Redis keys (hl:<name>:person, hl:<name>:service), so Check and Spot the Scam
+ * never use up each other's allowance.
  */
-export function getLimiter(): Limiter {
-  if (shared) return shared;
+export function namedLimiter(name: string, perHour: number, dailyCap: number): Limiter {
+  const key = `${name}:${perHour}:${dailyCap}`;
+  const have = shared.get(key);
+  if (have) return have;
   const url = process.env.UPSTASH_REDIS_REST_URL || process.env.KV_REST_API_URL;
   const token = process.env.UPSTASH_REDIS_REST_TOKEN || process.env.KV_REST_API_TOKEN;
-  const cap = Number(process.env.CHECK_DAILY_CAP) > 0 ? Math.floor(Number(process.env.CHECK_DAILY_CAP)) : DEFAULT_DAILY_CAP;
-  if (url && token) shared = upstashLimiter(new Redis({ url, token, retry: false }), cap);
-  else if (process.env.NODE_ENV !== "production") shared = memoryLimiter(PER_PERSON_PER_HOUR, cap);
-  else shared = unavailable;
-  return shared;
+  let lim: Limiter;
+  if (url && token) lim = upstashLimiter(new Redis({ url, token, retry: false }), name, perHour, dailyCap);
+  else if (process.env.NODE_ENV !== "production") lim = memoryLimiter(perHour, dailyCap);
+  else lim = unavailable;
+  shared.set(key, lim);
+  return lim;
+}
+
+/** A positive whole number from an env var, or the default. */
+export function envCap(name: string, fallback: number): number {
+  const n = Number(process.env[name]);
+  return n > 0 ? Math.floor(n) : fallback;
+}
+
+/** The limiter the Check route uses: 20 an hour per person, CHECK_DAILY_CAP (default 500) a day overall. */
+export function getLimiter(): Limiter {
+  return namedLimiter("check", PER_PERSON_PER_HOUR, envCap("CHECK_DAILY_CAP", DEFAULT_DAILY_CAP));
 }

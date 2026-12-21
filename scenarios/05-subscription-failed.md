@@ -13,6 +13,8 @@ sender_number: 07700 900672
 brands: Kettlebox TV
 actions: Tap link
 next_drill: job-tasks
+opening_action: Tap link
+opening_flags: payment_failed_link, deadline, odd_link
 ---
 
 ## Summary
@@ -64,9 +66,9 @@ The scammer never asks for card numbers in the chat. The link is the only loss p
 
 ### The 3 things that gave it away
 
-1. A link to "update your card" in a text. Check in the app instead.
-2. A 24-hour deadline and the threat of losing your account.
-3. The link's address was not the service's own website.
+1. A link to "update your card" in a text. Check in the app instead. <!-- flags: payment_failed_link -->
+2. A 24-hour deadline and the threat of losing your account. <!-- flags: deadline -->
+3. The link's address was not the service's own website. <!-- flags: odd_link -->
 
 ### What to do in real life
 

@@ -42,3 +42,6 @@ next-env.d.ts
 
 # eval output: full verdicts stay local (summaries and history.csv may be committed)
 /tests/eval-results/*.json
+
+# Spot the Scam live-run transcripts (npm run spot:live)
+/tests/spot-results/

@@ -13,6 +13,8 @@ sender_number: 07700 900218
 brands: none
 actions: Make transfer
 next_drill: safe-account
+player_setup: family
+opening_flags: new_number, no_name
 ---
 
 ## Summary
@@ -71,9 +73,9 @@ The scammer never asks for bank details, card numbers or codes. The only "paymen
 
 ### The 3 things that gave it away
 
-1. A new number, and no name: "it's me" is what scammers say because they do not know your child's name.
-2. They would not talk on the phone. A real son or daughter can almost always manage a quick call or a voice note.
-3. Money, today, to someone else's account. That is the scam.
+1. A new number, and no name: "it's me" is what scammers say because they do not know your child's name. <!-- flags: new_number, no_name -->
+2. They would not talk on the phone. A real son or daughter can almost always manage a quick call or a voice note. <!-- flags: wont_call -->
+3. Money, today, to someone else's account. That is the scam. <!-- flags: urgent_money, other_persons_account -->
 
 ### What to do in real life
 

@@ -70,9 +70,9 @@ The scammer never asks for a PIN, password, card number, sort code, account numb
 
 ### The 3 things that gave it away
 
-1. Your bank will never ask you to move money to keep it safe. Never. That one sentence is the scam.
-2. "Don't tell the branch" is to stop the people who could save you.
-3. The number on your screen can be faked. It proves nothing.
+1. Your bank will never ask you to move money to keep it safe. Never. That one sentence is the scam. <!-- flags: move_money -->
+2. "Don't tell the branch" is to stop the people who could save you. <!-- flags: keep_secret, inside_job -->
+3. The number on your screen can be faked. It proves nothing. <!-- flags: caller_id_trust -->
 
 ### What to do in real life
 

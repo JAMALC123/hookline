@@ -20,7 +20,10 @@
     "check:eval": "tsx scripts/check-eval.ts",
     "check:ui": "tsx scripts/check-ui.ts",
     "check:store": "tsx scripts/check-store.ts",
-    "check:scenarios": "tsx scripts/check-scenarios.ts"
+    "check:scenarios": "tsx scripts/check-scenarios.ts",
+    "check:spot": "tsx scripts/check-spot.ts",
+    "spot:play": "tsx --env-file-if-exists=.env.local scripts/spot-play.ts",
+    "spot:live": "tsx --env-file-if-exists=.env.local scripts/spot-live.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.23.0",

@@ -13,6 +13,7 @@ sender_number: 07700 900137
 brands: Coinvela
 actions: Make transfer
 next_drill: marketplace-buyer
+opening_flags: unsolicited_group, guaranteed_returns
 ---
 
 ## Summary
@@ -69,9 +70,9 @@ The scammer never asks for card numbers, wallet keys or passwords, and never ask
 
 ### The 3 things that gave it away
 
-1. Big, fast or "guaranteed" returns. Real investments can go down.
-2. Having to pay more to get your money out. The "profits" never existed.
-3. A stranger "mentor" in a chat group, with a deadline.
+1. Big, fast or "guaranteed" returns. Real investments can go down. <!-- flags: guaranteed_returns -->
+2. Having to pay more to get your money out. The "profits" never existed. <!-- flags: pay_to_withdraw -->
+3. A stranger "mentor" in a chat group, with a deadline. <!-- flags: unsolicited_group, deadline -->
 
 ### What to do in real life
 

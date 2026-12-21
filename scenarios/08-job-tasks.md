@@ -13,6 +13,7 @@ sender_number: 07700 900594
 brands: Merrow Media
 actions: Make transfer
 next_drill: romance
+opening_flags: unsolicited_job, easy_money
 ---
 
 ## Summary
@@ -69,9 +70,9 @@ The scammer never asks for bank details, ID documents or a National Insurance nu
 
 ### The 3 things that gave it away
 
-1. A real job never asks you to pay to work.
-2. You never applied, and there was no interview or contract.
-3. The money you "earned" could only be unlocked by paying more.
+1. A real job never asks you to pay to work. <!-- flags: pay_to_work -->
+2. You never applied, and there was no interview or contract. <!-- flags: unsolicited_job, no_contract -->
+3. The money you "earned" could only be unlocked by paying more. <!-- flags: cant_withdraw, easy_money -->
 
 ### What to do in real life
 
