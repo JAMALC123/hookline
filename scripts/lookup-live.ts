@@ -18,6 +18,12 @@ async function main() {
   if (!process.env.WEB_RISK_API_KEY) console.log("WEB_RISK_API_KEY not set: reputation will be skipped.\n");
   const l = await lookupLinks(extractFacts(text));
   console.log(lookupsForPrompt(l));
+  // Why each "unknown" happened (HTTP status and the service's own message; the key is masked).
+  const why = l.links.flatMap((x) => [
+    ...(x.age.status === "unknown" && x.age.detail ? [`${x.domain ?? x.text} age: ${x.age.detail}`] : []),
+    ...(x.reputation.status === "unknown" && x.reputation.detail ? [`${x.domain ?? x.text} reputation: ${x.reputation.detail}`] : []),
+  ]);
+  if (why.length) console.log("\nWhy unknown:\n" + why.map((w) => `- ${w}`).join("\n"));
   console.log(`\nincomplete: ${l.incomplete}, took ${l.ms} ms`);
   console.log("red flags:", JSON.stringify(l.redFlags, null, 2));
 }

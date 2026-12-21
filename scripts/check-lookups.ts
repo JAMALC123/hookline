@@ -24,7 +24,7 @@ const REGISTERED: Record<string, string> = {
 };
 const LISTED = ["royalmail-redelivery.shop"]; // on the fake Web Risk list
 
-type Behaviour = { slowHosts?: string[]; failHosts?: string[]; bigBody?: boolean; badJson?: boolean; ianaDown?: boolean; redirectTo?: string };
+type Behaviour = { webRiskError?: boolean; slowHosts?: string[]; failHosts?: string[]; bigBody?: boolean; badJson?: boolean; ianaDown?: boolean; redirectTo?: string };
 
 function json(body: unknown, status = 200) {
   return new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } });
@@ -53,6 +53,8 @@ function makeFetch(b: Behaviour = {}) {
       return json({ objectClassName: "domain", ldhName: d, events: [{ eventAction: "last changed", eventDate: "2026-01-01T00:00:00Z" }, { eventAction: "registration", eventDate: when }] });
     }
     if (u.hostname === "webrisk.googleapis.com") {
+      if (b.webRiskError)
+        return json({ error: { code: 403, status: "PERMISSION_DENIED", message: `Billing is not enabled for key ${KEY}.` } }, 403);
       if (u.searchParams.get("key") !== KEY) return json({ error: "bad key" }, 400);
       const target = new URL(u.searchParams.get("uri")!).hostname;
       return LISTED.includes(target) ? json({ threat: { threatTypes: ["SOCIAL_ENGINEERING"], expireTime: "2026-12-21T13:00:00Z" } }) : json({});
@@ -175,6 +177,17 @@ async function main() {
     const { l } = await run("Pay at parcel-fee.com/x", { failHosts: ["webrisk.googleapis.com"] });
     const x = l.links[0];
     check("Web Risk down: reputation unknown, incomplete", x?.reputation.status === "unknown" && l.incomplete ? [] : [JSON.stringify(x)]);
+  }
+  // 9b. Google refuses: the reason is kept for logs, with the key masked.
+  {
+    const { l } = await run("Pay at parcel-fee.com/x", { webRiskError: true });
+    const r = l.links[0]?.reputation;
+    const d = r?.status === "unknown" ? (r.detail ?? "") : "";
+    const e: string[] = [];
+    expect(e, d.startsWith("HTTP 403: PERMISSION_DENIED Billing is not enabled"), `detail: ${d}`);
+    expect(e, !d.includes(KEY), `key leaked: ${d}`);
+    expect(e, !lookupsForPrompt(l).includes("Billing"), "detail must not reach the prompt");
+    check("Web Risk 403: status and Google's message kept, key masked", e);
   }
   // 10. No API key: reputation skipped, counts as incomplete.
   {

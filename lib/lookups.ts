@@ -44,7 +44,12 @@ const THREAT_TYPES = ["SOCIAL_ENGINEERING", "MALWARE", "UNWANTED_SOFTWARE"] as c
 // ---------- Result types ----------
 
 /** Why a look-up gave no answer. Every one of these means "we don't know", never "fine". */
-export type Unknown = { status: "unknown"; reason: "timeout" | "error" | "not_found" | "no_rdap_server" | "no_date" };
+export type Unknown = {
+  status: "unknown";
+  reason: "timeout" | "error" | "not_found" | "no_rdap_server" | "no_date";
+  /** For logs and lookup:live only, e.g. "HTTP 403: Web Risk API has not been used in project ...". Never shown to users or the AI. */
+  detail?: string;
+};
 /** We chose not to look it up (official UK site, shortener, no key set, ...). */
 export type Skipped = { status: "skipped"; reason: "official_uk" | "shortener" | "shared_platform" | "ip_address" | "no_api_key" | "too_many_links" };
 
@@ -82,9 +87,34 @@ export type LookupOptions = {
 };
 
 class LookupError extends Error {
-  constructor(public reason: Unknown["reason"]) {
-    super(reason);
+  constructor(
+    public reason: Unknown["reason"],
+    public detail?: string,
+  ) {
+    super(detail ? `${reason}: ${detail}` : reason);
   }
+}
+
+const unknown = (e: unknown, secret?: string): Unknown => {
+  if (!(e instanceof LookupError)) return { status: "unknown", reason: "error" };
+  return { status: "unknown", reason: e.reason, ...(e.detail && { detail: redact(e.detail, secret) }) };
+};
+
+/** Never let the API key reach a log line, even if a service echoes it back. */
+const redact = (s: string, secret?: string) => (secret ? s.split(secret).join("[key]") : s).slice(0, 300);
+
+/** Short reason from a failed response: the HTTP status plus Google's error message if there is one. */
+async function errorDetail(res: Response): Promise<string> {
+  let msg = "";
+  try {
+    const body = (await readJson(res)) as { error?: { message?: unknown; status?: unknown } };
+    const m = body?.error?.message;
+    const st = body?.error?.status;
+    msg = [typeof st === "string" ? st : "", typeof m === "string" ? m : ""].filter(Boolean).join(" ");
+  } catch {
+    // not JSON, or too big: the status code alone will do
+  }
+  return `HTTP ${res.status}${msg ? `: ${msg}` : ""}`;
 }
 
 /** Only https, only a real host name, no user:pass@, no odd ports. */
@@ -103,8 +133,8 @@ function isSafeServiceUrl(u: string): boolean {
 /** Read at most MAX_BODY_BYTES of the body, then parse it as JSON. */
 async function readJson(res: Response): Promise<unknown> {
   const declared = Number(res.headers.get("content-length") ?? 0);
-  if (declared > MAX_BODY_BYTES) throw new LookupError("error");
-  if (!res.body) throw new LookupError("error");
+  if (declared > MAX_BODY_BYTES) throw new LookupError("error", "answer too large");
+  if (!res.body) throw new LookupError("error", "empty answer");
   const reader = res.body.getReader();
   const chunks: Uint8Array[] = [];
   let size = 0;
@@ -114,7 +144,7 @@ async function readJson(res: Response): Promise<unknown> {
     size += value.byteLength;
     if (size > MAX_BODY_BYTES) {
       await reader.cancel();
-      throw new LookupError("error");
+      throw new LookupError("error", "answer too large");
     }
     chunks.push(value);
   }
@@ -127,7 +157,7 @@ async function readJson(res: Response): Promise<unknown> {
   try {
     return JSON.parse(new TextDecoder().decode(bytes));
   } catch {
-    throw new LookupError("error");
+    throw new LookupError("error", "answer was not JSON");
   }
 }
 
@@ -136,7 +166,7 @@ async function readJson(res: Response): Promise<unknown> {
  * https service URL (rdap.org answers with a redirect to the registry).
  */
 async function getJson(f: FetchLike, url: string, signal: AbortSignal, accept: string, hops = 1): Promise<{ status: number; body: unknown }> {
-  if (!isSafeServiceUrl(url)) throw new LookupError("error");
+  if (!isSafeServiceUrl(url)) throw new LookupError("error", "refused unsafe service URL");
   let res: Response;
   try {
     res = await f(url, {
@@ -149,15 +179,16 @@ async function getJson(f: FetchLike, url: string, signal: AbortSignal, accept: s
       cache: "no-store",
     });
   } catch (e) {
-    throw new LookupError(signal.aborted || (e as Error)?.name === "TimeoutError" ? "timeout" : "error");
+    const timedOut = signal.aborted || (e as Error)?.name === "TimeoutError";
+    throw new LookupError(timedOut ? "timeout" : "error", timedOut ? undefined : `network: ${(e as Error)?.message ?? e}`);
   }
   if (res.status >= 300 && res.status < 400) {
     const loc = res.headers.get("location");
-    if (!loc || hops <= 0) throw new LookupError("error");
+    if (!loc || hops <= 0) throw new LookupError("error", `HTTP ${res.status}: redirect not followed`);
     return getJson(f, new URL(loc, url).toString(), signal, accept, hops - 1);
   }
   if (res.status === 404) return { status: 404, body: null };
-  if (!res.ok) throw new LookupError("error");
+  if (!res.ok) throw new LookupError("error", await errorDetail(res));
   return { status: res.status, body: await readJson(res) };
 }
 
@@ -268,7 +299,7 @@ async function domainAge(f: FetchLike, link: Link, signal: AbortSignal, now: Dat
       if (!registered) return { status: "unknown", reason: "no_date" };
       cacheSet(key, { registered: registered.toISOString() }, now.getTime(), DAY);
     } catch (e) {
-      return { status: "unknown", reason: e instanceof LookupError ? e.reason : "error" };
+      return unknown(e);
     }
   }
 
@@ -300,7 +331,7 @@ async function reputation(f: FetchLike, link: Link, key: string | undefined, sig
   q.set("key", key); // Google's documented way. Restrict the key to the Web Risk API only.
   try {
     const { status, body } = await getJson(f, `${WEB_RISK}?${q}`, withTimeout(signal, perMs), "application/json", 0);
-    if (status === 404) return { status: "unknown", reason: "error" };
+    if (status === 404) return { status: "unknown", reason: "error", detail: "HTTP 404" };
     const threat = (body as { threat?: { threatTypes?: unknown; expireTime?: unknown } })?.threat;
     if (threat && Array.isArray(threat.threatTypes) && threat.threatTypes.length) {
       const threats = threat.threatTypes.filter((t): t is string => typeof t === "string").slice(0, 5);
@@ -313,7 +344,7 @@ async function reputation(f: FetchLike, link: Link, key: string | undefined, sig
     cacheSet(ck, result, now.getTime(), 10 * 60_000); // new phishing sites get listed fast: keep "not listed" briefly
     return result;
   } catch (e) {
-    return { status: "unknown", reason: e instanceof LookupError ? e.reason : "error" };
+    return unknown(e, key);
   }
 }
 
