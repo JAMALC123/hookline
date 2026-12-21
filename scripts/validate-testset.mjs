@@ -5,11 +5,8 @@ import { parse } from "csv-parse/sync";
 
 const FILE = "tests/messages.csv";
 const LABELS = ["scam", "genuine"];
-const TYPES = [
-  "hi_mum", "parcel", "tax_refund", "government", "bank_impersonation", "subscription",
-  "romance", "investment", "job_task", "marketplace", "energy_refund",
-  "account_hacked", "prize_lottery", "other", "none",
-];
+// Single list shared with the verdict format (lib/verdict.ts).
+const TYPES = JSON.parse(readFileSync("lib/scam-types.json", "utf8"));
 
 // Things that look like real personal data. Ofcom's drama range
 // (07700 900000-900999) is allowed, so use it when you replace numbers.
