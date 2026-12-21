@@ -1,26 +1,31 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
-
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+/*
+ * Designed for older eyes (plan 2.8): 1rem = 18px, so the smallest normal text is 18px,
+ * and it still grows if the person has set a bigger default text size in their browser.
+ * Light only for now, with high contrast. Dark mode can come with the brand colours (7.7).
+ */
+html {
+  font-size: 112.5%;
+  color-scheme: light;
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background: #ffffff;
+  color: #111111;
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+  line-height: 1.5;
+}
+
+@layer components {
+  .btn-primary,
+  .btn-secondary {
+    @apply inline-flex min-h-14 items-center justify-center rounded-xl px-6 py-3 text-lg font-bold outline-none focus-visible:ring-4 focus-visible:ring-blue-400 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60;
+  }
+  .btn-primary {
+    @apply bg-blue-800 text-white hover:bg-blue-900 active:bg-blue-950;
+  }
+  .btn-secondary {
+    @apply border-2 border-blue-800 bg-white text-blue-900 hover:bg-blue-50;
+  }
 }
