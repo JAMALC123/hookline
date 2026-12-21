@@ -78,6 +78,20 @@ const norm = (s: string) =>
 
 export type Result = { verdict: Verdict; problems: string[] };
 
+/** Placeholders the test set and redacted messages use: [link], [NAME], [REDACTED LINK]. */
+const PLACEHOLDER = /\[[^\]\n]{1,30}\]/g;
+export const MIN_EVIDENCE_CHARS = 6;
+
+/**
+ * True when a message quote is too thin to show a worried person anything:
+ * fewer than 6 letters or digits once placeholders are taken out.
+ * "[link]", "Y", "Hi" fail; "unpaid fee of £1.45", "URGENT", "07700 900123" pass.
+ */
+export function isWeakEvidence(evidence: string): boolean {
+  const left = evidence.replace(PLACEHOLDER, " ").match(/[\p{L}\p{N}]/gu)?.length ?? 0;
+  return left < MIN_EVIDENCE_CHARS;
+}
+
 /**
  * Turn the AI's raw answer into a verdict we're willing to show.
  * - raw: whatever the model returned (string or parsed JSON)
@@ -96,15 +110,20 @@ export function finaliseVerdict(raw: unknown, messageText: string): Result {
 
   const parsed = VerdictSchema.safeParse(data);
   if (!parsed.success) {
-    return { verdict: FALLBACK, problems: parsed.error.issues.map((i) => `${i.path.join(".") || "root"}: ${i.message}`) };
+    // Rule names and field paths only (e.g. "red_flags.0.flag: contains a link"), never the
+    // rejected value, so these are safe to log. Custom rule messages are fixed strings we wrote.
+    return { verdict: FALLBACK, problems: parsed.error.issues.map((i) => `${i.path.join(".") || "root"}: ${i.code === "custom" ? i.message : i.code}`) };
   }
   const v = structuredClone(parsed.data);
   const problems: string[] = [];
 
   // Evidence from the message must really be in the message. Drop made-up quotes.
   const text = norm(messageText);
-  const kept = v.red_flags.filter((f) => f.source === "lookup" || text.includes(norm(f.evidence)));
-  if (kept.length < v.red_flags.length) problems.push(`dropped ${v.red_flags.length - kept.length} red flag(s) with evidence not in the message`);
+  const real = v.red_flags.filter((f) => f.source === "lookup" || text.includes(norm(f.evidence)));
+  if (real.length < v.red_flags.length) problems.push(`dropped ${v.red_flags.length - real.length} red flag(s) with evidence not in the message`);
+  // A quote must show the person something: "[link]" or "Y" proves nothing (step 2.7).
+  const kept = real.filter((f) => f.source === "lookup" || !isWeakEvidence(f.evidence));
+  if (kept.length < real.length) problems.push(`dropped ${real.length - kept.length} red flag(s) with weak evidence`);
   v.red_flags = kept;
   if (v.verdict !== "no_red_flags" && !v.red_flags.length) {
     return { verdict: FALLBACK, problems: [...problems, "no real evidence left"] };

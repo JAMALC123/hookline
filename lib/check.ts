@@ -33,13 +33,15 @@ export const MODELS = {
 };
 
 /**
- * US dollars per million tokens, from Anthropic's published price list (21 Dec 2026).
+ * US dollars per million tokens, from Anthropic's published price list (checked 21 Dec 2026).
+ * cacheRead: Opus 5.5 lists $0.20 and Sonnet 5.5 $0.10. Haiku 5.5's cache-read price wasn't in our
+ * source, so it assumes the usual 10% of input. Cache writes are taken as 1.25x input (5-minute cache).
  * Only used for the cost estimate in logs and the eval. Check the pricing page before relying on it.
  */
-const PRICES: Record<string, { input: number; output: number }> = {
-  "claude-haiku-5-5": { input: 0.1, output: 0.5 },
-  "claude-sonnet-5-5": { input: 2, output: 10 },
-  "claude-opus-5-5": { input: 4, output: 20 },
+const PRICES: Record<string, { input: number; output: number; cacheRead: number }> = {
+  "claude-haiku-5-5": { input: 0.1, output: 0.5, cacheRead: 0.01 },
+  "claude-sonnet-5-5": { input: 2, output: 10, cacheRead: 0.1 },
+  "claude-opus-5-5": { input: 4, output: 20, cacheRead: 0.2 },
 };
 
 const DEADLINE_MS = 9_000; // whole check, look-ups included. 2.6 gives up at 10 s.
@@ -145,24 +147,43 @@ function hasSoftRisk(facts: Facts, lookups: Lookups): boolean {
 // ---------- Calling the model ----------
 
 /** Swappable for tests and the eval. Must behave like client.messages.create. */
-export type CreateFn = (body: Anthropic.MessageCreateParamsNonStreaming, opts: { timeout: number; maxRetries: number }) => Promise<Anthropic.Message>;
+export type CreateFn = (
+  body: Anthropic.MessageCreateParamsNonStreaming,
+  opts: { timeout: number; maxRetries: number; signal?: AbortSignal },
+) => Promise<Anthropic.Message>;
 
 export type ModelCall = {
   model: string;
   ok: boolean; // false = no usable answer (error, timeout, refusal, broken JSON, no real evidence)
-  outcome: "answered" | "timeout" | "error" | "refusal" | "max_tokens" | "skipped_no_time";
+  outcome: "answered" | "timeout" | "error" | "refusal" | "max_tokens" | "skipped_no_time" | "aborted";
   ms: number;
+  /** The model's own verdict and confidence (categories only, no quotes), to see what escalation changes. */
+  verdict?: Verdict["verdict"];
+  confidence?: Verdict["confidence"];
+  /**
+   * Why finaliseVerdict() rejected or trimmed this answer, e.g. "dropped 1 red flag(s) with weak evidence"
+   * or "what_to_do.0: contains a link". Rule names and field paths only, never message text: safe to log.
+   */
+  rejected?: string[];
   usage?: { input: number; output: number; cacheRead: number; cacheWrite: number };
   costUsd?: number;
   result?: Result; // after finaliseVerdict()
   errorClass?: string; // e.g. "RateLimitError". Never the message text.
 };
 
-function estimateCost(model: string, u: NonNullable<ModelCall["usage"]>): number | undefined {
+export function estimateCost(model: string, u: NonNullable<ModelCall["usage"]>): number | undefined {
   const p = PRICES[model];
   if (!p) return undefined;
-  const input = u.input + u.cacheWrite * 1.25 + u.cacheRead * 0.1;
-  return (input * p.input + u.output * p.output) / 1_000_000;
+  return ((u.input + u.cacheWrite * 1.25) * p.input + u.cacheRead * p.cacheRead + u.output * p.output) / 1_000_000;
+}
+
+export function usageOf(res: Anthropic.Message): NonNullable<ModelCall["usage"]> {
+  return {
+    input: res.usage.input_tokens,
+    output: res.usage.output_tokens,
+    cacheRead: res.usage.cache_read_input_tokens ?? 0,
+    cacheWrite: res.usage.cache_creation_input_tokens ?? 0,
+  };
 }
 
 async function askModel(
@@ -171,6 +192,7 @@ async function askModel(
   userTurn: string,
   cleanText: string,
   timeoutMs: number,
+  signal?: AbortSignal,
 ): Promise<ModelCall> {
   const t0 = Date.now();
   const done = (c: Omit<ModelCall, "model" | "ms">): ModelCall => ({ model: m.id, ms: Date.now() - t0, ...c });
@@ -186,14 +208,9 @@ async function askModel(
         output_config: { effort: m.effort, format: { type: "json_schema", schema: VERDICT_JSON_SCHEMA as unknown as Record<string, unknown> } },
       },
       // No automatic retries: within a 10-second budget a failure goes to the next model or to "suspicious".
-      { timeout: timeoutMs, maxRetries: 0 },
+      { timeout: timeoutMs, maxRetries: 0, ...(signal && { signal }) },
     );
-    const usage = {
-      input: res.usage.input_tokens,
-      output: res.usage.output_tokens,
-      cacheRead: res.usage.cache_read_input_tokens ?? 0,
-      cacheWrite: res.usage.cache_creation_input_tokens ?? 0,
-    };
+    const usage = usageOf(res);
     const costUsd = estimateCost(m.id, usage);
     // Check why it stopped before reading the content.
     if (res.stop_reason === "refusal") return done({ ok: false, outcome: "refusal", usage, costUsd });
@@ -201,11 +218,20 @@ async function askModel(
     const text = res.content.flatMap((b) => (b.type === "text" ? [b.text] : [])).join("");
     const result = finaliseVerdict(text, cleanText);
     // finaliseVerdict returns the shared FALLBACK object when the answer was unusable.
-    return done({ ok: result.verdict !== FALLBACK, outcome: "answered", usage, costUsd, result });
+    const ok = result.verdict !== FALLBACK;
+    return done({
+      ok,
+      outcome: "answered",
+      usage,
+      costUsd,
+      result,
+      ...(ok && { verdict: result.verdict.verdict, confidence: result.verdict.confidence }),
+      ...(result.problems.length && { rejected: result.problems }),
+    });
   } catch (e) {
-    const timeout = e instanceof Anthropic.APIConnectionTimeoutError;
+    const outcome = e instanceof Anthropic.APIUserAbortError ? "aborted" : e instanceof Anthropic.APIConnectionTimeoutError ? "timeout" : "error";
     const errorClass = e instanceof Error ? e.constructor.name : "unknown";
-    return done({ ok: false, outcome: timeout ? "timeout" : "error", errorClass });
+    return done({ ok: false, outcome, errorClass });
   }
 }
 
@@ -218,6 +244,11 @@ export type CheckOptions = {
   startedAt?: number; // Date.now() when the request arrived, if work happened before this (e.g. reading a screenshot)
   deadlineMs?: number;
   models?: typeof MODELS;
+  /**
+   * Aborted by the API route when it has already answered "try again" (10 s). Stops the model call
+   * in flight and never starts the stronger model, so a timed-out check stops spending.
+   */
+  signal?: AbortSignal;
 };
 
 export type CheckResult = {
@@ -227,6 +258,8 @@ export type CheckResult = {
     prompt: string;
     escalated: boolean;
     escalationReason?: string;
+    /** The fast model's verdict after code rules: what the person would get without a second opinion. */
+    fastVerdict?: Verdict["verdict"];
     calls: Omit<ModelCall, "result">[]; // no verdicts here: they quote the message
     lookupMs: number;
     totalMs: number;
@@ -272,7 +305,7 @@ export async function checkMessage(input: CheckInput, opts: CheckOptions = {}): 
   const failed = (why: string): Result => harden({ verdict: FALLBACK, problems: [why] });
 
   // 2. Fast model.
-  const fast = await askModel(create, models.fast, userTurn, facts.cleanText, Math.max(500, Math.min(FAST_MAX_MS, left())));
+  const fast = await askModel(create, models.fast, userTurn, facts.cleanText, Math.max(500, Math.min(FAST_MAX_MS, left())), opts.signal);
   const fastFinal = fast.result ? harden(fast.result) : failed(`fast model: ${fast.outcome}`);
   const calls = [fast];
   const reason = escalationReason(fast, fastFinal, facts, lookups);
@@ -284,6 +317,7 @@ export async function checkMessage(input: CheckInput, opts: CheckOptions = {}): 
       prompt: CHECK_PROMPT_VERSION,
       escalated,
       ...(reason && { escalationReason: reason }),
+      ...(fast.ok && { fastVerdict: fastFinal.verdict.verdict }),
       // eslint-disable-next-line @typescript-eslint/no-unused-vars
       calls: calls.map(({ result: _result, ...c }) => c),
       lookupMs,
@@ -297,10 +331,12 @@ export async function checkMessage(input: CheckInput, opts: CheckOptions = {}): 
 
   // 3. Stronger model, fresh look, if there's time.
   let strong: ModelCall;
-  if (left() < MIN_STRONG_MS) {
+  if (opts.signal?.aborted) {
+    strong = { model: models.strong.id, ok: false, outcome: "aborted", ms: 0 };
+  } else if (left() < MIN_STRONG_MS) {
     strong = { model: models.strong.id, ok: false, outcome: "skipped_no_time", ms: 0 };
   } else {
-    strong = await askModel(create, models.strong, userTurn, facts.cleanText, left() - 200);
+    strong = await askModel(create, models.strong, userTurn, facts.cleanText, left() - 200, opts.signal);
   }
   calls.push(strong);
 

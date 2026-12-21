@@ -195,8 +195,8 @@ async function parseRequest(req: Request): Promise<Parsed> {
 
 export type CheckApiDeps = {
   limiter: Limiter;
-  checkText: (input: CheckInput, opts: { startedAt: number }) => Promise<CheckResult>;
-  checkImage: (image: Buffer, opts: { startedAt: number }) => Promise<ScreenshotCheck>;
+  checkText: (input: CheckInput, opts: { startedAt: number; signal: AbortSignal }) => Promise<CheckResult>;
+  checkImage: (image: Buffer, opts: { startedAt: number; signal: AbortSignal }) => Promise<ScreenshotCheck>;
   log?: (line: Record<string, unknown>) => void;
   timeoutMs?: number;
 };
@@ -234,17 +234,24 @@ export async function handleCheck(req: Request, deps: CheckApiDeps): Promise<Res
     }
 
     // The check. checkMessage() keeps itself under ~9 s; this clock is the safety net.
-    // If it fires, the work carries on in the background until its own deadline, but the person gets an answer.
+    // If it fires, the person gets "try again" and the abort signal stops the model call in flight,
+    // so a check nobody will see stops spending (step 2.7).
     let timer: ReturnType<typeof setTimeout> | undefined;
+    const abort = new AbortController();
     const clock = new Promise<"timeout">((resolve) => (timer = setTimeout(() => resolve("timeout"), deps.timeoutMs ?? TIMEOUT_MS)));
+    const opts = { startedAt, signal: abort.signal };
     const work =
       parsed.kind === "text"
-        ? deps.checkText(parsed.input, { startedAt }).then((check) => ({ kind: "text" as const, check }))
-        : deps.checkImage(parsed.image, { startedAt }).then((shot) => ({ kind: "screenshot" as const, shot }));
+        ? deps.checkText(parsed.input, opts).then((check) => ({ kind: "text" as const, check }))
+        : deps.checkImage(parsed.image, opts).then((shot) => ({ kind: "screenshot" as const, shot }));
     const outcome = await Promise.race([work, clock]).finally(() => clearTimeout(timer));
     const left = { "X-RateLimit-Remaining": String(limit.remaining) };
 
-    if (outcome === "timeout") return done(fail("timeout"), { kind: parsed.kind });
+    if (outcome === "timeout") {
+      abort.abort();
+      work.catch(() => {}); // it will reject or finish quietly; nobody is waiting for it now
+      return done(fail("timeout"), { kind: parsed.kind });
+    }
 
     if (outcome.kind === "screenshot") {
       const shot = outcome.shot;
@@ -255,7 +262,7 @@ export async function handleCheck(req: Request, deps: CheckApiDeps): Promise<Res
       }
       return done(
         json({ ok: true, kind: "screenshot", verdict: shot.check.verdict, transcript: shot.transcript, checksLeftThisHour: limit.remaining }, 200, left),
-        { kind: "screenshot", readMs: shot.readMs, ...summary(shot.check) },
+        { kind: "screenshot", readMs: shot.readMs, readCostUsd: shot.readCostUsd, ...summary(shot.check) },
       );
     }
 
@@ -279,11 +286,13 @@ function summary(c: CheckResult) {
     decidedBy: c.trace.decidedBy,
     escalated: c.trace.escalated,
     escalationReason: c.trace.escalationReason,
+    fastVerdict: c.trace.fastVerdict,
     prompt: c.trace.prompt,
     lookupMs: c.trace.lookupMs,
     checkMs: c.trace.totalMs,
     costUsd: Math.round(c.trace.costUsd * 1e5) / 1e5,
-    calls: c.trace.calls.map((k) => ({ model: k.model, outcome: k.outcome, ms: k.ms, errorClass: k.errorClass })),
+    // verdict/confidence are categories; rejected holds rule names only (never message text).
+    calls: c.trace.calls.map((k) => ({ model: k.model, outcome: k.outcome, ms: k.ms, verdict: k.verdict, confidence: k.confidence, rejected: k.rejected, errorClass: k.errorClass })),
     problems: c.problems.length,
   };
 }
