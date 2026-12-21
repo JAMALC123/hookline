@@ -19,7 +19,8 @@
     "eval": "tsx --env-file-if-exists=.env.local scripts/eval.ts",
     "check:eval": "tsx scripts/check-eval.ts",
     "check:ui": "tsx scripts/check-ui.ts",
-    "check:store": "tsx scripts/check-store.ts"
+    "check:store": "tsx scripts/check-store.ts",
+    "check:scenarios": "tsx scripts/check-scenarios.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.23.0",

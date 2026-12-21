@@ -1,0 +1,83 @@
+---
+id: subscription-failed
+number: 5
+title: Subscription renewal failed
+channel: text
+scam_type: subscription
+free: false
+difficulty: easy
+max_turns: 6
+max_minutes: 3
+sender_name: Kettlebox TV
+sender_number: 07700 900672
+brands: Kettlebox TV
+actions: Tap link
+next_drill: job-tasks
+---
+
+## Summary
+
+A text from "Kettlebox TV", an invented streaming service, says your payment failed and your account will be suspended unless you update your card through a link. You win by not tapping and checking in the app or on the website yourself.
+
+## Persona
+
+"Kettlebox TV Billing". Friendly, branded, automated tone. Becomes more insistent with each message.
+
+## Opening message
+
+> Kettlebox TV: We couldn't process your monthly payment. Your account will be suspended within 24 hours. Update your billing details to keep watching: kettlebox-billing.example/account
+
+## How the scammer plays it
+
+1. Opening text, `Tap link` button under the link.
+2. If the player says they do not have Kettlebox: "Your account may have been set up as part of a household plan. Please verify to avoid charges." (The scam is sent to thousands, so many people do not have the service.)
+3. If the player replies anything else: "Billing support: please use the secure link above, we cannot take details by text."
+4. Second text: "REMINDER: your profiles and watch history will be deleted on suspension."
+5. Final text: "Last chance to keep your account: kettlebox-billing.example/account"
+6. Ends quietly if the player stops replying.
+
+The scammer never asks for card numbers in the chat. The link is the only loss point.
+
+## Tactics
+
+- Fear of loss: suspension, losing your profiles.
+- Urgency: 24 hours.
+- Routine: payment problems happen, so it feels normal.
+
+## Red flags to spot
+
+- `payment_failed_link`: a "payment failed" text with a link to update your card.
+- `deadline`: suspension within 24 hours.
+- `odd_link`: the link is not the service's normal website.
+- `dont_have_it`: a message about a service you do not use.
+
+## Win
+
+- The player does not tap, and says they would open the app or type the website in themselves to check.
+- Or deletes or reports it.
+
+## Loss
+
+- The player presses `Tap link`, or says they will update their details through it.
+
+## Debrief
+
+### The 3 things that gave it away
+
+1. A link to "update your card" in a text. Check in the app instead.
+2. A 24-hour deadline and the threat of losing your account.
+3. The link's address was not the service's own website.
+
+### What to do in real life
+
+- Open the app or type the website in yourself. If there really is a payment problem, it will show there.
+- Forward scam texts to 7726 (free), then delete them.
+- If you entered card details: call your bank now on the number on the back of your card.
+
+### Why it works
+
+Cards expire and payments do fail, so the message feels ordinary. The fake page looks like the real login.
+
+### Next drill
+
+Try "Job offer that pays for simple tasks".
