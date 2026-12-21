@@ -209,6 +209,19 @@ async function main() {
     ok(r.body.message.includes("try again"), "time: friendly message");
   }
   {
+    // Step 2.7: a check nobody will see must stop spending. The route aborts it at the deadline.
+    let aborted = false;
+    await status(postJson({ text: "hi" }), 504, "time: slow check -> 504 (abort case)", {
+      timeoutMs: 50,
+      checkText: (_i, o) =>
+        new Promise((res) => {
+          o.signal.addEventListener("abort", () => ((aborted = true), res(fakeResult())));
+          setTimeout(() => res(fakeResult()), 2_000);
+        }),
+    });
+    ok(aborted, "time: the timed-out check is told to stop (no background spend)");
+  }
+  {
     const r = await status(postJson({ text: `boom ${CANARY}` }), 500, "fail: checker throws -> 500", {
       checkText: async (i) => {
         throw new TypeError(`bad input: ${i.text}`);

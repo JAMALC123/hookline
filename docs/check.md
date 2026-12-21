@@ -44,4 +44,4 @@ Prices used for the cost estimate (US$ per million tokens, input/output, Anthrop
 1. Edit `prompts/check.md`.
 2. Bump `CHECK_PROMPT_VERSION`.
 3. `npm run check:prompt` (checks the worked examples in the prompt still pass our own rules).
-4. Run the eval (2.7). Ship only if missed scams stay at 0.
+4. Run the eval: `npm run eval -- --yes` (see docs/eval.md). Ship only if missed scams stay at 0.

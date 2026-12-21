@@ -14,7 +14,7 @@
 // - If the image can't be read we say so and ask the person to paste the text. We never
 //   guess a verdict from an unreadable image.
 import { z } from "zod";
-import { checkMessage, type CheckOptions, type CheckResult, type CreateFn, MODELS } from "./check";
+import { checkMessage, estimateCost, usageOf, type CheckOptions, type CheckResult, type CreateFn, MODELS } from "./check";
 import { loadPrompt, CHANNELS, type Channel } from "./prompt";
 import { MAX_INPUT } from "./extract";
 import Anthropic from "@anthropic-ai/sdk";
@@ -45,9 +45,10 @@ const ReadSchema = z
   })
   .strict();
 
+/** costUsd: estimated cost of the reading call (0 if it never reached the API). */
 export type ReadResult =
-  | { ok: true; text: string; sender?: string; channel: Channel; ms: number }
-  | { ok: false; reason: "bad_image" | "unreadable" | "timeout" | "error" | "refusal"; ms: number };
+  | { ok: true; text: string; sender?: string; channel: Channel; ms: number; costUsd: number }
+  | { ok: false; reason: "bad_image" | "unreadable" | "timeout" | "error" | "refusal"; ms: number; costUsd: number };
 
 /** Magic bytes, so a renamed file can't claim to be an image. */
 function sniff(b: Buffer): ImageType | null {
@@ -62,11 +63,15 @@ let defaultClient: Anthropic | null = null;
 const realCreate: CreateFn = (body, opts) => (defaultClient ??= new Anthropic()).messages.create(body, opts);
 
 /** Copy the message text out of a screenshot. Never throws. */
-export async function readScreenshot(image: Buffer, opts: { create?: CreateFn; timeoutMs?: number } = {}): Promise<ReadResult> {
+export async function readScreenshot(
+  image: Buffer,
+  opts: { create?: CreateFn; timeoutMs?: number; signal?: AbortSignal } = {},
+): Promise<ReadResult> {
   const t0 = Date.now();
   const ms = () => Date.now() - t0;
+  let costUsd = 0;
   const type = sniff(image);
-  if (!type || image.length > MAX_IMAGE_BYTES) return { ok: false, reason: "bad_image", ms: ms() };
+  if (!type || image.length > MAX_IMAGE_BYTES) return { ok: false, reason: "bad_image", ms: ms(), costUsd };
 
   try {
     const res = await (opts.create ?? realCreate)(
@@ -85,23 +90,25 @@ export async function readScreenshot(image: Buffer, opts: { create?: CreateFn; t
         ],
         output_config: { effort: "low", format: { type: "json_schema", schema: READ_SCHEMA as unknown as Record<string, unknown> } },
       },
-      { timeout: opts.timeoutMs ?? READ_MAX_MS, maxRetries: 0 },
+      { timeout: opts.timeoutMs ?? READ_MAX_MS, maxRetries: 0, ...(opts.signal && { signal: opts.signal }) },
     );
-    if (res.stop_reason === "refusal") return { ok: false, reason: "refusal", ms: ms() };
+    costUsd = estimateCost(MODELS.fast.id, usageOf(res)) ?? 0;
+    if (res.stop_reason === "refusal") return { ok: false, reason: "refusal", ms: ms(), costUsd };
     const text = res.content.flatMap((b) => (b.type === "text" ? [b.text] : [])).join("");
     const parsed = ReadSchema.safeParse(JSON.parse(text));
-    if (!parsed.success) return { ok: false, reason: "error", ms: ms() };
+    if (!parsed.success) return { ok: false, reason: "error", ms: ms(), costUsd };
     const r = parsed.data;
-    if (!r.readable || !r.text.trim()) return { ok: false, reason: "unreadable", ms: ms() };
-    return { ok: true, text: r.text, ...(r.sender.trim() && { sender: r.sender.trim() }), channel: r.channel, ms: ms() };
+    if (!r.readable || !r.text.trim()) return { ok: false, reason: "unreadable", ms: ms(), costUsd };
+    return { ok: true, text: r.text, ...(r.sender.trim() && { sender: r.sender.trim() }), channel: r.channel, ms: ms(), costUsd };
   } catch (e) {
-    return { ok: false, reason: e instanceof Anthropic.APIConnectionTimeoutError ? "timeout" : "error", ms: ms() };
+    return { ok: false, reason: e instanceof Anthropic.APIConnectionTimeoutError ? "timeout" : "error", ms: ms(), costUsd };
   }
 }
 
+/** readCostUsd is the reading call only; check.trace.costUsd is the check after it. */
 export type ScreenshotCheck =
-  | { ok: true; transcript: string; check: CheckResult; readMs: number }
-  | { ok: false; reason: Extract<ReadResult, { ok: false }>["reason"]; readMs: number };
+  | { ok: true; transcript: string; check: CheckResult; readMs: number; readCostUsd?: number }
+  | { ok: false; reason: Extract<ReadResult, { ok: false }>["reason"]; readMs: number; readCostUsd?: number };
 
 /**
  * Screenshot in, verdict out. If the image can't be read, the caller should ask the
@@ -110,8 +117,8 @@ export type ScreenshotCheck =
  */
 export async function checkScreenshot(image: Buffer, opts: CheckOptions = {}): Promise<ScreenshotCheck> {
   const startedAt = opts.startedAt ?? Date.now();
-  const read = await readScreenshot(image, { create: opts.create });
-  if (!read.ok) return { ok: false, reason: read.reason, readMs: read.ms };
+  const read = await readScreenshot(image, { create: opts.create, signal: opts.signal });
+  if (!read.ok) return { ok: false, reason: read.reason, readMs: read.ms, readCostUsd: read.costUsd };
   const check = await checkMessage({ text: read.text, channel: read.channel, sender: read.sender }, { ...opts, startedAt });
-  return { ok: true, transcript: read.text, check, readMs: read.ms };
+  return { ok: true, transcript: read.text, check, readMs: read.ms, readCostUsd: read.costUsd };
 }

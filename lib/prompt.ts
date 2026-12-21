@@ -21,7 +21,7 @@ import { lookupsForPrompt, type Lookups } from "./lookups";
 import { SCAM_TYPES, SCHEMA_VERSION, VERDICTS, CONFIDENCE } from "./verdict";
 
 /** Bump when prompts/check.md changes, so logs and evals say which prompt gave which answer. */
-export const CHECK_PROMPT_VERSION = "check-2026-12-21.1";
+export const CHECK_PROMPT_VERSION = "check-2026-12-21.2";
 
 const PROMPTS_DIR = path.join(process.cwd(), "prompts");
 

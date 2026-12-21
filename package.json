@@ -15,7 +15,9 @@
     "lookup:live": "tsx --env-file=.env.local scripts/lookup-live.ts",
     "check:prompt": "tsx scripts/check-prompt.ts",
     "check:live": "tsx --env-file=.env.local scripts/check-live.ts",
-    "check:route": "tsx scripts/check-route.ts"
+    "check:route": "tsx scripts/check-route.ts",
+    "eval": "tsx --env-file-if-exists=.env.local scripts/eval.ts",
+    "check:eval": "tsx scripts/check-eval.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.23.0",
@@ -38,5 +40,16 @@
     "tailwindcss": "4.3.3",
     "tsx": "^4.23.16",
     "typescript": "^5"
+  },
+  "overrides": {
+    "eslint-plugin-import": {
+      "eslint": "$eslint"
+    },
+    "eslint-plugin-jsx-a11y": {
+      "eslint": "$eslint"
+    },
+    "eslint-plugin-react": {
+      "eslint": "$eslint"
+    }
   }
 }
