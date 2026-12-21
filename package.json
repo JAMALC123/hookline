@@ -18,10 +18,12 @@
     "check:route": "tsx scripts/check-route.ts",
     "eval": "tsx --env-file-if-exists=.env.local scripts/eval.ts",
     "check:eval": "tsx scripts/check-eval.ts",
-    "check:ui": "tsx scripts/check-ui.ts"
+    "check:ui": "tsx scripts/check-ui.ts",
+    "check:store": "tsx scripts/check-store.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.23.0",
+    "@supabase/supabase-js": "2.121.0",
     "@upstash/ratelimit": "2.2.4",
     "@upstash/redis": "1.41.1",
     "next": "16.5.3",

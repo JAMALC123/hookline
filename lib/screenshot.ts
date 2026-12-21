@@ -107,7 +107,7 @@ export async function readScreenshot(
 
 /** readCostUsd is the reading call only; check.trace.costUsd is the check after it. */
 export type ScreenshotCheck =
-  | { ok: true; transcript: string; check: CheckResult; readMs: number; readCostUsd?: number }
+  | { ok: true; transcript: string; channel?: Channel; sender?: string; check: CheckResult; readMs: number; readCostUsd?: number }
   | { ok: false; reason: Extract<ReadResult, { ok: false }>["reason"]; readMs: number; readCostUsd?: number };
 
 /**
@@ -120,5 +120,5 @@ export async function checkScreenshot(image: Buffer, opts: CheckOptions = {}): P
   const read = await readScreenshot(image, { create: opts.create, signal: opts.signal });
   if (!read.ok) return { ok: false, reason: read.reason, readMs: read.ms, readCostUsd: read.costUsd };
   const check = await checkMessage({ text: read.text, channel: read.channel, sender: read.sender }, { ...opts, startedAt });
-  return { ok: true, transcript: read.text, check, readMs: read.ms, readCostUsd: read.costUsd };
+  return { ok: true, transcript: read.text, channel: read.channel, ...(read.sender && { sender: read.sender }), check, readMs: read.ms, readCostUsd: read.costUsd };
 }
