@@ -9,6 +9,7 @@ const nextConfig: NextConfig = {
     "/**/*": ["./prompts/**/*"],
     // Spot the Scam reads its drill files at runtime too (lib/spot/scenario.ts).
     "/api/spot-the-scam": ["./scenarios/*.md"],
+    "/spot-the-scam/**": ["./scenarios/*.md"],
   },
   partialPrefetching: true,
   // Basic security headers for every page (step 2.8).

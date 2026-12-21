@@ -20,12 +20,74 @@ body {
 @layer components {
   .btn-primary,
   .btn-secondary {
-    @apply inline-flex min-h-14 items-center justify-center rounded-xl px-6 py-3 text-lg font-bold outline-none focus-visible:ring-4 focus-visible:ring-blue-400 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60;
+    @apply inline-flex min-h-14 items-center justify-center rounded-xl px-6 text-center py-3 text-lg font-bold outline-none focus-visible:ring-4 focus-visible:ring-blue-400 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60;
   }
   .btn-primary {
     @apply bg-blue-800 text-white hover:bg-blue-900 active:bg-blue-950;
   }
   .btn-secondary {
     @apply border-2 border-blue-800 bg-white text-blue-900 hover:bg-blue-50;
+  }
+}
+
+/* Spot the Scam (plan 3.4): the practice phone is framed only when there is room to draw one. */
+@custom-variant framed (@media (min-width: 640px) and (min-height: 600px));
+
+/* Small movements that make the phone feel real. All off for people who ask for less motion. */
+.spot-dots i {
+  width: 0.55rem;
+  height: 0.55rem;
+  border-radius: 50%;
+  background: currentColor;
+  opacity: 0.6;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .spot-in {
+    animation: spot-in 0.22s ease-out;
+  }
+  .spot-notify {
+    animation: spot-drop 0.45s 0.25s cubic-bezier(0.2, 0.9, 0.3, 1.15) backwards;
+  }
+  .spot-ring {
+    animation: spot-ring 1.6s ease-out infinite;
+  }
+  .spot-dots i {
+    animation: spot-dot 1.2s infinite;
+  }
+  .spot-dots i:nth-child(2) {
+    animation-delay: 0.18s;
+  }
+  .spot-dots i:nth-child(3) {
+    animation-delay: 0.36s;
+  }
+}
+@keyframes spot-in {
+  from {
+    opacity: 0;
+    transform: translateY(0.5rem) scale(0.97);
+  }
+}
+@keyframes spot-drop {
+  from {
+    opacity: 0;
+    transform: translateY(-4rem);
+  }
+}
+@keyframes spot-ring {
+  from {
+    box-shadow: 0 0 0 0 rgb(255 255 255 / 0.45);
+  }
+  to {
+    box-shadow: 0 0 0 2rem rgb(255 255 255 / 0);
+  }
+}
+@keyframes spot-dot {
+  0%,
+  60%,
+  100% {
+    transform: none;
+  }
+  30% {
+    transform: translateY(-0.3rem);
   }
 }

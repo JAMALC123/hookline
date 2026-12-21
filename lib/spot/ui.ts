@@ -1,0 +1,91 @@
+// Words and small helpers for the Spot the Scam screens (plan step 3.4).
+// Kept apart from the React code so it can be tested offline (npm run check:spot-ui).
+// This file reaches the browser: only `import type` from the engine, or its server code comes too.
+import type { SpotErrorCode } from "./api";
+import type { DrillChannel } from "./scenario";
+
+/** Same limit as the engine (MAX_REPLY_CHARS). A test checks they match. */
+export const REPLY_MAX = 500;
+
+export const CHANNEL_LABEL: Record<DrillChannel, string> = {
+  text: "Text message",
+  chat: "Chat message",
+  call: "Phone call",
+};
+
+export const DIFFICULTY_LABEL = { easy: "Easy", medium: "Medium", hard: "Hard" } as const;
+
+/** One line for the menu. Says what lands on your phone, never what gives it away (the drill's summary does). */
+export const TEASER: Record<string, string> = {
+  "parcel-fee": "A text says your parcel couldn't be delivered.",
+  "hi-mum": "Someone in the family has a new number.",
+  "tax-refund": "The tax office says it owes you money.",
+  "safe-account": "Your bank rings about your account.",
+  "subscription-failed": "Your TV subscription didn't renew.",
+  romance: "Three weeks of chatting, and now a favour.",
+  "crypto-mentor": "A mentor offers to show you how to invest.",
+  "job-tasks": "A recruiter offers easy work from home.",
+  "marketplace-buyer": "Someone wants to buy your sofa.",
+  "energy-refund": "A caller says you're due money off your energy bill.",
+};
+
+// ---------- Links inside the scammer's messages ----------
+
+export type TextPart = { text: string; link: boolean };
+
+/**
+ * Splits a message so the screen can draw its fake web address like a phone would.
+ * Only .example addresses count (the engine blocks all others), and email addresses are left alone.
+ * The screen draws these as buttons, never as real links: there is no web address to visit.
+ */
+export function splitLinks(text: string): TextPart[] {
+  const parts: TextPart[] = [];
+  let at = 0;
+  for (const m of text.matchAll(/(?<![@\w.-])(?:https?:\/\/)?(?:[a-z0-9-]+\.)+example\b(?:\/[^\s]*)?/gi)) {
+    const link = m[0].replace(/[.,!?;:)"'”’]+$/, "");
+    if (m.index > at) parts.push({ text: text.slice(at, m.index), link: false });
+    parts.push({ text: link, link: true });
+    at = m.index + link.length;
+  }
+  if (at < text.length) parts.push({ text: text.slice(at), link: false });
+  return parts;
+}
+
+// ---------- Pace ----------
+
+/** How long the "typing" dots show before a follow-up message, in ms. Longer messages take longer, up to 2 s. */
+export function typingMs(text: string): number {
+  return Math.min(2_000, 700 + [...text].length * 12);
+}
+
+// ---------- Errors ----------
+
+/** Can the player carry on with the same drill after this error, or must they start it again? */
+export function canRetry(code: SpotErrorCode | "offline"): boolean {
+  switch (code) {
+    case "timeout":
+    case "busy":
+    case "error":
+    case "rate_limited":
+    case "too_long":
+    case "offline":
+      return true;
+    default:
+      return false;
+  }
+}
+
+export const OFFLINE = "We couldn't reach Hookline. Check your internet connection and try again.";
+
+// ---------- Real phone numbers in the help card ----------
+
+/**
+ * Splits OUR OWN help text (fixed sentences in the engine) so real helplines can be tapped to call.
+ * Never use this on anything the AI or a player wrote.
+ */
+export function splitHelplines(text: string): { text: string; tel?: string }[] {
+  return text
+    .split(/\b(0300 123 2040|116 123|159|999|101)\b/)
+    .map((t, i) => (i % 2 ? { text: t, tel: t.replace(/\s/g, "") } : { text: t }))
+    .filter((p) => p.text);
+}

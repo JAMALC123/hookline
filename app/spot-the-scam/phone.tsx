@@ -1,0 +1,420 @@
+"use client";
+// The practice phone (plan step 3.4): lock screen, ringing call, and the conversation itself.
+// Drawing only: what happens next is decided in drill-player.tsx and by the server.
+//
+// Our own look on purpose: it feels like a phone, but copies no real app's name, logo or colours (brief: practice rules).
+// The "Practice" strip is always on screen, so nobody can mistake it for the real thing, including in a screenshot.
+import { Fragment, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
+import { charCount } from "@/lib/check-ui";
+import type { DrillChannel } from "@/lib/spot/scenario";
+import { REPLY_MAX, splitLinks } from "@/lib/spot/ui";
+import type { Line, PlayerDrill, PlayState, Thread } from "./drill-player";
+
+// ---------- The frame ----------
+
+/**
+ * Fills the screen on a phone; draws a phone in the middle of the page on anything bigger.
+ * On phones it also follows the "visual viewport": when the keyboard opens, iPhones slide the page up and
+ * would hide who the message is from. Skipped while zoomed in, so pinch-to-zoom still works.
+ */
+export function PhoneFrame({ children }: { children: React.ReactNode }) {
+  const box = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const el = box.current;
+    const vv = window.visualViewport;
+    if (!el || !vv) return;
+    const framed = window.matchMedia("(min-width: 640px) and (min-height: 600px)");
+    const fit = () => {
+      if (framed.matches) return el.removeAttribute("style");
+      if (Math.abs(vv.scale - 1) > 0.01) return;
+      el.style.height = `${vv.height}px`;
+      el.style.transform = `translateY(${vv.offsetTop}px)`;
+    };
+    fit();
+    vv.addEventListener("resize", fit);
+    vv.addEventListener("scroll", fit);
+    return () => {
+      vv.removeEventListener("resize", fit);
+      vv.removeEventListener("scroll", fit);
+    };
+  }, []);
+  return (
+    <div className="framed:flex framed:min-h-dvh framed:items-center framed:justify-center framed:bg-neutral-200 framed:py-6">
+      <div
+        ref={box}
+        className="fixed inset-x-0 top-0 flex h-dvh flex-col overflow-hidden bg-white framed:static framed:h-[min(46rem,calc(100dvh-3rem))] framed:w-[24rem] framed:rounded-[2.5rem] framed:border-[10px] framed:border-neutral-900 framed:shadow-2xl"
+      >
+        {children}
+      </div>
+    </div>
+  );
+}
+
+function PracticeStrip({ children, onQuit }: { children: React.ReactNode; onQuit: () => void }) {
+  return (
+    <div className="flex shrink-0 items-center gap-3 bg-amber-200 pl-4 text-[0.9rem] text-black">
+      <p className="flex-1 font-semibold">Practice{children}</p>
+      <button type="button" onClick={onQuit} className="min-h-11 px-4 font-bold underline outline-none focus-visible:ring-4 focus-visible:ring-blue-600 focus-visible:ring-inset">Quit</button>
+    </div>
+  );
+}
+
+function Avatar({ name, big }: { name: string; big?: boolean }) {
+  const unknown = /^unknown/i.test(name);
+  return (
+    <span aria-hidden="true" className={`flex shrink-0 items-center justify-center rounded-full bg-slate-600 font-bold text-white ${big ? "h-28 w-28 text-5xl" : "h-11 w-11 text-xl"}`}>
+      {unknown ? (
+        <svg viewBox="0 0 24 24" className="h-3/5 w-3/5" fill="currentColor"><circle cx="12" cy="8" r="4.5" /><path d="M3 21a9 7.5 0 0 1 18 0z" /></svg>
+      ) : (
+        name[0].toUpperCase()
+      )}
+    </span>
+  );
+}
+
+// ---------- Lock screen and ringing call ----------
+
+export function Incoming({ drill, opening, busy, error, onOpen, onDecline, onQuit }: {
+  drill: PlayerDrill;
+  opening: string;
+  busy: boolean;
+  error?: string;
+  onOpen: () => void;
+  onDecline: () => void;
+  onQuit: () => void;
+}) {
+  const [now] = useState(() => new Date());
+  const heading = useRef<HTMLHeadingElement>(null);
+  useEffect(() => heading.current?.focus(), []);
+  const { name, number } = drill.sender;
+
+  if (drill.channel === "call") {
+    return (
+      <div className="flex min-h-0 flex-1 flex-col bg-slate-900 text-white">
+        <PracticeStrip onQuit={onQuit}> · nothing here is real</PracticeStrip>
+        <div className="flex min-h-0 flex-1 flex-col items-center overflow-y-auto px-6 py-8 text-center">
+          <h1 ref={heading} tabIndex={-1} className="text-lg outline-none">Incoming call</h1>
+          <div className="spot-ring mt-6 rounded-full"><Avatar name={name} big /></div>
+          <p className="mt-6 text-3xl font-bold leading-tight">{name}</p>
+          <p className="mt-1 text-lg">{number}</p>
+          {error && <p role="alert" className="mt-4 rounded-xl bg-white p-3 text-red-900">{error}</p>}
+          <div className="mt-auto flex w-full justify-around pt-8">
+            <RoundButton label="Decline" colour="bg-red-700" onClick={onDecline} disabled={busy} down />
+            <RoundButton label="Answer" colour="bg-green-700" onClick={onOpen} disabled={busy} />
+          </div>
+        </div>
+      </div>
+    );
+  }
+  return (
+    <div className="flex min-h-0 flex-1 flex-col bg-linear-to-b from-slate-800 to-indigo-950 text-white">
+      <PracticeStrip onQuit={onQuit}> · nothing here is real</PracticeStrip>
+      <div className="flex min-h-0 flex-1 flex-col overflow-y-auto px-4 pt-8 pb-6">
+        <p className="text-center text-lg">{now.toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" })}</p>
+        <p className="text-center text-7xl font-semibold tabular-nums">{clock(now)}</p>
+        <h1 ref={heading} tabIndex={-1} className="sr-only">New message on your practice phone</h1>
+        <button type="button" onClick={onOpen} className="spot-notify mt-8 w-full rounded-3xl bg-white p-4 text-left text-black shadow-xl outline-none focus-visible:ring-4 focus-visible:ring-blue-400">
+          <span className="flex items-center gap-3">
+            <Avatar name={name} />
+            <span className="flex-1">
+              <span className="block font-bold leading-tight">{name}</span>
+              <span className="block text-[0.9rem] text-neutral-700">{drill.channel === "chat" ? "New chat message" : "New text message"} · now</span>
+            </span>
+          </span>
+          <span className="mt-2 line-clamp-3 [overflow-wrap:anywhere]">{opening}</span>
+        </button>
+        <p className="mt-auto pt-6 text-center">Tap the message to open it</p>
+      </div>
+    </div>
+  );
+}
+
+function RoundButton({ label, colour, onClick, disabled, down }: { label: string; colour: string; onClick: () => void; disabled?: boolean; down?: boolean }) {
+  return (
+    <button type="button" onClick={onClick} disabled={disabled} className="group flex flex-col items-center gap-2 font-semibold outline-none disabled:opacity-60">
+      <span className={`flex h-20 w-20 items-center justify-center rounded-full group-focus-visible:ring-4 group-focus-visible:ring-white ${colour}`}><Handset down={down} className="h-10 w-10" /></span>
+      {label}
+    </button>
+  );
+}
+
+function Handset({ down, className }: { down?: boolean; className: string }) {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true" className={`${className} ${down ? "rotate-[135deg]" : ""}`} fill="currentColor">
+      <path d="M6.6 10.8a15 15 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25 11.4 11.4 0 0 0 3.6.57 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.45.57 3.57a1 1 0 0 1-.25 1z" />
+    </svg>
+  );
+}
+
+const clock = (d: Date) => d.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
+
+// ---------- The conversation ----------
+
+type Look = { log: string; theirs: string; mine: string; note: string };
+const LOOK: Record<DrillChannel, Look> = {
+  text: { log: "bg-white", theirs: "bg-neutral-200 text-black", mine: "bg-blue-700 text-white", note: "text-neutral-700" },
+  chat: { log: "bg-violet-50", theirs: "bg-white text-black shadow-sm", mine: "bg-violet-200 text-black shadow-sm", note: "text-neutral-700" },
+  call: { log: "bg-slate-900", theirs: "bg-slate-700 text-white", mine: "bg-sky-200 text-black", note: "text-slate-200" },
+};
+
+export function Conversation({ drill, s, onSend, onPress, onLeave, onSwitch, onSeeResult, onQuit }: {
+  drill: PlayerDrill;
+  s: PlayState;
+  onSend: (text: string) => void;
+  onPress: (action: string) => void;
+  onLeave: () => void;
+  onSwitch: (t: Thread) => void;
+  onSeeResult: () => void;
+  onQuit: () => void;
+}) {
+  const [blocking, setBlocking] = useState(false);
+  const log = useRef<HTMLDivElement>(null);
+  const heading = useRef<HTMLHeadingElement>(null);
+  const call = drill.channel === "call";
+  const look = LOOK[drill.channel];
+  const senderOf = (t: Thread) => (t === "second" && drill.secondSender ? drill.secondSender : drill.sender);
+  const sender = senderOf(s.viewing);
+  const lines = s.lines.filter((l) => l.thread === s.viewing);
+  const elsewhere = s.active !== s.viewing ? s.lines.findLast((l) => l.thread === s.active) : undefined;
+  const typing = s.typing === s.viewing;
+  const over = s.result !== null;
+  const canAct = !over && s.token !== null;
+  // Buttons the server offered without a message to hang them on.
+  const loose = s.buttons.filter((b) => !s.lines.some((l) => l.action === b));
+
+  // Start (and change conversation) at the name of who is messaging, for screen readers and keyboards.
+  useEffect(() => heading.current?.focus(), [s.viewing]);
+
+  // Keep the newest message in view, also when the keyboard opens and the space shrinks.
+  useEffect(() => {
+    const el = log.current;
+    if (!el) return;
+    const down = () => (el.scrollTop = el.scrollHeight);
+    down();
+    const ro = new ResizeObserver(down);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [lines.length, typing, s.viewing, over]);
+
+  return (
+    <div className={`relative flex min-h-0 flex-1 flex-col ${look.log}`}>
+      <PracticeStrip onQuit={onQuit}>
+        <Left repliesLeft={s.repliesLeft} endsAt={s.endsAt} over={over} />
+      </PracticeStrip>
+
+      <header className={`flex shrink-0 items-center gap-3 border-b px-4 py-2 ${call ? "border-slate-700 bg-slate-800 text-white" : "border-neutral-300 bg-neutral-50"}`}>
+        <Avatar name={sender.name} />
+        <div className="min-w-0 flex-1">
+          <h1 ref={heading} tabIndex={-1} className="font-bold leading-tight outline-none [overflow-wrap:anywhere]">{sender.name}</h1>
+          <p className="text-[0.9rem] leading-tight">
+            {sender.number}
+          </p>
+          {call && <CallTime since={s.startedAt} stopped={over} />}
+        </div>
+        {canAct && (
+          <button
+            type="button"
+            onClick={() => (call ? onLeave() : setBlocking(true))}
+            className={`flex min-h-11 items-center gap-2 rounded-full px-4 font-bold outline-none focus-visible:ring-4 focus-visible:ring-blue-400 ${call ? "bg-red-700 text-white" : "border-2 border-red-800 bg-white text-red-800"}`}
+          >
+            {call && <Handset down className="h-5 w-5" />}
+            {call ? "Hang up" : "Block"}
+          </button>
+        )}
+      </header>
+
+      {/* A text from a different number drops in from the top, as on a real phone. */}
+      {elsewhere && (
+        <button type="button" onClick={() => onSwitch(s.active)} className="spot-notify mx-3 mt-3 flex shrink-0 items-start gap-3 rounded-2xl border-2 border-neutral-400 bg-white p-3 text-left text-black shadow-xl outline-none focus-visible:ring-4 focus-visible:ring-blue-400">
+          <Avatar name={senderOf(s.active).name} />
+          <span className="min-w-0 flex-1">
+            <span className="block font-bold leading-tight" role="status">New message from {senderOf(s.active).name}</span>
+            <span className="line-clamp-2 [overflow-wrap:anywhere]">{elsewhere.text}</span>
+            <span className="block font-bold text-blue-800 underline">Open</span>
+          </span>
+        </button>
+      )}
+
+      <div ref={log} role="log" aria-live="polite" aria-label={call ? "What's been said" : "Messages"} tabIndex={0} className="flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain px-3 py-3 outline-none focus-visible:ring-4 focus-visible:ring-blue-400 focus-visible:ring-inset">
+        <div className="mt-auto flex flex-col gap-2">
+          <p className={`text-center text-[0.9rem] ${look.note}`}>{call ? "What they say appears here" : `Today ${clock(new Date(s.startedAt))}`}</p>
+          {lines.map((l) => (
+            <Bubble key={l.id} line={l} look={look} buttons={canAct ? s.buttons : []} them={sender.name} onPress={onPress} onRetry={s.error?.restart ? undefined : () => onSend(l.text)} />
+          ))}
+          {typing && (
+            <p className={`spot-in self-start rounded-2xl rounded-bl-md px-4 py-3 ${look.theirs}`}>
+              <span className="sr-only">{call ? "They're speaking" : "They're typing"}</span>
+              <span aria-hidden="true" className="spot-dots flex h-5 items-center gap-1.5"><i /><i /><i /></span>
+            </p>
+          )}
+        </div>
+      </div>
+
+      <div className={`shrink-0 border-t p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] ${call ? "border-slate-700 bg-slate-800 text-white" : "border-neutral-300 bg-neutral-50"}`}>
+        {over ? (
+          <div role="status">
+            <p className="mb-2 text-center font-semibold">That&apos;s the end of this drill.</p>
+            <button type="button" className="btn-primary w-full" onClick={onSeeResult}>See how you did</button>
+          </div>
+        ) : s.error?.restart ? (
+          <div role="alert">
+            <p className="mb-2 text-center font-semibold">{s.error.message}</p>
+            <button type="button" className="btn-primary w-full" onClick={onQuit}>Start again</button>
+          </div>
+        ) : blocking ? (
+          <BlockSheet busy={s.waiting && !s.typing} error={s.error?.message} onBlock={onLeave} onCancel={() => setBlocking(false)} />
+        ) : (
+          <>
+            {s.error && <p role="alert" className="mb-2 rounded-lg bg-red-50 px-3 py-2 text-red-950">{s.error.message}</p>}
+            {loose.length > 0 && canAct && (
+              <div className="mb-2 flex flex-wrap gap-2">
+                {loose.map((b) => <ActionButton key={b} action={b} onPress={onPress} />)}
+              </div>
+            )}
+            {elsewhere ? (
+              <button type="button" className="btn-secondary w-full" onClick={() => onSwitch(s.active)}>Go to the new message</button>
+            ) : (
+              <Composer channel={drill.channel} waiting={s.waiting} onSend={onSend} />
+            )}
+            {!elsewhere && s.lines.some((l) => l.thread !== s.viewing) && drill.secondSender && (
+              <button type="button" className="mt-1 min-h-11 w-full font-semibold text-blue-800 underline" onClick={() => onSwitch(s.viewing === "main" ? "second" : "main")}>
+                Read the messages from {senderOf(s.viewing === "main" ? "second" : "main").name}
+              </button>
+            )}
+          </>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function Bubble({ line, look, buttons, them, onPress, onRetry }: {
+  line: Line;
+  look: Look;
+  buttons: string[];
+  them: string;
+  onPress: (action: string) => void;
+  onRetry?: () => void;
+}) {
+  const mine = line.who === "you";
+  const tappable = !mine && buttons.includes("Tap link");
+  return (
+    <div className={`spot-in flex max-w-[85%] flex-col gap-1.5 ${mine ? "items-end self-end" : "items-start self-start"}`}>
+      <div className={`rounded-2xl px-4 py-2.5 whitespace-pre-wrap [overflow-wrap:anywhere] ${mine ? `rounded-br-md ${look.mine}` : `rounded-bl-md ${look.theirs}`}`}>
+        <span className="sr-only">{mine ? "You: " : `${them}: `}</span>
+        {mine
+          ? line.text
+          : splitLinks(line.text).map((p, i) =>
+              p.link && tappable ? (
+                // A button, not a link: there is no web address behind it. Pressing it ends the drill.
+                <button key={i} type="button" onClick={() => onPress("Tap link")} className="inline text-left text-blue-800 underline [overflow-wrap:anywhere]">{p.text}</button>
+              ) : (
+                <Fragment key={i}>{p.text}</Fragment>
+              ),
+            )}
+      </div>
+      {line.action && buttons.includes(line.action) && <ActionButton action={line.action} onPress={onPress} />}
+      {line.failed && (
+        <p className="flex flex-wrap items-center justify-end gap-x-3 font-semibold text-red-800">
+          Not sent
+          {onRetry && <button type="button" onClick={onRetry} className="min-h-11 underline">Try again</button>}
+        </p>
+      )}
+    </div>
+  );
+}
+
+function ActionButton({ action, onPress }: { action: string; onPress: (action: string) => void }) {
+  return (
+    <button type="button" onClick={() => onPress(action)} className="min-h-12 rounded-xl border-2 border-blue-800 bg-white px-5 font-bold text-blue-900 outline-none hover:bg-blue-50 focus-visible:ring-4 focus-visible:ring-blue-400">
+      {action}
+    </button>
+  );
+}
+
+function BlockSheet({ busy, error, onBlock, onCancel }: { busy: boolean; error?: string; onBlock: () => void; onCancel: () => void }) {
+  const first = useRef<HTMLParagraphElement>(null);
+  useEffect(() => first.current?.focus(), []);
+  return (
+    <div role="group" aria-labelledby="block-q">
+      <p id="block-q" ref={first} tabIndex={-1} className="mb-2 text-center font-semibold outline-none">Block this number and delete the messages?</p>
+      {error && <p role="alert" className="mb-2 rounded-lg bg-red-50 px-3 py-2 text-red-950">{error}</p>}
+      <div className="flex gap-3">
+        <button type="button" className="btn-secondary flex-1 !px-3" onClick={onCancel}>Keep chatting</button>
+        <button type="button" className="btn-primary flex-1 !bg-red-800 !px-3" onClick={onBlock} disabled={busy}>Block</button>
+      </div>
+    </div>
+  );
+}
+
+function Composer({ channel, waiting, onSend }: { channel: DrillChannel; waiting: boolean; onSend: (text: string) => void }) {
+  const [text, setText] = useState("");
+  const id = useId();
+  const count = charCount(text);
+  const tooLong = count > REPLY_MAX;
+  const label = channel === "call" ? "Type what you'd say" : "Type your reply";
+
+  function submit() {
+    if (waiting || tooLong || !text.trim()) return;
+    onSend(text.trim());
+    setText("");
+  }
+
+  return (
+    <form onSubmit={(e) => { e.preventDefault(); submit(); }}>
+      {count > REPLY_MAX * 0.8 && <p role="status" className={`mb-1 font-semibold ${tooLong ? "text-red-800" : ""}`}>{count} of {REPLY_MAX} characters</p>}
+      <div className="flex items-end gap-2">
+        <label htmlFor={id} className="sr-only">{label}</label>
+        <textarea
+          id={id}
+          // An unusual name and no autofill: phones must never offer a saved card, code or address here.
+          name="practice-reply"
+          autoComplete="off"
+          spellCheck={false}
+          rows={1}
+          value={text}
+          placeholder={label}
+          enterKeyHint="send"
+          onChange={(e) => setText(e.target.value)}
+          onKeyDown={(e) => {
+            // Enter sends, Shift+Enter starts a new line. Not while a phone or language keyboard is mid-word.
+            if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
+              e.preventDefault();
+              submit();
+            }
+          }}
+          className="field-sizing-content max-h-32 min-h-12 min-w-0 flex-1 resize-none rounded-3xl border-2 border-neutral-500 bg-white px-4 py-2 text-black outline-none placeholder:text-neutral-600 focus:border-blue-700 focus:ring-4 focus:ring-blue-200"
+        />
+        <button type="submit" disabled={waiting || tooLong || !text.trim()} aria-label="Send" className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-blue-800 text-white outline-none focus-visible:ring-4 focus-visible:ring-blue-400 focus-visible:ring-offset-2 disabled:bg-neutral-500">
+          <svg viewBox="0 0 24 24" aria-hidden="true" className="h-6 w-6" fill="none" stroke="currentColor" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round"><path d="M12 20V4M5 11l7-7 7 7" /></svg>
+        </button>
+      </div>
+    </form>
+  );
+}
+
+// ---------- Clocks ----------
+
+/** The time now, updated every second. */
+function useNow(): number {
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const t = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(t);
+  }, []);
+  return now;
+}
+
+/** Replies left, then a nudge near the end. No countdown: a ticking clock would be its own kind of pressure. */
+function Left({ repliesLeft, endsAt, over }: { repliesLeft: number; endsAt: number; over: boolean }) {
+  const now = useNow();
+  if (over) return " · drill over";
+  if (endsAt - now < 30_000) return " · nearly out of time";
+  return ` · ${repliesLeft} ${repliesLeft === 1 ? "reply" : "replies"} left`;
+}
+
+function CallTime({ since, stopped }: { since: number; stopped: boolean }) {
+  const now = useNow();
+  const secs = Math.max(0, Math.floor((now - since) / 1000));
+  return <p className="text-[0.9rem] leading-tight tabular-nums">{stopped ? "Call ended" : `${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, "0")}`}</p>;
+}

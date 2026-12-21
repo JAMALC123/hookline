@@ -22,6 +22,7 @@
     "check:store": "tsx scripts/check-store.ts",
     "check:scenarios": "tsx scripts/check-scenarios.ts",
     "check:spot": "tsx scripts/check-spot.ts",
+    "check:spot-ui": "tsx scripts/check-spot-ui.ts",
     "spot:play": "tsx --env-file-if-exists=.env.local scripts/spot-play.ts",
     "spot:live": "tsx --env-file-if-exists=.env.local scripts/spot-live.ts"
   },

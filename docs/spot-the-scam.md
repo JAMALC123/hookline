@@ -121,8 +121,33 @@ Cost, measured 21 Dec: about $0.006 a reply once the prompt is cached, and about
 
 Each message: `{ from: "main" | "second", text, action? }`. `second` is the parcel drill's "bank" text from another number. Errors: `{ ok: false, error, message }` with a friendly `message`. `timeout` (504) means "send your reply again": the old `state` still works.
 
+## The screens (step 3.4)
+
+| File | What it does |
+| --- | --- |
+| `app/spot-the-scam/page.tsx` | The menu: 2 free drills, 8 locked |
+| `app/spot-the-scam/[drill]/page.tsx` | One address per drill, so the phone's Back button returns to the menu |
+| `app/spot-the-scam/drill-player.tsx` | Holds the drill in memory and talks to the API |
+| `app/spot-the-scam/before-you-start.tsx` | Scene, how to play, and the "Hi Mum" choices |
+| `app/spot-the-scam/phone.tsx` | Lock screen, ringing call, chat bubbles, typing dots |
+| `app/spot-the-scam/drill-end.tsx` | The ending: result, what happens in real life, help |
+| `lib/spot/ui.ts` | Words and helpers. Tests: `npm run check:spot-ui` (offline) |
+
+How it behaves:
+
+- Texts, chats and calls each look different, but none copies a real app. Full screen on a phone, a drawn phone on a computer.
+- The yellow "Practice" strip is always on screen, including in screenshots.
+- The parcel drill's "bank" text drops in as a new message from a different number. Replies then go to that conversation only, because the engine judges any reply as an answer to the newest message.
+- The fake web address is a button, never a real link. Pressing it is a loss, like the `Tap link` button. Buttons, Block and Hang up all work while the scammer is still typing.
+- No countdown clock, only "nearly out of time" in the last 30 seconds.
+- A reply that fails to send stays on screen with "Try again".
+- The chat is wiped when the drill ends or the player leaves the page. Nothing goes in cookies or browser storage.
+- If the engine stops for real help, the ending shows helplines that can be tapped to call, and doesn't push another drill.
+
+To play the paid drills on your machine: `SPOT_UNLOCK_PAID=1 npm run dev`, then open `/spot-the-scam`.
+
 ## Still to do
 
-- 3.4 phone-style chat screen and 3.5 debrief screen use this API.
+- 3.5 debrief screen, built from the `result` that `app/spot-the-scam/drill-end.tsx` already receives.
 - 3.6 tuning: play every drill 5 times, get 3 friends to play, read the `spot:live` transcripts. Watch for early wins in the parcel drill (it should reach the "bank" text) and for the AI being too easy or too hard.
 - Before launch: a separate production Anthropic key; trademark check on the invented brands (Phase 7); paid-drill unlock wired to accounts (Phase 4) and payments (Phase 8).
