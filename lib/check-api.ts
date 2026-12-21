@@ -98,14 +98,14 @@ function fail(code: ErrorCode, extra: Record<string, string> = {}): Response {
 
 // ---------- Reading the body safely ----------
 
-class TooLarge extends Error {}
+export class TooLarge extends Error {}
 
 /**
  * Read at most `max` bytes. Content-Length can be missing (chunked upload) or lie,
  * so we count while reading and stop as soon as it's over, instead of trusting the header
  * or calling request.formData() on an unbounded body.
  */
-async function readCapped(req: Request, max: number): Promise<Uint8Array<ArrayBuffer>> {
+export async function readCapped(req: Request, max: number): Promise<Uint8Array<ArrayBuffer>> {
   const declared = Number(req.headers.get("content-length"));
   if (Number.isFinite(declared) && declared > max) throw new TooLarge();
   if (!req.body) return new Uint8Array(0);
@@ -132,7 +132,7 @@ async function readCapped(req: Request, max: number): Promise<Uint8Array<ArrayBu
 }
 
 /** Only our own pages may call this from a browser. Non-browser callers send no Origin; the rate limit covers them. */
-function sameOrigin(req: Request): boolean {
+export function sameOrigin(req: Request): boolean {
   const origin = req.headers.get("origin");
   if (!origin) return true;
   const host = req.headers.get("x-forwarded-host") ?? req.headers.get("host");

@@ -13,6 +13,7 @@ sender_number: 07700 900536
 brands: National Tax Service
 actions: Tap link
 next_drill: energy-refund
+opening_action: Tap link
 ---
 
 ## Summary

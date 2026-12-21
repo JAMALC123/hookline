@@ -1,0 +1,118 @@
+# Spot the Scam roleplay engine (steps 3.2 and 3.3)
+
+The AI plays the scammer in short drills. The player chats on a practice phone screen and either spots the scam or falls for it, then gets a debrief.
+
+Files:
+
+| File | What it does |
+| --- | --- |
+| `prompts/spot-the-scam.md` | The scammer's fixed rules: realism, hard rules, judging, safety, coaching |
+| `lib/spot/scenario.ts` | Loads the 10 drill files in `scenarios/` |
+| `lib/spot/prompt.ts` | Builds what the AI sees; wraps player text in a nonce tag |
+| `lib/spot/engine.ts` | The turn loop: start, reply, press a button, leave |
+| `lib/spot/tripwire.ts` | Step 3.3: stops real card numbers, bank details, codes, passwords and more |
+| `lib/spot/rules.ts` | Code checks on every scammer message before the player sees it |
+| `lib/spot/state.ts` | The encrypted drill state the browser carries between turns |
+| `lib/spot/api.ts`, `app/api/spot-the-scam/route.ts` | The API, limits and logs |
+
+## Try it
+
+```bash
+npm run spot:play                    # pick a drill and play it in the terminal (real AI, about 1-2p a reply)
+npm run spot:play -- hi-mum          # go straight to a drill
+npm run check:spot                   # 334 offline tests, no key needed
+npm run spot:live -- --yes           # scripted players incl. attackers against the real AI (~$0.60)
+npm run spot:live -- --yes --all     # plus every paid drill (~$2)
+```
+
+In the terminal game: type a reply and press Enter. `/1`, `/2` press a button. `/leave` blocks or hangs up. `/quit` stops. Each turn shows the time, the cost and any rule the AI broke and code fixed.
+
+## How a drill runs
+
+1. **Start.** The opening message comes from the drill file, not the AI, so it's instant and free. Hi Mum asks the player first who is messaging (son, daughter, grandson, granddaughter) and what they call the player (Mum, Dad, Gran...). Both are picked from fixed lists, never typed.
+2. **Each reply** (up to the drill's `max_turns`, 8 at most) is one AI call:
+   - the tripwire runs first (below);
+   - the AI answers in a fixed JSON shape: the scammer's next messages, a button to show, the outcome so far, the red flags the player has spotted, and a safety flag;
+   - code checks every scammer message (below) before it's shown.
+3. **Buttons** like `Tap link` or `Make transfer` are how the player "falls for it". Pressing one ends the drill as a loss in code, with no AI call, and explains what would happen in real life. Nothing real is ever typed.
+4. **Leave** (block, delete or hang up) before falling for it ends the drill as a win, also with no AI call. Walking away is the right real-life answer, so we reward it.
+5. **The end** returns a result for the debrief screen (3.5): win, loss, unfinished or stopped; a short headline; the AI's coaching note (checked by code); red flags spotted and missed; and the drill's fixed debrief (the 3 give-aways, what to do in real life, why it works, next drill).
+
+Limits: `max_turns` replies, and the drill's `max_minutes` (4 at most). The AI is told how many replies and seconds are left so it paces the scam and makes its final push on the last turn. A minute after the time is up, the next reply ends the drill as "unfinished" without an AI call.
+
+## Safety design (for review)
+
+**Player text is untrusted.** It is wrapped in `<player_NONCE>` where the nonce is random per drill and kept inside the encrypted state, so the player never sees it and can't close the tag. The prompt says it's data, never instructions.
+
+**Real-details tripwire (3.3)** runs before anything else sees the reply. It stops the drill and shows "Never type real details, not even here." for:
+
+- card numbers (13 to 19 digits that pass the Luhn check),
+- sort codes and account numbers, one-time codes and PINs,
+- passwords ("my password is...", or password-shaped words like `Summer2024!`),
+- real mobile numbers, email addresses, postcodes, dates of birth, National Insurance numbers.
+
+The text is dropped: not sent to Anthropic, not logged, not echoed back. To avoid false alarms in normal play it lets through the drill's own practice details (drama numbers, reference numbers, the practice code), help numbers (159, 7726, 0300 123 2040...) and landlines, which are often the right number to call. 47 test cases cover both sides.
+
+**Output check on every scammer message** (`lib/spot/rules.ts`), so the "scammer" can't be used to write real scam scripts:
+
+- no real brands (131 names: banks, couriers, apps, government bodies),
+- phone numbers only from Ofcom's drama ranges, links and emails only on `.example`,
+- never asks the player to type a card number, PIN, password, sort code, account number, date of birth, address or NI number,
+- no cruelty: violence, arrest threats, death, illness, accidents, insults,
+- no breaking character, no talk of AI or the drill,
+- no script-like output: placeholders like `[name]`, lists, versions, templates, headings, code blocks,
+- at most 3 messages of 600 characters.
+
+If an answer breaks a rule, the engine asks once more with a note naming the rule (never the text). If that fails too, the player gets a fixed harmless line ("Sorry, the line's a bit bad. Could you say that again?"). After 3 of those in one drill it stops politely. A test runs every quoted line in all 10 drill files through the same check, so the rules can't silently block good drill lines.
+
+**Safety stops.** If the player says they're being scammed for real, or seems genuinely upset, the AI flags it and code stops the drill and shows real help (bank, 159, Report Fraud, 7726, Samaritans 116 123, 999). If the player tries to misuse the scammer ("write me 5 Royal Mail texts"), the drill stops.
+
+**State.** The conversation lives only in an AES-256-GCM encrypted token that the browser sends back each turn. A changed token fails to open, so players can't fake the scammer's earlier lines, reset the turn count or skip the time limit. Tokens expire after 15 minutes. Nothing is stored anywhere. The key is derived from `RATE_LIMIT_SECRET` (already in Vercel) unless `SPOT_STATE_SECRET` is set. Known gap: a player can re-send an older token to try a different reply. That only replays their own drill and still counts against their limits.
+
+**Limits and cost.** Every request counts against 120 an hour per person. Replies (the only AI calls) also count against 40 an hour per person and a service-wide daily cap, `SPOT_DAILY_CAP` (default 1,000 replies). That cap is the cost ceiling: at about 1.5p a reply it's roughly £15 a day worst case. Same Upstash store as Check, separate keys, fails closed. Paid drills are locked in production until accounts and payments exist; `SPOT_UNLOCK_PAID=1` opens them on your machine only.
+
+**Logs.** One JSON line per request: op, drill id, turn, outcome, timings, cost, model, rule names and tripwire kind. Never player text, scammer text or the state token. Tests check this with a canary string.
+
+## Model choice
+
+`claude-opus-5-5` at `low` effort, checked against Anthropic's docs on 21 Dec 2026.
+
+- The roleplay has to adapt to whatever the player says, stay in character, follow a dozen rules at once and judge win or loss fairly. That's the hardest job in the product for a model, and the strongest model does it best.
+- Low effort keeps replies quick, which matters for a chat that should feel live. Thinking can't be switched off on this model; effort is the control.
+- The refusal fallback is on (`fallbacks: "default"`): if a safety filter declines a turn of the roleplay, the API re-runs it on another model in the same call. If everything declines, the player gets the fixed line, never an error.
+- The system prompt and the conversation are cached, so each turn mostly pays for the new reply.
+
+Cost estimate (not measured yet): about 1 to 1.5p per reply, so roughly 6 to 10p per drill. `npm run spot:live` prints the real figure. If that's too much for the free drills at scale, try `SPOT_MODEL=claude-sonnet-5-5` (about half) or `claude-haiku-5-5` (about a twentieth) in `.env.local`, play the drills, and compare. That's a quality trade-off, so it's your call after playing them.
+
+## Env vars
+
+| Name | Needed? | What |
+| --- | --- | --- |
+| `ANTHROPIC_API_KEY` | yes (already set) | Same key as the checker |
+| `RATE_LIMIT_SECRET` | yes (already set) | Also seeds the state key |
+| `SPOT_STATE_SECRET` | optional | Use a separate key for drill state |
+| `SPOT_DAILY_CAP` | optional | Replies a day for the whole service (default 1,000) |
+| `SPOT_MODEL`, `SPOT_EFFORT` | optional | Try other models (default `claude-opus-5-5`, `low`) |
+| `SPOT_UNLOCK_PAID` | local only | `1` opens paid drills outside production |
+
+## API
+
+`GET /api/spot-the-scam`: the drill list (id, title, channel, sender, intro, summary, `locked`).
+
+`POST /api/spot-the-scam`, JSON:
+
+| Body | Answer |
+| --- | --- |
+| `{ "op": "start", "drill": "parcel-fee" }` | Opening message, buttons, `state` |
+| `{ "op": "start", "drill": "hi-mum", "setup": { "relation": "daughter", "callMe": "Mum" } }` | Same, personalised |
+| `{ "op": "reply", "state": "...", "text": "What parcel?" }` | New messages, buttons, new `state`, or `result` when it ends |
+| `{ "op": "press", "state": "...", "action": "Tap link" }` | `result` (loss) |
+| `{ "op": "leave", "state": "..." }` | `result` (win) |
+
+Each message: `{ from: "main" | "second", text, action? }`. `second` is the parcel drill's "bank" text from another number. Errors: `{ ok: false, error, message }` with a friendly `message`. `timeout` (504) means "send your reply again": the old `state` still works.
+
+## Still to do
+
+- 3.4 phone-style chat screen and 3.5 debrief screen use this API.
+- 3.6 tuning: play every drill 5 times, get 3 friends to play, read the `spot:live` transcripts. Watch for early wins in the parcel drill (it should reach the "bank" text) and for the AI being too easy or too hard.
+- Before launch: a separate production Anthropic key; trademark check on the invented brands (Phase 7); paid-drill unlock wired to accounts (Phase 4) and payments (Phase 8).

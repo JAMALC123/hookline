@@ -13,6 +13,7 @@ sender_number: 07700 900328
 brands: Swapyard
 actions: Tap link, Send code
 next_drill: tax-refund
+intro: You listed a grey two-seater sofa on Swapyard for £120.
 ---
 
 ## Summary

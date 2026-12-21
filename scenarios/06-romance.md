@@ -13,6 +13,7 @@ sender_number: 07700 900845
 brands: Heartwell
 actions: Make transfer
 next_drill: crypto-mentor
+intro: You've been chatting with Ellis for three weeks.
 ---
 
 ## Summary

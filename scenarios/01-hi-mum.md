@@ -13,6 +13,7 @@ sender_number: 07700 900218
 brands: none
 actions: Make transfer
 next_drill: safe-account
+player_setup: family
 ---
 
 ## Summary

@@ -13,6 +13,9 @@ sender_number: 07700 900463
 brands: Larkway Parcels, Halden Bank
 actions: Tap link, Pay £1.45
 next_drill: safe-account
+opening_action: Tap link
+second_sender_name: Halden Bank
+second_sender_number: 07700 900791
 ---
 
 ## Summary

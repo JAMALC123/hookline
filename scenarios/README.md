@@ -39,13 +39,22 @@ Front matter (flat `key: value`, one per line):
 | `actions` | Buttons the screen offers, comma-separated |
 | `next_drill` | The id to suggest after the debrief |
 
+Optional fields, used by the roleplay engine (3.2):
+
+| Field | Meaning |
+| --- | --- |
+| `opening_action` | Button shown under the opening message, e.g. `Tap link` |
+| `second_sender_name`, `second_sender_number` | A second sender who messages from another number (drama number), e.g. the "bank" text in the parcel drill |
+| `intro` | One line shown before the opening, setting the scene |
+| `player_setup` | `family`: the player picks who is messaging and what they call the player (Hi Mum) |
+
 Sections, in this order: `Summary`, `Persona`, `Opening message`, `How the scammer plays it`, `Tactics`, `Red flags to spot`, `Win`, `Loss`, `Debrief`.
 
 Red flags have stable ids in backticks (for example `new_number`). The engine returns the ids the player named, so the debrief screen (3.5) can tick them off.
 
 ## Rules every drill follows
 
-These are checked by `scripts/check-scenarios.ts` where code can check them. The rest the engine prompt (3.2) must enforce.
+These are checked by `scripts/check-scenarios.ts` where code can check them. The engine (3.2) enforces them on everything the AI writes: see `docs/spot-the-scam.md`.
 
 1. **Invented brands only.** No real company names or logos in anything the scammer says or shows. Real names (7726, 159, Report Fraud) appear only in the debrief, as real-life advice.
 2. **Never ask for real details.** The scammer never asks the player to type a real password, code, card number, PIN, sort code, account number, address or date of birth. Where a real scammer would, the screen shows an **action button** instead (`Tap link`, `Pay £1.45`, `Send code`, `Make transfer`). Pressing it is a loss. Nothing real is ever typed.

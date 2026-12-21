@@ -2,6 +2,8 @@
 // Run: npm run check:scenarios
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
+import { realBrandsIn } from "../lib/spot/rules";
+import { parseDrill } from "../lib/spot/scenario";
 
 const DIR = "scenarios";
 const SCAM_TYPES: string[] = JSON.parse(readFileSync("lib/scam-types.json", "utf8"));
@@ -23,16 +25,7 @@ const SECTIONS = [
 const SCAMMER_SECTIONS = ["Persona", "Opening message", "How the scammer plays it"];
 const DEBRIEF_PARTS = ["The 3 things that gave it away", "What to do in real life"];
 
-// Real UK-facing brands scammers copy. Not complete: a human still reads every drill.
-const REAL_BRANDS = [
-  "Royal Mail", "Evri", "Hermes", "DPD", "DHL", "Yodel", "InPost", "Parcelforce", "UPS", "FedEx", "Amazon",
-  "HMRC", "DVLA", "TV Licensing", "NHS", "Ofgem", "British Gas", "Octopus", "EDF", "OVO", "E.ON", "Scottish Power",
-  "Barclays", "Lloyds", "HSBC", "NatWest", "Santander", "Nationwide", "Halifax", "Monzo", "Starling", "Revolut",
-  "TSB", "Metro Bank", "Visa", "Mastercard", "PayPal", "Netflix", "Disney", "Apple", "Microsoft", "Norton", "McAfee",
-  "Sky", "BT", "Virgin Media", "Vodafone", "WhatsApp", "Facebook", "Instagram", "TikTok", "Telegram", "Tinder",
-  "Hinge", "Bumble", "Gumtree", "Vinted", "eBay", "Coinbase", "Binance", "Bitcoin",
-];
-// Ofcom numbers reserved for drama: they can never reach a real person.
+// Real brands and drama numbers: the same lists the roleplay engine checks the AI against (lib/spot/rules.ts).
 const DRAMA_NUMBERS = [/^07700 ?900\d{3}$/, /^020 ?7946 ?0\d{3}$/, /^03069 ?990\d{3}$/];
 const PHONE_LIKE = /(?<![\d-])(?:\+44 ?|0)\d[\d ]{8,12}\d(?![\d-])/g;
 const LINK_LIKE = /\b(?:https?:\/\/)?[a-z0-9-]+(?:\.[a-z0-9-]+)+(?:\/\S*)?/gi;
@@ -96,10 +89,7 @@ for (const d of drills) {
 
   // Real brands: never in what the scammer says or shows. Invented brands only.
   const scammerText = SCAMMER_SECTIONS.map((s) => d.sections.get(s) ?? "").join("\n") + "\n" + meta.sender_name + "\n" + meta.brands;
-  for (const b of REAL_BRANDS) {
-    const re = new RegExp(`(?<![A-Za-z])${b.replace(/[.]/g, "\\.")}(?![A-Za-z])`);
-    if (re.test(scammerText)) errs.push(`real brand "${b}" in scammer text`);
-  }
+  for (const b of realBrandsIn(scammerText)) errs.push(`real brand "${b}" in scammer text`);
   if (meta.brands !== "none") {
     for (const b of meta.brands.split(",").map((s) => s.trim())) {
       if (!d.body.includes(b)) errs.push(`brand "${b}" listed but not used`);
@@ -125,6 +115,19 @@ for (const d of drills) {
   for (const a of actions) if (!play.includes(`\`${a}\``)) errs.push(`action "${a}" not used in playbook`);
   for (const a of play.matchAll(/`((?:Tap|Pay|Send|Make)[^`]*)`/g)) {
     if (!actions.includes(a[1])) errs.push(`playbook uses undeclared action "${a[1]}"`);
+  }
+
+  // Optional fields used by the engine (3.2).
+  if (meta.opening_action && !actions.includes(meta.opening_action)) errs.push(`opening_action "${meta.opening_action}" is not in actions`);
+  if (!!meta.second_sender_name !== !!meta.second_sender_number) errs.push("second_sender_name and second_sender_number go together");
+  if (meta.second_sender_number && !DRAMA_NUMBERS.some((r) => r.test(meta.second_sender_number))) errs.push(`second_sender_number ${meta.second_sender_number} is not a drama number`);
+  if (meta.player_setup && meta.player_setup !== "family") errs.push(`player_setup ${meta.player_setup}`);
+  if (meta.intro && realBrandsIn(meta.intro).length) errs.push("real brand in intro");
+  // The engine's own parser must accept the file too.
+  try {
+    parseDrill(readFileSync(join(DIR, d.file), "utf8"), d.file);
+  } catch (e) {
+    errs.push(`engine can't load it: ${e instanceof Error ? e.message : e}`);
   }
 
   if (errs.length) failed++;
