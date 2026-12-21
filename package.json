@@ -10,7 +10,9 @@
     "typecheck": "next typegen && tsc --noEmit",
     "check:verdicts": "tsx scripts/check-verdicts.ts -v",
     "check:testset": "node scripts/validate-testset.mjs",
-    "check:extract": "tsx scripts/check-extract.ts"
+    "check:extract": "tsx scripts/check-extract.ts",
+    "check:lookups": "tsx scripts/check-lookups.ts",
+    "lookup:live": "tsx --env-file=.env.local scripts/lookup-live.ts"
   },
   "dependencies": {
     "next": "16.5.3",
