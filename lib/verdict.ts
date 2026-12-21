@@ -92,6 +92,59 @@ export function isWeakEvidence(evidence: string): boolean {
   return left < MIN_EVIDENCE_CHARS;
 }
 
+const cutAtWord = (t: string, max: number) => {
+  if (t.length <= max) return t;
+  const head = t.slice(0, max - 1);
+  const sp = head.lastIndexOf(" ");
+  return (sp > max / 2 ? head.slice(0, sp) : head).replace(/[\s,;:.-]+$/, "") + "…";
+};
+
+/**
+ * Step 2.7: the first live eval saw 13% of fast-model answers thrown away for wording slips
+ * (a red flag over 80 characters, a web address in the advice, "suspicious" with scam_type "none"),
+ * each costing a second-opinion call. For warning verdicts only, fix those slips in place instead:
+ * shorten long text, drop the one flag or step with a link, use scam_type "other".
+ * Never applied to "no_red_flags": an all-clear with a broken answer still gets a second opinion.
+ * Mutates `data`; returns what it changed (rule names only, for logs and the eval).
+ */
+function salvage(data: unknown): string[] {
+  if (!data || typeof data !== "object") return [];
+  const d = data as Record<string, unknown>;
+  if (d.verdict !== "scam" && d.verdict !== "suspicious") return [];
+  const out: string[] = [];
+  if (d.scam_type === "none") {
+    d.scam_type = "other";
+    out.push("salvaged: scam_type none -> other");
+  }
+  if (Array.isArray(d.red_flags)) {
+    const before = d.red_flags.length;
+    d.red_flags = d.red_flags.filter((f) => !(f && typeof f === "object" && typeof f.flag === "string" && hasLink(f.flag)));
+    if ((d.red_flags as unknown[]).length < before) out.push("salvaged: dropped red flag with a link in its wording");
+    for (const f of d.red_flags as Record<string, unknown>[]) {
+      if (f && typeof f.flag === "string" && f.flag.trim().length > 80) {
+        f.flag = cutAtWord(f.flag.trim(), 80);
+        out.push("salvaged: shortened red flag");
+      }
+    }
+  }
+  if (Array.isArray(d.what_to_do)) {
+    const steps = d.what_to_do.filter((w) => !(typeof w === "string" && hasLink(w)));
+    // Keep at least one step; if every step had a link, leave it for the schema to reject.
+    if (steps.length && steps.length < d.what_to_do.length) {
+      d.what_to_do = steps;
+      out.push("salvaged: dropped advice step with a link");
+    }
+    d.what_to_do = (d.what_to_do as unknown[]).map((w) => {
+      if (typeof w === "string" && w.trim().length > 160) {
+        out.push("salvaged: shortened advice step");
+        return cutAtWord(w.trim(), 160);
+      }
+      return w;
+    });
+  }
+  return out;
+}
+
 /**
  * Turn the AI's raw answer into a verdict we're willing to show.
  * - raw: whatever the model returned (string or parsed JSON)
@@ -108,6 +161,8 @@ export function finaliseVerdict(raw: unknown, messageText: string): Result {
     }
   }
 
+  if (data && typeof data === "object") data = structuredClone(data); // salvage() edits it
+  const salvaged = salvage(data);
   const parsed = VerdictSchema.safeParse(data);
   if (!parsed.success) {
     // Rule names and field paths only (e.g. "red_flags.0.flag: contains a link"), never the
@@ -115,7 +170,7 @@ export function finaliseVerdict(raw: unknown, messageText: string): Result {
     return { verdict: FALLBACK, problems: parsed.error.issues.map((i) => `${i.path.join(".") || "root"}: ${i.code === "custom" ? i.message : i.code}`) };
   }
   const v = structuredClone(parsed.data);
-  const problems: string[] = [];
+  const problems: string[] = [...salvaged];
 
   // Evidence from the message must really be in the message. Drop made-up quotes.
   const text = norm(messageText);

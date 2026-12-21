@@ -38,7 +38,7 @@ Each run writes to `tests/eval-results/`: `<time>.md` (the summary, fine to shar
 
 ## Cost
 
-Rough guide from the first live run (21 Dec): the fast model costs about $0.001 a check, a second opinion from the stronger model about $0.025, reading a screenshot about $0.003. With roughly half the checks escalated, the full set of 125 is about **$1.50 to $2 a run**. The runner prints an estimate first, stops at `--max-usd`, and prints the real figure at the end. Three runs in a row is about $5 to $6, so top up the Anthropic credit before doing that.
+First full run (21 Dec 2026): **$0.79 for all 125 checks**, about $0.0065 a check, or $6.30 per 1,000. The system prompt is 94% cached. The runner estimates $0.008 a check to stay on the safe side, stops at `--max-usd`, and prints the real figure at the end. Three runs in a row costs about $2.50.
 
 ## Tuning without overfitting
 
@@ -58,3 +58,14 @@ The test set is small (106 texts, 19 screenshots). It's easy to write prompt rul
 - **Timed-out checks stop spending.** When the route answers "try again" at 10 s, it aborts the model call in flight and the stronger model is never started. We don't know for certain whether Anthropic bills tokens generated before an abort; the eval's "spent on checks over 10 s" line shows the size of it.
 - **Screenshot cost is counted.** Reading the image is a separate model call; its cost is now in `readCostUsd` and in the eval.
 - **Cache-read prices per model.** Opus 5.5 cache reads are $0.20 per million (5% of input), not 10%. Haiku 5.5's cache-read price wasn't in our source; it's still assumed at 10%.
+
+## First live run (21 Dec 2026, prompt check-2026-12-21.2)
+
+All four targets met: 0 missed scams, 3 of 59 genuine called "scam" (5.1%), 4.3 s average, screenshots 5.0 s average. 66 scams: 50 "scam", 16 "suspicious". 14 genuine messages (23.7%) called "suspicious".
+
+What we changed because of it, and what we didn't:
+
+- **Changed (code, not prompt):** 16 of 125 fast-model answers (13%) were thrown away for wording slips, each costing a second opinion: a red flag over 80 characters (7), a web address in the advice (4) or in a flag (1), "suspicious" with scam type "none" (2). `finaliseVerdict()` now fixes these in place for "scam" and "suspicious" answers only: shortens the text, drops the one flag or step with a link, uses scam type "other". An all-clear with a broken answer is still thrown away and gets a second opinion.
+- **Not changed: the "suspicious" calls on genuine messages.** They are bank fraud alerts, blocked cards, NHS messages with a link and a council letter with a link. These are exactly what scammers copy, and "check it through the official route" is the right advice for them. Loosening the prompt to clear them would trade a phone call for a real risk of a missed scam. The stronger model already cleared 20 such messages the fast model was unsure about.
+- **Not changed: the 3 false alarms** (a card-purchase code mentioning HMRC, a bank saying "further texts will come from 07700…", a council message with a link and "please do not ignore"). Each looks like a scam pattern on the page. Two are in the held-back rows, so tuning for them would be overfitting. Watch them across runs.
+- **Watch:** 13 checks over 8 s and 13 API timeouts (5 fast, 8 strong). The 9-second budget held: none went over 10 s.
