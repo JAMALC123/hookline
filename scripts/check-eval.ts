@@ -53,6 +53,29 @@ async function main() {
     ok(r.verdict.verdict === "suspicious" && r.verdict.confidence === "low", "weak: only weak evidence -> cautious fallback, never no_red_flags");
   }
 
+  // ---------- Salvage: wording slips in warning verdicts are fixed, not thrown away ----------
+  {
+    const fee = { flag: "Asks for a fee", evidence: "Pay the £1.45 redelivery fee", source: "message" };
+    const long = "Asks you to pay a small redelivery fee through a link, which is how this kind of parcel scam works";
+    const r = finaliseVerdict(
+      answer({
+        verdict: "suspicious",
+        scam_type: "none",
+        red_flags: [{ ...fee, flag: long }, { ...fee, flag: "Link goes to evil-parcel.top", evidence: "redelivery fee" }],
+        what_to_do: ["Track it at royalmail.com instead.", "Forward the text to 7726 (free), then delete it.", "x".repeat(200)],
+      }),
+      PARCEL,
+    );
+    ok(r.verdict !== undefined && r.verdict.confidence !== "low" && r.verdict.scam_type === "other", "salvage: suspicious + none -> other, answer kept");
+    ok(r.verdict.red_flags.length === 1 && r.verdict.red_flags[0].flag.length <= 80 && r.verdict.red_flags[0].flag.endsWith("…"), "salvage: long flag shortened, flag with a link dropped");
+    ok(r.verdict.what_to_do.length === 2 && !r.verdict.what_to_do.some((w) => w.includes("royalmail")) && r.verdict.what_to_do[1].length <= 160, "salvage: advice with a link dropped, long step shortened");
+    ok(r.problems.filter((p) => p.startsWith("salvaged")).length >= 4 && !r.problems.join().includes(CANARY), "salvage: recorded by rule name");
+    const clear = finaliseVerdict(answer({ verdict: "no_red_flags", scam_type: "none", what_to_do: ["Check at royalmail.com."] }), PARCEL);
+    ok(clear.verdict.verdict === "suspicious" && clear.verdict.confidence === "low", "salvage: never applied to no_red_flags (still falls back, gets a second opinion)");
+    const allLinks = finaliseVerdict(answer({ red_flags: [fee], what_to_do: ["Go to royalmail.com"] }), PARCEL);
+    ok(allLinks.verdict.confidence === "low", "salvage: every step had a link -> still rejected");
+  }
+
   // ---------- Rejection reasons are rule names, never message text ----------
   {
     const r = finaliseVerdict(answer({ verdict: `safe ${CANARY}` }), PARCEL);

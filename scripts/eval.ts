@@ -182,12 +182,11 @@ async function runAll(cases: Case[], concurrency: number, maxUsd: number) {
 // ---------- Main ----------
 
 /**
- * Rough cost per check from the first live run (21 Dec: 6 checks, ~$0.07, half went to the stronger model).
- * Fast model ~$0.001; a stronger-model second opinion ~$0.025; reading a screenshot ~$0.003.
+ * Cost per check from the first full eval (21 Dec 2026, prompt .2): $0.79 for 125 checks,
+ * about $0.0065 a check with 64% sent for a second opinion. Rounded up to $0.008 to stay on the safe side.
  */
 function estimate(cases: Case[]) {
-  const per = (c: Case) => 0.001 + 0.6 * 0.025 + (c.kind === "screenshot" ? 0.003 : 0);
-  return cases.reduce((s, c) => s + per(c), 0);
+  return cases.length * 0.008;
 }
 
 async function main() {
