@@ -38,10 +38,9 @@ Cheapest first, so junk costs nothing: same-site check, size, shape, rate limit,
 
 ## Privacy
 
-- Nothing is stored in 2.6. Raw text and images live only in memory for the request, and are sent to Anthropic for the check.
+- Images are never stored. Raw text (or the text read from a screenshot) is saved to the `checks` table after the answer is sent, and deleted after 30 days. See docs/storage.md.
 - Redis holds only HMAC-hashed addresses and counters, which expire within a day.
 - Logs: one JSON line per request with outcome, timings, cost, models, verdict level and scam type. No text, transcript, quotes or IP.
-- Step 2.9 adds the `checks` table (emptied after 30 days by `pg_cron`) and the anonymised `patterns` table.
 
 ## Environment variables (server only, never `NEXT_PUBLIC_`)
 

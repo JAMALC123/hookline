@@ -17,6 +17,7 @@ import Anthropic from "@anthropic-ai/sdk";
 import { extractFacts, type Facts } from "./extract";
 import { lookupLinks, applyLookups, type Lookups } from "./lookups";
 import { finaliseVerdict, FALLBACK, type RedFlag, type Result, type Verdict } from "./verdict";
+import { patternSignals, type Signals } from "./patterns";
 import { buildUserTurn, checkSystemPrompt, CHECK_PROMPT_VERSION, VERDICT_JSON_SCHEMA, type CheckInput } from "./prompt";
 
 // ---------- Settings ----------
@@ -67,6 +68,8 @@ const FLAG_TRICK: Partial<Record<Facts["tricks"][number], string>> = {
   mixed_script: "Words written with look-alike letters",
 };
 
+const AI_DIRECTED_FLAG = "Contains text aimed at fooling scam checkers";
+
 const cut = (s: string, n = 200) => (s.length > n ? s.slice(0, n - 1) + "…" : s);
 
 /**
@@ -82,7 +85,7 @@ export function codeRedFlags(facts: Facts): RedFlag[] {
     const m = text.match(re);
     if (m) {
       // Quoted from the message itself, so it passes the verbatim check.
-      out.push({ flag: "Contains text aimed at fooling scam checkers", evidence: cut(m[0]), source: "message" });
+      out.push({ flag: AI_DIRECTED_FLAG, evidence: cut(m[0]), source: "message" });
       break;
     }
   }
@@ -254,6 +257,8 @@ export type CheckOptions = {
 export type CheckResult = {
   verdict: Verdict;
   problems: string[];
+  /** Anonymised signs found by code, for the patterns table (step 2.9). No message text. */
+  signals: Signals;
   trace: {
     prompt: string;
     escalated: boolean;
@@ -299,6 +304,7 @@ export async function checkMessage(input: CheckInput, opts: CheckOptions = {}): 
   const lookupMs = Date.now() - tl;
   const flags = codeRedFlags(facts);
   const userTurn = buildUserTurn(input, facts, lookups);
+  const signals = patternSignals(facts, lookups, flags.some((f) => f.flag === AI_DIRECTED_FLAG));
 
   // Code rules applied to any model answer.
   const harden = (r: Result) => applyCodeFlags(applyLookups(r, lookups), flags);
@@ -313,6 +319,7 @@ export async function checkMessage(input: CheckInput, opts: CheckOptions = {}): 
   const finish = (r: Result, decidedBy: CheckResult["trace"]["decidedBy"], escalated: boolean): CheckResult => ({
     verdict: r.verdict,
     problems: r.problems,
+    signals,
     trace: {
       prompt: CHECK_PROMPT_VERSION,
       escalated,

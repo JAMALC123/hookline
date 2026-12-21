@@ -8,6 +8,7 @@ import { checkMessage, type CheckResult, type CreateFn } from "../lib/check";
 import type { ScreenshotCheck } from "../lib/screenshot";
 import { FALLBACK, type Verdict } from "../lib/verdict";
 import type { Lookups } from "../lib/lookups";
+import type { StoredCheck } from "../lib/store";
 
 let failed = 0;
 let passed = 0;
@@ -35,6 +36,7 @@ const VERDICT: Verdict = {
 const fakeResult = (v: Verdict = VERDICT): CheckResult => ({
   verdict: v,
   problems: [],
+  signals: { codes: ["has_link"], domains: ["evil.shop"] },
   trace: { prompt: "test", escalated: false, calls: [{ model: "fake", ok: true, outcome: "answered", ms: 1 }], lookupMs: 0, totalMs: 1, costUsd: 0.001, decidedBy: "fast" },
 });
 
@@ -237,6 +239,40 @@ async function main() {
   }
   await status(post(form([["image", new Blob([PNG])]])), 415, "image: not really an image -> 415", { checkImage: async () => ({ ok: false, reason: "bad_image", readMs: 0 }) });
   await status(post(form([["image", new Blob([PNG])]])), 504, "image: reader timeout -> 504", { checkImage: async () => ({ ok: false, reason: "timeout", readMs: 5000 }) });
+
+  // ---------- Saving (step 2.9) ----------
+  {
+    const saved: StoredCheck[] = [];
+    const save = (rec: StoredCheck) => void saved.push(rec);
+    const r = await call(postJson({ text: `Pay now ${CANARY}`, channel: "text", sender: "Royal Post" }), { save });
+    ok(r.res.status === 200 && saved.length === 1, "save: a finished text check is saved once");
+    const rec = saved[0];
+    const logId = JSON.parse(r.logs[0]).id;
+    ok(rec?.check.id === logId, "save: row id matches the log line id");
+    ok(rec?.check.message_text.includes(CANARY) && rec.check.sender === "Royal Post" && rec.check.kind === "text", "save: raw message goes to checks");
+    ok(!JSON.stringify(rec?.pattern).includes(CANARY) && !JSON.stringify(rec?.pattern).includes("Royal Post"), "save: pattern has no message text or sender");
+    ok(rec?.pattern.scam_type === "parcel" && rec.pattern.domains[0] === "evil.shop" && /^\d{4}-\d{2}-\d{2}$/.test(rec.pattern.day), "save: pattern has type, domains, date only");
+    ok(!r.logs.join("").includes(CANARY), "save: log still has no message text");
+
+    saved.length = 0;
+    const img = await call(post(form([["image", new Blob([PNG], { type: "image/png" })]])), { save });
+    ok(img.res.status === 200 && saved[0]?.check.kind === "screenshot" && saved[0].check.message_text.includes(CANARY), "save: screenshot saves the text we read (never the image)");
+
+    saved.length = 0;
+    await call(postJson({ text: "hi" }), { save, timeoutMs: 50, checkText: () => new Promise((res) => setTimeout(() => res(fakeResult()), 500)) });
+    await call(postJson({ text: "a".repeat(MAX_TEXT_CHARS + 1) }), { save });
+    await call(postJson({ text: "hi" }), { save, limiter: { check: async () => ({ ok: false, reason: "person", retryAfterS: 1 }) } });
+    await call(post(form([["image", new Blob([PNG])]])), { save, checkImage: async () => ({ ok: false, reason: "unreadable", readMs: 1 }) });
+    ok(saved.length === 0, "save: timeouts, refusals and unreadable screenshots are not saved");
+
+    const boom = await call(postJson({ text: `x ${CANARY}` }), {
+      save: () => {
+        throw new Error(`db said ${CANARY}`);
+      },
+    });
+    ok(boom.res.status === 200 && boom.body.verdict.verdict === "scam", "save: a saving failure never costs the person their verdict");
+    ok(!boom.logs.join("").includes(CANARY) && boom.logs.join("").includes('"evt":"store"'), "save: failure logged by class only");
+  }
 
   // ---------- End to end with the real checker (fake model, no network) ----------
   {

@@ -14,9 +14,9 @@
 // - Logs: one JSON line per request with outcome, timings, cost, verdict level and scam type.
 //   No message text, no transcript, no red-flag quotes, no IP. Error logs give the error's class only,
 //   because some error messages echo the input.
-// - Nothing is saved in 2.6. Step 2.9 adds the `checks` table (deleted after 30 days by pg_cron)
-//   and the anonymised `patterns` table. Until then, a checked message only lives in memory for
-//   the length of the request (and at Anthropic: see docs/check-api.md).
+// - Saving (step 2.9): a finished check is handed to deps.save, which the route runs after the
+//   response is sent. The raw message goes to the `checks` table (deleted after 30 days) and
+//   anonymised signs to `patterns`. See lib/store.ts. Errors, timeouts and refused requests are not saved.
 // - Errors to the browser are fixed, friendly sentences. No stack traces, model names or costs.
 import { randomUUID } from "node:crypto";
 import { CHANNELS, type Channel, type CheckInput } from "./prompt";
@@ -24,6 +24,7 @@ import type { CheckResult } from "./check";
 import type { ScreenshotCheck } from "./screenshot";
 import type { Verdict } from "./verdict";
 import { clientAddress, personKey, type Limiter } from "./ratelimit";
+import { buildRecords, type StoredCheck } from "./store";
 
 // ---------- Limits ----------
 
@@ -199,6 +200,8 @@ export type CheckApiDeps = {
   checkImage: (image: Buffer, opts: { startedAt: number; signal: AbortSignal }) => Promise<ScreenshotCheck>;
   log?: (line: Record<string, unknown>) => void;
   timeoutMs?: number;
+  /** Save a finished check (step 2.9). Must not throw or wait: the route schedules it with after(). */
+  save?: (rec: StoredCheck) => void;
 };
 
 const defaultLog = (line: Record<string, unknown>) => console.info(JSON.stringify(line));
@@ -260,12 +263,14 @@ export async function handleCheck(req: Request, deps: CheckApiDeps): Promise<Res
         const code: ErrorCode = shot.reason === "bad_image" ? "unsupported_type" : shot.reason === "timeout" ? "timeout" : "unreadable";
         return done(fail(code), { kind: "screenshot", read: shot.reason, readMs: shot.readMs });
       }
+      queueSave(deps, id, "screenshot", { text: shot.transcript, channel: shot.channel, sender: shot.sender }, shot.check, log);
       return done(
         json({ ok: true, kind: "screenshot", verdict: shot.check.verdict, transcript: shot.transcript, checksLeftThisHour: limit.remaining }, 200, left),
         { kind: "screenshot", readMs: shot.readMs, readCostUsd: shot.readCostUsd, ...summary(shot.check) },
       );
     }
 
+    if (parsed.kind === "text") queueSave(deps, id, "text", parsed.input, outcome.check, log);
     return done(json({ ok: true, kind: "text", verdict: outcome.check.verdict, checksLeftThisHour: limit.remaining }, 200, left), {
       kind: "text",
       ...summary(outcome.check),
@@ -273,6 +278,16 @@ export async function handleCheck(req: Request, deps: CheckApiDeps): Promise<Res
   } catch (e) {
     // Class name only: an error message could contain part of the user's message.
     return done(fail("error"), { errorClass: e instanceof Error ? e.constructor.name : typeof e });
+  }
+}
+
+/** Hand a finished check to the saver. A failure here must never cost the person their verdict. */
+function queueSave(deps: CheckApiDeps, id: string, kind: "text" | "screenshot", input: CheckInput, check: CheckResult, log: (l: Record<string, unknown>) => void) {
+  if (!deps.save) return;
+  try {
+    deps.save(buildRecords(id, kind, input, check));
+  } catch (e) {
+    log({ evt: "store", id, ok: false, errorClass: e instanceof Error ? e.constructor.name : typeof e });
   }
 }
 

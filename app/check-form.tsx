@@ -127,6 +127,7 @@ export default function CheckForm() {
       <div>
         <h1 className="text-3xl font-bold leading-tight">Is this message a scam?</h1>
         <p className="mt-2">Paste a text, email or WhatsApp message, or add a screenshot of it. We&apos;ll point out the warning signs and tell you what to do.</p>
+        <p className="mt-2 text-neutral-700">We keep the message for up to 30 days to check Hookline is working well, then delete it. Please don&apos;t paste passwords or card numbers.</p>
       </div>
 
       {state.error && (
