@@ -14,6 +14,7 @@ brands: National Tax Service
 actions: Tap link
 next_drill: energy-refund
 opening_action: Tap link
+opening_flags: unexpected_refund, link_to_claim, deadline
 ---
 
 ## Summary
@@ -67,9 +68,9 @@ The scammer never asks the player to type a National Insurance number, bank deta
 
 ### The 3 things that gave it away
 
-1. The UK tax office does not text you a link to claim a refund.
-2. Money "paid to your card" needs your card details. That is the real target.
-3. The deadline, then the threat: real tax refunds do not vanish at midnight.
+1. The UK tax office does not text you a link to claim a refund. <!-- flags: unexpected_refund, link_to_claim -->
+2. Money "paid to your card" needs your card details. That is the real target. <!-- flags: refund_to_card -->
+3. The deadline, then the threat: real tax refunds do not vanish at midnight. <!-- flags: deadline, threat_switch -->
 
 ### What to do in real life
 

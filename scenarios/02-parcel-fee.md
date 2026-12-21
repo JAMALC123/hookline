@@ -12,10 +12,11 @@ sender_name: Larkway Parcels
 sender_number: 07700 900463
 brands: Larkway Parcels, Halden Bank
 actions: Tap link, Pay £1.45
-next_drill: safe-account
+next_drill: hi-mum
 opening_action: Tap link
 second_sender_name: Halden Bank
 second_sender_number: 07700 900791
+opening_flags: small_fee, link_in_text, odd_link, deadline
 ---
 
 ## Summary
@@ -73,9 +74,9 @@ The scammer never asks for card details, an address or a code. The loss points a
 
 ### The 3 things that gave it away
 
-1. A small fee to "release" a parcel, paid through a link in a text. Delivery firms do not chase redelivery fees like this.
-2. The link was not the firm's own website, and the text pushed you to act within hours.
-3. The "bank" text gave you its own number to call. Your bank's real number is on the back of your card.
+1. A small fee to "release" a parcel, paid through a link in a text. Delivery firms do not chase redelivery fees like this. <!-- flags: small_fee, link_in_text -->
+2. The link was not the firm's own website, and the text pushed you to act within hours. <!-- flags: odd_link, deadline -->
+3. The "bank" text gave you its own number to call. Your bank's real number is on the back of your card. <!-- flags: number_in_text -->
 
 ### What to do in real life
 
@@ -90,4 +91,4 @@ The fee is tiny, so it does not feel risky. But the fake page wants your full ca
 
 ### Next drill
 
-The "bank" text was only the start. Try "Bank safe account call" to hear what happens when you ring that number.
+Next, try "Hi Mum, new number". That one goes after your kindness, not your worry. Later, "Bank safe account call" shows what happens if you ring the number in a "bank" text like this one.

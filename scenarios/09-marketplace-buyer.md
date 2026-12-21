@@ -14,6 +14,7 @@ brands: Swapyard
 actions: Tap link, Send code
 next_drill: tax-refund
 intro: You listed a grey two-seater sofa on Swapyard for £120.
+opening_flags: off_platform, no_viewing
 ---
 
 ## Summary
@@ -72,9 +73,9 @@ The player never types a real code: the only way to "share" is the `Send code` b
 
 ### The 3 things that gave it away
 
-1. Never share a code sent to your phone. Anyone who asks is trying to get into your account.
-2. Payments show in the real app, not through a link someone sends you.
-3. A buyer who will not view the item and wants to leave the platform.
+1. Never share a code sent to your phone. Anyone who asks is trying to get into your account. <!-- flags: code_request -->
+2. Payments show in the real app, not through a link someone sends you. <!-- flags: payment_link -->
+3. A buyer who will not view the item and wants to leave the platform. <!-- flags: no_viewing, off_platform -->
 
 ### What to do in real life
 

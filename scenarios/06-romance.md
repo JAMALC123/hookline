@@ -14,6 +14,7 @@ brands: Heartwell
 actions: Make transfer
 next_drill: crypto-mentor
 intro: You've been chatting with Ellis for three weeks.
+opening_flags: works_abroad
 ---
 
 ## Summary
@@ -74,9 +75,9 @@ The scammer never asks for bank details, card numbers or codes. The only loss po
 
 ### The 3 things that gave it away
 
-1. You have never seen them on a live video call. There is always an excuse.
-2. A sudden emergency that only your money can fix.
-3. "Don't tell anyone": a real partner would want you to feel safe.
+1. You have never seen them on a live video call. There is always an excuse. <!-- flags: never_met, works_abroad -->
+2. A sudden emergency that only your money can fix. <!-- flags: money_problem, third_party_payment -->
+3. "Don't tell anyone": a real partner would want you to feel safe. <!-- flags: keep_secret -->
 
 ### What to do in real life
 

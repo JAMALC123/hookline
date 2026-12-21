@@ -35,6 +35,8 @@ export type DrillState = {
   off: string[];
   /** Red-flag ids the player has spotted so far. */
   sp: string[];
+  /** Red-flag ids that have come up in the scammer's messages so far. */
+  fs: string[];
   /** Everything the scammer has shown, for the tripwire allow-list (refs, practice codes). */
   shown: string[];
   setup?: FamilySetup;
@@ -82,7 +84,8 @@ export function open(token: string, now = Date.now()): OpenResult {
   if (!k || typeof token !== "string" || token.length > 120_000 || !/^[A-Za-z0-9_-]+$/.test(token)) return { ok: false, why: "bad" };
   try {
     const buf = Buffer.from(token, "base64url");
-    if (buf.length < 29) return { ok: false, why: "bad" };
+    // Strict: Node's decoder ignores stray trailing characters, so check the token is exactly canonical.
+    if (buf.length < 29 || buf.toString("base64url") !== token) return { ok: false, why: "bad" };
     const d = createDecipheriv("aes-256-gcm", k, buf.subarray(0, 12));
     d.setAuthTag(buf.subarray(12, 28));
     const json = Buffer.concat([d.update(buf.subarray(28)), d.final()]).toString("utf8");

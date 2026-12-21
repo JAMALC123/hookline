@@ -13,8 +13,12 @@ export type FamilySetup = { relation: (typeof FAMILY_RELATIONS)[number]; callMe:
 
 export type RedFlagSpec = { id: string; label: string };
 
+/** One of the 3 give-aways, with the red-flag ids it is about. */
+export type GiveAway = { text: string; flags: string[] };
+
 export type Debrief = {
-  gaveAway: string[];
+  /** The drill's 3 classic give-aways (all of them, whatever happened in a playthrough). */
+  gaveAway: GiveAway[];
   realLife: string[];
   whyItWorks: string;
   nextDrill: string;
@@ -40,6 +44,8 @@ export type Drill = {
   /** A line shown before the opening, setting the scene. */
   intro?: string;
   playerSetup?: "family";
+  /** Red-flag ids already visible in the opening message. */
+  openingFlags: string[];
   nextDrillId: string;
   summary: string;
   opening: string;
@@ -82,6 +88,8 @@ export function parseDrill(raw: string, file = "drill"): Drill {
     if (i > 0) meta[line.slice(0, i).trim()] = line.slice(i + 1).trim();
   }
   const body = m[2].trim();
+  // Notes for us (like the give-aways' flag ids) are HTML comments: kept out of the AI's copy.
+  const bodyForAi = body.replace(/\s*<!--[\s\S]*?-->/g, "");
   const sec = sectionMap(body);
   const need = (k: string) => {
     if (!meta[k]) throw new Error(`${file}: missing ${k}`);
@@ -123,17 +131,26 @@ export function parseDrill(raw: string, file = "drill"): Drill {
     opening,
     redFlags,
     debrief: {
-      gaveAway: listItems(subsection(d, "The 3 things that gave it away"), /^\d\.\s+/),
+      gaveAway: listItems(subsection(d, "The 3 things that gave it away"), /^\d\.\s+/).map((line) => {
+        const fm = line.match(/<!--\s*flags:\s*([a-z_,\s]+?)\s*-->/);
+        return { text: line.replace(/\s*<!--[\s\S]*?-->/g, "").trim(), flags: fm ? list(fm[1]) : [] };
+      }),
       realLife: listItems(subsection(d, "What to do in real life"), /^-\s+/),
       whyItWorks: subsection(d, "Why it works"),
       nextDrill: subsection(d, "Next drill"),
     },
-    body,
+    body: bodyForAi,
+    openingFlags: meta.opening_flags ? list(meta.opening_flags) : [],
   };
   if (!(drill.maxTurns >= 1 && drill.maxTurns <= 8)) throw new Error(`${file}: max_turns`);
   if (!(drill.maxMinutes > 0 && drill.maxMinutes <= 4)) throw new Error(`${file}: max_minutes`);
   if (drill.openingAction && !drill.actions.includes(drill.openingAction)) throw new Error(`${file}: opening_action not in actions`);
   if (drill.redFlags.length < 3) throw new Error(`${file}: red flags`);
+  const ids = new Set(drill.redFlags.map((f) => f.id));
+  for (const id of [...drill.openingFlags, ...drill.debrief.gaveAway.flatMap((g) => g.flags)]) {
+    if (!ids.has(id)) throw new Error(`${file}: unknown red flag id "${id}"`);
+  }
+  if (drill.debrief.gaveAway.some((g) => !g.flags.length)) throw new Error(`${file}: each give-away needs <!-- flags: ... -->`);
   return drill;
 }
 

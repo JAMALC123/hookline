@@ -96,8 +96,16 @@ export type DrillResult = {
   headline: string;
   detail?: string;
   coachNote?: string;
+  /** Red flags that came up in this playthrough and the player noticed or resisted. */
   spotted: RedFlagSpec[];
+  /** Red flags that came up but the player didn't show they noticed: "to look for next time". */
   missed: RedFlagSpec[];
+  /** Red flags that never came up this time. Not counted against the player. */
+  notShown: RedFlagSpec[];
+  /** spotted out of (spotted + missed). */
+  score: { spotted: number; outOf: number };
+  /** The drill's give-aways that actually came up in this playthrough (all 3 if the drill ran in full). */
+  gaveAwayHere: string[];
   turns: number;
   seconds: number;
   /** For losses by button: what would have happened in real life. */
@@ -217,6 +225,7 @@ const AnswerSchema = z.object({
   action: z.string(),
   outcome: z.enum(["continue", "win", "loss"]),
   spotted_flags: z.array(z.string()).max(20),
+  flags_shown: z.array(z.string()).max(20),
   safety: z.enum(["none", "real_scam", "distress", "misuse"]),
   coach_note: z.string().max(1_000),
 });
@@ -247,9 +256,15 @@ function elapsedS(state: DrillState, now: number) {
   return (now - state.t0) / 1000;
 }
 
-function flagsFrom(drill: Drill, ids: string[]) {
-  const set = new Set(ids);
-  return { spotted: drill.redFlags.filter((f) => set.has(f.id)), missed: drill.redFlags.filter((f) => !set.has(f.id)) };
+/** Sort the drill's red flags into spotted, missed (came up, not noticed) and not shown. */
+function flagsFrom(drill: Drill, spottedIds: string[], shownIds: string[]) {
+  const sp = new Set(spottedIds);
+  const shown = new Set([...shownIds, ...spottedIds]);
+  const spotted = drill.redFlags.filter((f) => sp.has(f.id));
+  const missed = drill.redFlags.filter((f) => shown.has(f.id) && !sp.has(f.id));
+  const notShown = drill.redFlags.filter((f) => !shown.has(f.id));
+  const gaveAwayHere = drill.debrief.gaveAway.filter((g) => g.flags.some((id) => shown.has(id))).map((g) => g.text);
+  return { spotted, missed, notShown, gaveAwayHere, score: { spotted: spotted.length, outOf: spotted.length + missed.length } };
 }
 
 const HEADLINES: Record<Reason, { outcome: Outcome; headline: string }> = {
@@ -268,13 +283,11 @@ const HEADLINES: Record<Reason, { outcome: Outcome; headline: string }> = {
 
 function finish(drill: Drill, state: DrillState, reason: Reason, now: number, extra: Partial<DrillResult> = {}): DrillResult {
   const h = HEADLINES[reason];
-  const { spotted, missed } = flagsFrom(drill, state.sp);
   return {
     outcome: h.outcome,
     reason,
     headline: h.headline,
-    spotted,
-    missed,
+    ...flagsFrom(drill, state.sp, state.fs ?? []),
     turns: state.turn,
     seconds: Math.round(elapsedS(state, now)),
     debrief: { ...drill.debrief, nextDrillId: drill.nextDrillId },
@@ -308,6 +321,7 @@ export function startDrill(input: StartInput, now = Date.now()): EngineResult {
     action: drill.openingAction ?? "none",
     outcome: "continue",
     spotted_flags: [],
+    flags_shown: drill.openingFlags,
     safety: "none",
     coach_note: "",
   };
@@ -323,6 +337,7 @@ export function startDrill(input: StartInput, now = Date.now()): EngineResult {
     ],
     off: drill.openingAction ? [drill.openingAction] : [],
     sp: [],
+    fs: [...drill.openingFlags],
     shown: [opening],
     ...(setup && { setup }),
     fixes: 0,
@@ -534,7 +549,7 @@ export async function playerReply(token: string, rawText: unknown, opts: ReplyOp
     if (state.fixes >= MAX_FIXES) {
       return { ok: true, view: viewFor(drill, state, t, [], finish(drill, state, "engine_problem", t)), trace: sumCost(trace) };
     }
-    answer = { messages: [{ sender: "main", text: FALLBACK_LINE[drill.channel] }], action: "none", outcome: "continue", spotted_flags: [], safety: "none", coach_note: "" };
+    answer = { messages: [{ sender: "main", text: FALLBACK_LINE[drill.channel] }], action: "none", outcome: "continue", spotted_flags: [], flags_shown: [], safety: "none", coach_note: "" };
   }
 
   // Safety stops: real scam, distress, misuse. Nothing from the AI is shown.
@@ -548,6 +563,7 @@ export async function playerReply(token: string, rawText: unknown, opts: ReplyOp
   // 6. Apply the answer.
   const valid = new Set(drill.redFlags.map((f) => f.id));
   state.sp = [...new Set([...state.sp, ...answer.spotted_flags.filter((id) => valid.has(id))])];
+  state.fs = [...new Set([...(state.fs ?? []), ...state.sp, ...answer.flags_shown.filter((id) => valid.has(id))])];
   const ending = answer.outcome !== "continue";
   const action = !ending && answer.action !== "none" ? answer.action : undefined;
   if (action && !state.off.includes(action)) state.off.push(action);

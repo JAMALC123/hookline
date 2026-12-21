@@ -14,6 +14,7 @@ brands: Home Energy Rebate Scheme, Fennick Energy
 actions: Make payment
 next_drill: hi-mum
 intro: Your energy supplier is Fennick Energy.
+opening_flags: cold_call_refund
 ---
 
 ## Summary
@@ -69,9 +70,9 @@ The scammer never asks for card numbers, bank details, account numbers or a mete
 
 ### The 3 things that gave it away
 
-1. You should never have to pay a fee to receive a refund.
-2. A cold call offering money, with pressure to decide on the spot.
-3. They did not want you to check with your own supplier.
+1. You should never have to pay a fee to receive a refund. <!-- flags: fee_to_release -->
+2. A cold call offering money, with pressure to decide on the spot. <!-- flags: cold_call_refund, urgency -->
+3. They did not want you to check with your own supplier. <!-- flags: cant_call_supplier -->
 
 ### What to do in real life
 

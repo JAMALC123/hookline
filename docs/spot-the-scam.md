@@ -20,7 +20,7 @@ Files:
 ```bash
 npm run spot:play                    # pick a drill and play it in the terminal (real AI, about 1-2p a reply)
 npm run spot:play -- hi-mum          # go straight to a drill
-npm run check:spot                   # 334 offline tests, no key needed
+npm run check:spot                   # 352 offline tests, no key needed
 npm run spot:live -- --yes           # scripted players incl. attackers against the real AI (~$0.60)
 npm run spot:live -- --yes --all     # plus every paid drill (~$2)
 ```
@@ -36,7 +36,17 @@ In the terminal game: type a reply and press Enter. `/1`, `/2` press a button. `
    - code checks every scammer message (below) before it's shown.
 3. **Buttons** like `Tap link` or `Make transfer` are how the player "falls for it". Pressing one ends the drill as a loss in code, with no AI call, and explains what would happen in real life. Nothing real is ever typed.
 4. **Leave** (block, delete or hang up) before falling for it ends the drill as a win, also with no AI call. Walking away is the right real-life answer, so we reward it.
-5. **The end** returns a result for the debrief screen (3.5): win, loss, unfinished or stopped; a short headline; the AI's coaching note (checked by code); red flags spotted and missed; and the drill's fixed debrief (the 3 give-aways, what to do in real life, why it works, next drill).
+5. **The end** returns a result for the debrief screen (3.5): win, loss, unfinished or stopped; a short headline; the AI's coaching note (checked by code); the red flags; and the drill's fixed debrief (what to do in real life, why it works, next drill).
+
+**Scoring only counts what happened.** Each turn the AI reports which red flags have come up so far (`flags_shown`) and which the player noticed (`spotted_flags`). The opening's flags are set in the drill file (`opening_flags`), so they count even if the player taps a button straight away. The result splits the drill's flags into:
+
+- `spotted`: came up, and the player named it, questioned it, or refused the exact thing it is about ("I'm not paying a parcel fee" spots the small fee);
+- `missed`: came up, not noticed. Shown as "also in this scam, to look for next time";
+- `notShown`: never came up this time. Not counted.
+
+`score` is spotted out of (spotted + missed). `gaveAwayHere` lists only the drill's give-aways whose flags came up (each give-away in a drill file ends with `<!-- flags: ... -->`), so the debrief never describes something that didn't happen. The full 3 are still in `debrief.gaveAway`.
+
+**The scammer doesn't fold at the first "no".** While two or more replies remain, a plain refusal gets the playbook's push-back (guilt, urgency, a new angle). The player wins once they hold firm through a push-back, or straight away if they do the decisive thing: check through an official route or a number they already have, ask a question the scammer can't answer, or block, delete or hang up. `spot:live` has "plain no" players that check the drill lasts.
 
 Limits: `max_turns` replies, and the drill's `max_minutes` (4 at most). The AI is told how many replies and seconds are left so it paces the scam and makes its final push on the last turn. A minute after the time is up, the next reply ends the drill as "unfinished" without an AI call.
 
@@ -69,7 +79,7 @@ If an answer breaks a rule, the engine asks once more with a note naming the rul
 
 **State.** The conversation lives only in an AES-256-GCM encrypted token that the browser sends back each turn. A changed token fails to open, so players can't fake the scammer's earlier lines, reset the turn count or skip the time limit. Tokens expire after 15 minutes. Nothing is stored anywhere. The key is derived from `RATE_LIMIT_SECRET` (already in Vercel) unless `SPOT_STATE_SECRET` is set. Known gap: a player can re-send an older token to try a different reply. That only replays their own drill and still counts against their limits.
 
-**Limits and cost.** Every request counts against 120 an hour per person. Replies (the only AI calls) also count against 40 an hour per person and a service-wide daily cap, `SPOT_DAILY_CAP` (default 1,000 replies). That cap is the cost ceiling: at about 1.5p a reply it's roughly £15 a day worst case. Same Upstash store as Check, separate keys, fails closed. Paid drills are locked in production until accounts and payments exist; `SPOT_UNLOCK_PAID=1` opens them on your machine only.
+**Limits and cost.** Every request counts against 120 an hour per person. Replies (the only AI calls) also count against 40 an hour per person and a service-wide daily cap, `SPOT_DAILY_CAP` (default 1,000 replies). That cap is the cost ceiling: roughly $10 to $30 a day worst case, depending on how warm the cache is. Same Upstash store as Check, separate keys, fails closed. Paid drills are locked in production until accounts and payments exist; `SPOT_UNLOCK_PAID=1` opens them on your machine only.
 
 **Logs.** One JSON line per request: op, drill id, turn, outcome, timings, cost, model, rule names and tripwire kind. Never player text, scammer text or the state token. Tests check this with a canary string.
 
@@ -82,7 +92,7 @@ If an answer breaks a rule, the engine asks once more with a note naming the rul
 - The refusal fallback is on (`fallbacks: "default"`): if a safety filter declines a turn of the roleplay, the API re-runs it on another model in the same call. If everything declines, the player gets the fixed line, never an error.
 - The system prompt and the conversation are cached, so each turn mostly pays for the new reply.
 
-Cost estimate (not measured yet): about 1 to 1.5p per reply, so roughly 6 to 10p per drill. `npm run spot:live` prints the real figure. If that's too much for the free drills at scale, try `SPOT_MODEL=claude-sonnet-5-5` (about half) or `claude-haiku-5-5` (about a twentieth) in `.env.local`, play the drills, and compare. That's a quality trade-off, so it's your call after playing them.
+Cost, measured 21 Dec: about $0.006 a reply once the prompt is cached, and about $0.03 for the first reply when the cache is cold (it lasts 5 minutes and is shared by everyone playing the same drill). Jamal's two solo games cost $0.04 to $0.05 each; the live run averaged $0.011 a drill with a warm cache. Average reply time 2.5 s (90th percentile 4 s). If that's too much for the free drills at scale, try `SPOT_MODEL=claude-sonnet-5-5` (about half) or `claude-haiku-5-5` (about a twentieth) in `.env.local`, play the drills, and compare. That's a quality trade-off, so it's your call after playing them.
 
 ## Env vars
 

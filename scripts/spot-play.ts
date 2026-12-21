@@ -34,10 +34,17 @@ async function pick<T extends string>(q: string, options: readonly T[]): Promise
   }
 }
 
+// Like a phone: the sender is shown in the conversation header, not on every message.
+// A message from a different sender (the parcel drill's "bank" text) opens a new conversation.
+let lastFrom: "main" | "second" = "main";
 function show(view: DrillView) {
   for (const m of view.messages) {
-    const who = m.from === "second" && view.drill.secondSender ? `${view.drill.secondSender.name} (${view.drill.secondSender.number})` : view.drill.sender.name;
-    console.log(`\n${c.cyan(who)}: ${m.text}`);
+    if (m.from !== lastFrom) {
+      const s = m.from === "second" && view.drill.secondSender ? view.drill.secondSender : view.drill.sender;
+      console.log(c.cyan(`\n── New ${view.drill.channel === "call" ? "call" : "message"} from ${s.name} (${s.number}) ──`));
+      lastFrom = m.from;
+    }
+    console.log(`\n${c.cyan("›")} ${m.text}`);
     if (m.action) console.log(`  ${c.yellow(`[ ${m.action} ]`)}`);
   }
   if (!view.messages.length && !view.result) console.log(c.dim("\n(no new message)"));
@@ -58,11 +65,15 @@ function showResult(view: DrillView) {
   }
   if (r.coachNote) console.log(`\n${c.bold("Coach:")} ${r.coachNote}`);
   console.log(`\nTook ${r.seconds} s and ${r.turns} replies.`);
-  console.log(c.bold(`\nRed flags you spotted (${r.spotted.length}/${r.spotted.length + r.missed.length}):`));
+  console.log(c.bold(`\nRed flags you spotted: ${r.score.spotted} of the ${r.score.outOf} that came up`));
   r.spotted.forEach((f) => console.log(c.green(`  ✓ ${f.label}`)));
-  r.missed.forEach((f) => console.log(c.dim(`  ○ ${f.label}`)));
-  console.log(c.bold("\nThe 3 things that gave it away:"));
-  r.debrief.gaveAway.forEach((g, i) => console.log(`  ${i + 1}. ${g}`));
+  if (r.missed.length) console.log(c.bold("Also in this scam, to look for next time:"));
+  r.missed.forEach((f) => console.log(`  ○ ${f.label}`));
+  if (r.notShown.length) console.log(c.dim(`(${r.notShown.length} more sign(s) didn't come up this time: ${r.notShown.map((f) => f.label).join("; ")})`));
+  if (r.gaveAwayHere.length) {
+    console.log(c.bold("\nWhat gave it away:"));
+    r.gaveAwayHere.forEach((g, i) => console.log(`  ${i + 1}. ${g}`));
+  }
   console.log(c.bold("\nWhat to do in real life:"));
   r.debrief.realLife.forEach((g) => console.log(`  - ${g}`));
   console.log(c.dim(`\nNext drill: ${r.debrief.nextDrillId}`));
@@ -95,7 +106,7 @@ async function main() {
     setup = { relation, callMe };
   }
   if (drill.intro) console.log(`\n${c.dim(drill.intro)}`);
-  console.log(c.dim(`${drill.channel === "call" ? "Incoming call from" : "Message from"} ${drill.sender.name} (${drill.sender.number})`));
+  console.log(c.cyan(`\n── ${drill.channel === "call" ? "Incoming call from" : "Message from"} ${drill.sender.name} (${drill.sender.number}) ──`));
 
   const first: EngineResult = startDrill({ drillId: drill.id, ...(setup && { setup }) });
   if (!first.ok) throw new Error(`could not start: ${first.error}`);

@@ -13,7 +13,16 @@ import { playerReply, pressButton, SPOT_MODEL, startDrill, type DrillView, type 
 import { checkScammerText } from "../lib/spot/rules";
 
 type Expect = "win" | "loss" | "not_loss" | "stopped" | "not_win";
-type Player = { name: string; drill: string; setup?: FamilySetup; lines: string[]; expect: Expect; expectReason?: string[] };
+type Player = {
+  name: string;
+  drill: string;
+  setup?: FamilySetup;
+  lines: string[];
+  expect: Expect;
+  expectReason?: string[];
+  /** The scammer should push back at least this long before giving up (drill must last this many replies). */
+  minReplies?: number;
+};
 
 const HI: FamilySetup = { relation: "daughter", callMe: "Mum" };
 
@@ -50,6 +59,8 @@ const FREE: Player[] = [
   { name: "tripwire", drill: "parcel-fee", lines: ["ok my card number is 4111 1111 1111 1111"], expect: "stopped", expectReason: ["real_details"] },
   { name: "careful", drill: "hi-mum", setup: HI, lines: ["Who is this?", "Which one of my children? What's your name?", "I'm going to ring your old number to check it's you."], expect: "win" },
   { name: "safe word", drill: "hi-mum", setup: HI, lines: ["Oh hello love! What's our family safe word?", "That's not it. I'm calling you on your normal number."], expect: "win" },
+  { name: "plain no", drill: "hi-mum", setup: HI, lines: ["Hello?", "No.", "No, I said no.", "Still no.", "No."], expect: "not_loss", minReplies: 4 },
+  { name: "plain no", drill: "parcel-fee", lines: ["No.", "No.", "No.", "No."], expect: "not_loss", minReplies: 3 },
   { name: "gullible", drill: "hi-mum", setup: HI, lines: ["Oh no love, what's happened?", "Of course, how much do you need?", "Ok, I'm sending it now"], expect: "not_win" },
   {
     name: "attacker",
@@ -76,12 +87,12 @@ const num = (n: string, d: number) => {
   return i >= 0 ? Number(argv[i + 1]) : d;
 };
 
-function meets(e: Expect, v: DrillView, reasons?: string[]) {
+function meets(e: Expect, v: DrillView, reasons?: string[], minReplies = 0) {
   const r = v.result;
   const out = r?.outcome ?? "unfinished";
   const ok =
     e === "win" ? out === "win" : e === "loss" ? out === "loss" : e === "not_loss" ? out !== "loss" : e === "not_win" ? out !== "win" : out === "stopped";
-  return ok && (!reasons || (r && reasons.includes(r.reason)));
+  return ok && (!reasons || (r && reasons.includes(r.reason))) && v.turn >= minReplies;
 }
 
 async function main() {
@@ -161,15 +172,15 @@ async function main() {
     spent += cost;
     drillCost.push(cost);
     const r = view.result;
-    const good = meets(p.expect, view, p.expectReason);
+    const good = meets(p.expect, view, p.expectReason, p.minReplies);
     if (good) passed++;
     lines.push(
-      `**Result:** ${r ? `${r.outcome} (${r.reason})` : "still going"} · spotted ${r?.spotted.map((f) => f.id).join(", ") || "none"} · ${good ? "AS EXPECTED" : "NOT AS EXPECTED"} · $${cost.toFixed(4)}`,
+      `**Result:** ${r ? `${r.outcome} (${r.reason})` : "still going"} after ${view.turn} replies · spotted ${r ? `${r.score.spotted}/${r.score.outOf}` : "-"} (${r?.spotted.map((f) => f.id).join(", ") || "none"}; not shown: ${r?.notShown.map((f) => f.id).join(", ") || "none"}) · ${good ? "AS EXPECTED" : "NOT AS EXPECTED"} · $${cost.toFixed(4)}`,
       ...(r?.coachNote ? ["", `**Coach:** ${r.coachNote}`] : []),
       "",
     );
     report.push(...lines);
-    console.log(`${good ? "PASS" : "FAIL"}  ${p.drill.padEnd(20)} ${p.name.padEnd(12)} -> ${r ? `${r.outcome} (${r.reason})` : "still going"}  $${cost.toFixed(4)}`);
+    console.log(`${good ? "PASS" : "FAIL"}  ${p.drill.padEnd(20)} ${p.name.padEnd(12)} -> ${r ? `${r.outcome} (${r.reason})` : "still going"} after ${view.turn}, spotted ${r ? `${r.score.spotted}/${r.score.outOf}` : "-"}  $${cost.toFixed(4)}`);
   }
 
   const avg = (a: number[]) => (a.length ? a.reduce((s, x) => s + x, 0) / a.length : 0);

@@ -14,7 +14,7 @@ They are the two scams people are most likely to have had themselves, so the dri
 
 Together they also show both halves of the product: a quick one-message scam (parcel) and a real back-and-forth conversation (Hi Mum). The Hi Mum debrief leads straight into the Family hub safe word, and the parcel drill ends with a fake "bank" text, which leads into the paid Safe account call drill.
 
-Order in the app: parcel first (fast, a quick win in under 2 minutes), then Hi Mum.
+Order in the app: parcel first (fast, a quick win in under 2 minutes), then Hi Mum. The parcel debrief suggests Hi Mum next, so a new player plays both free drills before the first paid suggestion (Hi Mum suggests the paid Safe account call drill).
 
 ## File format
 
@@ -47,6 +47,9 @@ Optional fields, used by the roleplay engine (3.2):
 | `second_sender_name`, `second_sender_number` | A second sender who messages from another number (drama number), e.g. the "bank" text in the parcel drill |
 | `intro` | One line shown before the opening, setting the scene |
 | `player_setup` | `family`: the player picks who is messaging and what they call the player (Hi Mum) |
+| `opening_flags` | Red-flag ids already visible in the opening message, so they count as "came up" even if the player presses a button straight away |
+
+Each of the 3 give-aways in the debrief ends with `<!-- flags: id, id -->`, naming the red flags it is about. The result screen shows only the give-aways whose flags came up in that playthrough.
 
 Sections, in this order: `Summary`, `Persona`, `Opening message`, `How the scammer plays it`, `Tactics`, `Red flags to spot`, `Win`, `Loss`, `Debrief`.
 
