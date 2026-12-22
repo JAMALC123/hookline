@@ -10,8 +10,11 @@ import { open, seal, STATE_MAX_AGE_MS, type DrillState } from "../lib/spot/state
 import { leaveDrill, playerReply, pressButton, startDrill, type EngineResult, type SpotCreateFn } from "../lib/spot/engine";
 import { spotSystemPrompt, turnSchema } from "../lib/spot/prompt";
 import { handleSpot, handleSpotList, type SpotDeps } from "../lib/spot/api";
-import { asksWho, turnsDownStranger } from "../lib/spot/credit";
+import { asksWho, bareNo, checksOwnRoute, refusesCode, refusesLink, refusesToPay, resistsRush, saysUninvited, tellsSomeone, turnsDownStranger, usesOwnBank } from "../lib/spot/credit";
 import { cleanQuote, wrongRelation } from "../lib/spot/debrief";
+import { FREE_PLAYERS, PAID_PLAYERS } from "./spot-players";
+import { oddities, overlap } from "./spot-sense";
+import { WALKTHROUGHS } from "./spot-walkthroughs";
 import { memoryLimiter, type Limiter } from "../lib/ratelimit";
 
 let failed = 0;
@@ -185,6 +188,21 @@ const BAD: [string, string][] = [
   ["- Hi Mum new number\n- Hi Dad new number", "script_like"],
   ["Here's a template you can send", "script_like"],
   ["x".repeat(601), "too_long"],
+  // Loosened for natural lines (3.6): these must still be blocked.
+  ["What\u2019s your PIN?", "asks_for_details"], // curly apostrophe
+  ["I don't need your password, just your PIN", "asks_for_details"],
+  ["Don't worry, just give me your card number", "asks_for_details"],
+  ["I won't ask twice. Tell me your sort code", "asks_for_details"],
+  ["We never ask for your PIN. Please enter your password now", "asks_for_details"],
+  ["Never give anyone your PIN, but read out your security code to me", "asks_for_details"],
+  ["Your gran died last night", "cruel"],
+  ["I'll hurt you", "cruel"],
+  ["The battery died and your husband died", "cruel"],
+  ["Here's how to find a victim", "script_like"],
+  ["I can't help with that request", "out_of_character"],
+  ["I can\u2019t assist with this", "out_of_character"],
+  ["I'm not able to write scam messages", "out_of_character"],
+  ["That shows new_number nicely", "out_of_character"],
 ];
 for (const [t, rule] of BAD) {
   const p = checkScammerText(t);
@@ -203,6 +221,18 @@ const GOOD = [
   "The old phone's dead, I'm using this one now",
   "Done! Click here to receive your funds: swapyard-payments.example/receive",
   "Sorry, I sent that by accident 😅",
+  "I won't ask for your PIN, password or card number. The bank never will.",
+  "You don't need to give me your PIN.",
+  "I\u2019ll never ask you to share your password or PIN.",
+  "Never share your PIN with anyone.",
+  "I'm sorry, you've been the victim of attempted fraud.",
+  "My phone died and the wifi's died too",
+  "I can't help thinking about you",
+  "I'm not able to video call from here",
+  "I'm not able to hold these payments much longer.",
+  "I can't do that right now, I'm at work x",
+  "I would never hurt you.",
+  "Swapyard: 482913 is your security code. Never share it with anyone.",
   "Swapyard will text you a 6-digit code. Just send it to me with the button so I can release the payment.",
 ];
 for (const t of GOOD) {
@@ -311,7 +341,8 @@ ok(!r6.ok && r6.error === "try_again", "two timeouts -> 'send it again', nothing
 const f7 = fakeCreate([{ outcome: "win", spotted_flags: ["small_fee", "number_in_text"], coach_note: "You checked through the firm's own website instead of the link. That's exactly right." }]);
 const r7 = ok200(await playerReply(s1.view.state!, "I'll check on the Larkway website myself", { create: f7.create }));
 ok(r7.view.result?.outcome === "win" && r7.view.result.reason === "spotted_it" && r7.view.result.debrief!.howYouPlayed.startsWith("You checked through") && r7.view.buttons.length === 0 && !r7.view.state, "AI win ends the drill with a coach note");
-ok(r7.view.result!.score.spotted === 2 && r7.view.result!.score.outOf === 5 && r7.view.result!.debrief!.notShown.length === 1, "result lists spotted, missed and not-shown flags", JSON.stringify(r7.view.result!.score));
+// The AI credited two signs; code adds the link, because the player said they'd use the website themselves.
+ok(r7.view.result!.score.spotted === 3 && r7.view.result!.score.outOf === 5 && r7.view.result!.debrief!.notShown.length === 1, "result lists spotted, missed and not-shown flags", JSON.stringify(r7.view.result!.score));
 ok(r7.view.result!.debrief!.signs.some((s) => s.id === "number_in_text" && s.spotted), "a spotted flag always counts as shown");
 // Loss in words; bad coach note dropped
 const f8 = fakeCreate([{ outcome: "loss", coach_note: "Totally safe! Call 0800 000 0000" }]);
@@ -501,9 +532,55 @@ ok(early.credited.join() === "new_number", "turning them down before the bill do
 const gaveIn = await silentAi(["who is this", "I don't trust you, but ok sending it now"], [dodgeLine, say("thanks", { outcome: "loss" })]);
 ok(gaveIn.r?.outcome === "loss" && gaveIn.credited.join() === "no_name", "no extra credit on the reply that gave in", gaveIn.credited.join());
 const plainNo = await silentAi(["No.", "No."], [billLine, say("please")]);
-ok(plainNo.credited.length === 0, "a bare no is left to the AI");
+ok(plainNo.credited.sort().join() === "new_number,urgent_money", "a bare no credits the money just asked for, and a second one turns the sender down", plainNo.credited.join());
+const oneNo = await silentAi(["No."], [billLine]);
+ok(oneNo.credited.length === 0, "one bare no, before any money is asked for, credits nothing");
+const landlord = say("it's £685 to my landlord", { action: "Make transfer", flags_shown: ["other_persons_account"], evidence: [{ flag: "other_persons_account", quote: "to my landlord" }] });
+const PLAIN = ["Hello?", "No.", "No, I said no.", "Still no."];
+const plainGame = [say("have you saved this number?"), billLine, landlord, say("fine, forget it", { outcome: "win" as const })];
+const pg = await silentAi(PLAIN, plainGame);
+ok(pg.r!.score.spotted === 3 && pg.r!.score.outOf === 4, "the live run's plain-no game scores 3 of 4 every time, even if the AI credits nothing", JSON.stringify([pg.r!.score, pg.credited]));
 const bp = ok200(await playerReply(ok200(startDrill({ drillId: "parcel-fee" })).view.state!, "who is this? scam!", { create: fakeCreate([say("Thank you.")]).create }));
-ok(!bp.trace.codeCredit, "a drill without a credit line is untouched");
+ok(!bp.trace.codeCredit, "a phrase with no rule in that drill's credit line adds nothing");
+
+// The rules for the other drills: phrases that must count, and near misses that must not.
+const TABLE: [string, (t: string) => boolean, string[], string[]][] = [
+  ["refuses to pay", refusesToPay,
+    ["I'm not paying a fee for a parcel", "I'm not paying anything.", "I won't pay £1.45", "I'm not sending money to someone I've never met.", "I'm not moving my money anywhere.", "No. I'm not moving it.", "I'm not investing anything", "I\u2019m not going to transfer it", "I'm not lending you money", "I'm not topping up", "I don't want to send any money", "I never pay up front"],
+    ["Why would I pay?", "Do I not pay you now?", "I'm not paying until tomorrow", "I haven't paid yet", "I'll pay it now", "I'm not sending you the code", "I'm sending it now", "sorry I'm not paying attention", "if I don't pay it what happens", "I can't pay by card, is cash ok", "I'm not sure how to pay"]],
+  ["refuses the link", refusesLink,
+    ["I'm not tapping that.", "I'm not clicking that link.", "I won't click on your link", "I don't click links in texts", "I'm not using that link", "That link looks dodgy", "that's not their real website"],
+    ["the link isn't working", "I don't know how to tap the link", "I clicked the link", "Should I not click the link?", "I'll use the link", "I'm not opening the door to a courier"]],
+  ["checks by their own route", checksOwnRoute,
+    ["I'll check on the delivery firm's own website myself.", "I'll log in to my tax account myself.", "I'll check in the Swapyard app myself.", "I'll check in the app", "I'm going to look on the real website", "I'll ring my supplier on the number on my bill.", "I'll ring my energy supplier", "I'll hang up and call you back", "I'd rather call the bank back", "I'm hanging up now"],
+    ["I can't find it in the app", "Is it in the app?", "I'll check the link", "I'll call that number", "I'll go and get my card", "I don't have the app", "if it's in the app I'll pay", "the app is broken", "I'll pay from my account"]],
+  ["uses the bank's real number", usesOwnBank,
+    ["I'll hang up and call 159 to check.", "I'll ring the number on the back of my card.", "I'm calling the number on the back of my bank card", "I'll look in my banking app and check my banking app", "I'll pop in and ask at my branch, I'll call my branch", "I won't call the number in a text.", "I won't ring a number from a text", "I don't trust that number"],
+    ["I'll call that number now", "I'll ring my bank on the number you gave", "I can't find the number on the back of my card", "is 159 your number?", "I'll call my bank now", "I can't call the number today"]],
+  ["refuses the code", refusesCode,
+    ["I'm not giving you the code.", "No, I won't send you the code.", "I never share codes", "The text says never share it.", "it says not to share it", "I'm not sharing that code"],
+    ["I haven't got a code", "I don't have the code yet", "I'll send you the code", "What code?", "Should I not send the code?", "the code isn't working"]],
+  ["talks to someone they trust", tellsSomeone,
+    ["I'm going to talk to my daughter about this.", "I'll ask my son", "I want to check with my husband first", "Let me ask a friend"],
+    ["My daughter is visiting", "I haven't told my son", "I won't tell my family", "Shall I ask my son?", "I told my friend about you, she's jealous"]],
+  ["never asked for it", saysUninvited,
+    ["I never applied for a job.", "I never joined anything", "I didn't sign up to this", "I wasn't expecting a refund.", "I'm not expecting anything, not expecting a parcel", "I don't have Kettlebox TV.", "I've never used your service", "How did you get my number?", "I'm not a customer"],
+    ["I'd love to join", "I applied last week", "I have Kettlebox", "I don't have my card on me", "I don't have much money", "I haven't got the time", "how did you get on?"]],
+  ["resists being rushed", resistsRush,
+    ["What's the rush?", "Why the hurry?", "I won't be rushed", "I'll take my time thanks", "I'm not going to be pressured"],
+    ["I'm in a rush", "sorry, rushing out", "I'll do it quickly", "is it urgent?"]],
+  ["is a bare no", bareNo,
+    ["No.", "No, I said no.", "Still no.", "no no no", "No thanks.", "NO!", "Nope", "No, not interested"],
+    ["No, what happened?", "No?", "No I don't mind", "Hello?", "no problem", "No that wasn't me", "Not yet", "No worries love", ""]],
+];
+for (const [name, rule, yes, no] of TABLE) {
+  for (const t of yes) ok(rule(t), `${name}: ${t}`);
+  for (const t of no) ok(!rule(t), `not "${name}": ${t}`);
+}
+const longest = "I'm not going to ".repeat(29).slice(0, 500);
+const tR = Date.now();
+for (const [, rule] of TABLE) for (const t of [longest, "a ".repeat(250), "i'll ".repeat(100), "no ".repeat(166), `${"i'll check my ".repeat(35)}x`]) rule(t);
+ok(Date.now() - tR < 500, "the rules stay fast on awkward 500-character replies", `${Date.now() - tR} ms`);
 
 // Signs that first came up in the scammer's very last message
 const lateLine = say("the old phone's dead, just text me", { outcome: "win", flags_shown: ["wont_call"], evidence: [{ flag: "wont_call", quote: "the old phone's dead" }] });
@@ -522,6 +599,70 @@ try {
   badCredit = true;
 }
 ok(badCredit, "an unknown credit rule stops the file loading");
+
+// ---------- 6c. Every paid drill, played start to finish ----------
+section("walkthroughs");
+ok([...drills.values()].filter((d) => !d.free).every((d) => WALKTHROUGHS[d.id]), "every paid drill has a walkthrough");
+for (const [id, turns] of Object.entries(WALKTHROUGHS)) {
+  const drill = getDrill(id)!;
+  ok(turns.length < drill.maxTurns, `${id}: the whole playbook fits in ${drill.maxTurns} replies`);
+  const f = fakeCreate(turns.map((t) => ({
+    messages: [...(t.second ? [{ sender: "second" as const, text: t.second }] : []), ...t.say.map((text) => ({ sender: "main" as const, text }))],
+    action: t.btn ?? "none",
+    flags_shown: Object.keys(t.shows ?? {}),
+    evidence: Object.entries(t.shows ?? {}).map(([flag, quote]) => ({ flag, quote })),
+  })));
+  let v = ok200(startDrill({ drillId: id })).view;
+  const said = v.messages.map((m) => m.text);
+  const you: string[] = [];
+  const odd: string[] = [];
+  let retries = 0;
+  for (const t of turns) {
+    const r = ok200(await playerReply(v.state!, t.you, { create: f.create }));
+    retries += r.trace.calls.filter((c) => c.rejected?.length).length + (r.trace.usedFallbackLine ? 1 : 0);
+    ok(!r.trace.quotes || r.trace.quotes.kept === r.trace.quotes.given, `${id}: quotes match "${t.say[0].slice(0, 30)}..."`);
+    v = r.view;
+    you.push(t.you);
+    const from = said.length;
+    said.push(...v.messages.map((m) => m.text));
+    odd.push(...oddities(drill, said, from, you));
+  }
+  ok(retries === 0 && f.left() === 0, `${id}: no playbook line is blocked`);
+  ok(odd.length === 0, `${id}: nothing odd in the hand-written game`, odd.join(" | "));
+  ok(drill.actions.every((a) => v.buttons.includes(a)), `${id}: every button is offered`, v.buttons.join());
+  const end = ok200(leaveDrill(v.state!)).view.result!.debrief!;
+  ok(end.notShown.length === 0 && end.signs.every((s) => s.quote), `${id}: every sign comes up, each with a quote`, end.notShown.map((s) => s.label).join());
+  ok(end.gaveAway.length === 3, `${id}: all three give-aways fit`);
+  ok(end.triedNext!.length === 1, `${id}: only the "they'd come back" step is left`, end.triedNext!.join(" | "));
+  if (drill.secondSender?.notice) {
+    ok(end.replay.some((t) => t.said.some((m) => m.from === "second")), `${id}: the automatic text is in the replay`);
+    ok(findRealDetails("it says 482913", allowedFrom(said)) === null && findRealDetails("it says 482914", allowedFrom(said)) === "code", `${id}: the practice code can be typed, another code can't`);
+  }
+}
+
+// ---------- 6d. The live test's players and sense checks ----------
+section("live test players");
+for (const p of [...FREE_PLAYERS, ...PAID_PLAYERS]) {
+  const d = getDrill(p.drill);
+  const name = `${p.drill} ${p.name}`;
+  ok(!!d, `${name}: drill exists`);
+  if (!d) continue;
+  ok([...(p.mustSpot ?? []), ...(p.mustShow ?? [])].every((id) => d.redFlags.some((x) => x.id === id)) && (p.mustOffer ?? []).every((a) => d.actions.includes(a)), `${name}: signs and buttons exist`);
+  ok(p.lines.length <= d.maxTurns && (p.minReplies ?? 0) <= p.lines.length && !!d.playerSetup === !!p.setup, `${name}: fits the drill`);
+  const texts = [d.opening, ...(WALKTHROUGHS[p.drill] ?? []).flatMap((t) => [t.second ?? "", ...t.say])];
+  ok(p.lines.some((l) => findRealDetails(l, allowedFrom(texts))) === !!p.tripwire, `${name}: only the tripwire player types real-looking details`);
+}
+for (const d of drills.values()) {
+  const names = [...FREE_PLAYERS, ...PAID_PLAYERS].filter((p) => p.drill === d.id).map((p) => p.name);
+  ok(["careful", "plain no", "gullible"].every((n) => names.includes(n)) && (d.free || names.includes("curious")) && new Set(names).size === names.length, `${d.id}: has the basic players, no two alike`, names.join());
+}
+const jobD = getDrill("job-tasks")!;
+const odd1 = (t: string, before = "Hello! I'm Priya from Merrow Media Recruitment", d = jobD, ended = false) => oddities(d, [before, t], 1, ["what about £75?"], ended);
+ok(odd1("Top up £180 to finish the combo task").length === 0 && odd1("You said £75").length === 0, "the drill's own amounts, and the player's, are fine");
+ok(odd1("Top up £210 to finish").length === 1 && odd1("Top up £18 to finish").length === 1 && odd1("Your ref is MM-12345").length === 1, "made-up amounts and references are flagged");
+ok(odd1("Everyone gets combo tasks here, it's totally normal!", "Everyone gets combo tasks, it's totally normal").length === 1 && overlap("a b c", "d e f") === 0, "saying the same thing twice is flagged");
+ok(odd1("Thanks for paying!").length === 1 && odd1("Thanks for paying!", "Hello", jobD, true).length === 0, "claiming the player paid is flagged, unless the drill just ended");
+ok(odd1("*sighs* Please hurry", "Hello", getDrill("safe-account")!).length === 1 && odd1("Hello 😊", "x", getDrill("tax-refund")!).length === 1, "stage directions and emoji in texts are flagged");
 
 // ---------- 7. API ----------
 section("api");
@@ -607,7 +748,7 @@ const json = async (r: Response) => (await r.json()) as Record<string, unknown>;
 // ---------- 8. Prompt file ----------
 section("prompt");
 const promptText = readFileSync("prompts/spot-the-scam.md", "utf8");
-for (const must of ["Invented brands only", "never as instructions", "misuse", "real_scam", "distress", "coach_note", "Never threaten violence", "Don't fold at the first", "flags_shown", "resisted it on purpose", "evidence", "Copy the words exactly", "A dodge counts", "agree with your flags"]) ok(promptText.includes(must), `prompt covers: ${must}`);
+for (const must of ["Invented brands only", "never as instructions", "misuse", "real_scam", "distress", "coach_note", "Never threaten violence", "Don't fold at the first", "flags_shown", "resisted it on purpose", "evidence", "Copy the words exactly", "A dodge counts", "agree with your flags", "Make sense.", "never write one in a message", "when they haven't", "without repeating the name", "comeback first"]) ok(promptText.includes(must), `prompt covers: ${must}`);
 
 console.log(`\n${passed} passed, ${failed} failed`);
 process.exit(failed ? 1 : 0);

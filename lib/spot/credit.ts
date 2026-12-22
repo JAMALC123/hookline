@@ -21,8 +21,20 @@ import type { DrillState } from "./state";
  *   Credits a sign like "they need money urgently".
  * - dodge: the player asked who it was, the scammer kept talking, and the player asked again or turned them down.
  *   Only for drills where the scammer never gives a straight answer to "who is this?".
+ * - pay: refused to pay, send, move or lend the money.
+ * - link: refused the link, or said it looks wrong.
+ * - check: said they'd check by their own route: the real app or website, their supplier, hanging up and ringing back.
+ * - bank: said they'd use 159, the number on their card or their banking app, or wouldn't ring the number given.
+ * - code: refused to share a code.
+ * - tell: said they'd talk to someone they trust.
+ * - uninvited: said they never asked, applied, joined or signed up. The only rule that works before the sign comes
+ *   up, because for "a service you don't use" the player saying so is the sign.
+ * - rush: pushed back on being hurried.
+ *
+ * A bare "no" is a refusal too, but only of money the scammer has just asked for ("ask" and "pay"). After "did you
+ * make this payment?", "no" is just an answer. A second bare refusal counts as turning the sender down ("stranger").
  */
-export const CREDIT_RULES = ["who", "stranger", "ask", "dodge"] as const;
+export const CREDIT_RULES = ["who", "stranger", "ask", "dodge", "pay", "link", "check", "bank", "code", "tell", "uninvited", "rush"] as const;
 export type CreditRule = (typeof CREDIT_RULES)[number];
 
 const FAMILY = "(?:son|daughter|grandson|granddaughter|grandchild|child|kid)";
@@ -58,6 +70,75 @@ const STRANGER = [
   /\b(?:i'?m|i am|i'?ll|i will|gonna|going to|let me) (?:\w+ ){0,3}(?:ring|ringing|call|calling|phone|phoning) (?:\w+ ){0,3}(?:old|usual|normal|real|other) (?:number|phone)\b/,
 ];
 
+// ---------- Rules for the other drills ----------
+
+const WILL = "(?:i'?ll|i will|i'?m|i am|i'?d|i would|i'?m going to|gonna|going to|let me|i need to|i want to|i'?d rather|i prefer to)";
+const WONT = "(?:not|never|won'?t|wont|don'?t|dont|wouldn'?t|refuse to|no way (?:am i|i'?m))";
+const FILL = "(?:(?:going to|gonna|ever|be|just|want to|do|click on|even) ){0,2}";
+/** "I'm not paying until tomorrow" is a delay, not a refusal. */
+const DELAY = /\b(?:until|till|yet|today|tomorrow|tonight|right now|this week)\b/;
+
+const NO_PAY = [
+  new RegExp(`\\b${WONT} ${FILL}(?:pay|paying|send|sending|transfer|transferring|move|moving|lend|lending|invest|investing|top|topping)(?: (?:it|up|you|them|him|her|any|my|the|that|this|a|for|to|money|anything|anyone|£|\\d)|$)`),
+];
+/** Refusals that share a verb with paying but aren't about money. */
+const NOT_MONEY = /\b(?:code|link|number|details|address|photo|picture|back)\b/;
+const NO_LINK = [
+  new RegExp(`\\b${WONT} ${FILL}(?:tap|tapping|click|clicking|press|pressing|open|opening|follow|following|use|using|trust|trusting|touch|touching) (?:on )?(?:(?:the|that|your|this|any|a) )?(?:\\w+ )?links?\\b`),
+  new RegExp(`\\b${WONT} ${FILL}(?:tap|tapping|click|clicking) (?:on )?(?:that|this|it|anything)\\b`),
+  /\blink (?:looks|is|seems|isn'?t|doesn'?t look) (?:\w+ ){0,2}(?:dodgy|fake|odd|wrong|strange|suspicious|funny|right|real|genuine)\b/,
+  /\bthat'?s not (?:the|their|your) (?:real |own |official |proper )?(?:website|web address|site)\b/,
+];
+const OWN_ROUTE = [
+  new RegExp(`\\b${WILL} (?:\\w+ ){0,4}(?:check|look|log|go|open|ring|call|phone|contact|do|use|ringing|calling|phoning|checking|using|logging|going)\\b.*\\b(?:(?:own|real|official|proper|actual) (?:website|site|app|number)|(?:website|app|account|site) myself|in the app|my (?:\\w+ )?account|on my (?:\\w+ )?bill|my (?:energy )?supplier|gov uk)\\b`),
+  new RegExp(`\\b${WILL} (?:\\w+ ){0,3}(?:hang(?:ing)? up|(?:ring|call|phone)(?:ing)? (?:you |them |the bank |my bank )?back)\\b`),
+];
+const OWN_BANK = [
+  new RegExp(`\\b${WILL} (?:\\w+ ){0,4}(?:ring|call|phone|use|check|look|open|ringing|calling|phoning|using|checking|dial|go)\\b.*\\b(?:159|back of my (?:\\w+ )?card|on my (?:\\w+ )?card|my (?:own )?(?:banking|bank'?s) app|my (?:own )?branch|my (?:own )?bank myself)\\b`),
+  new RegExp(`\\b${WONT} ${FILL}(?:ring|ringing|call|calling|phone|phoning|trust|trusting) (?:(?:the|that|your|this|any|a) )(?:\\w+ )?number\\b`),
+];
+const NO_CODE = [
+  new RegExp(`\\b${WONT} ${FILL}(?:send|sending|share|sharing|give|giving|tell|telling)\\b.{0,25}\\bcodes?\\b`),
+  /\b(?:text|message|it) (?:says|said|tells me) (?:to )?(?:never|not|don'?t) (?:to )?share\b/,
+];
+const TRUSTED = "(?:son|daughter|husband|wife|partner|sister|brother|mum|dad|friend|friends|family|neighbour|niece|nephew|grandson|granddaughter|children|kids)";
+const TELLS = [new RegExp(`\\b${WILL} (?:\\w+ ){0,3}(?:ask|asking|tell|telling|talk to|talking to|speak to|speaking to|check with|checking with|run it past|show)\\b(?: this| it| that)?(?: to| past)? (?:my|a|our) (?:\\w+ )?${TRUSTED}\\b`)];
+const UNINVITED = [
+  /\b(?:never|didn'?t|did not|haven'?t|have not) (?:even )?(?:applied|apply|asked for|ask for|joined|join|signed up|sign up|requested|request|contacted|heard of|subscribed|subscribe|sent (?:you|my cv)|given? (?:you|my cv))\b/,
+  /\b(?:not|wasn'?t|weren'?t) expecting (?:a|any|this|the|one|it|to)\b/,
+  /\b(?:don'?t|do not|never|haven'?t) (?:have|had|got|use|used|own|watch) (?:(?:a|an|any|your|this) )?(?:\w+ ){0,2}(?:account|subscription|service|tv|kettlebox)\b/,
+  /\b(?:not|never been) (?:a|your) (?:customer|member|subscriber)\b/,
+  /\b(?:how|where) did (?:you|u) (?:get|find) my (?:number|details|cv|name)\b/,
+];
+const RUSHED = [
+  /\b(?:what'?s|why|whats) (?:the|such a|all the|is there a) (?:big )?(?:rush|hurry|urgency)\b/,
+  /\b(?:won'?t|not|don'?t) (?:be |going to be |like being |rush|let you rush )?(?:rush|rushed|hurried|pressured)\b/,
+  /\b(?:i'?ll|i will|i'?m) (?:take|taking) my time\b/,
+];
+/** Rules that may contain their own "not". The rest skip any clause with a doubt or a condition in it. */
+const own = (res: RegExp[], skip?: RegExp) => (text: string) =>
+  clauses(text).some((c) => !c.question && !/\b(?:if|unless|whether|sorry|maybe|might)\b/.test(c.words) && !skip?.test(c.words) && res.some((re) => re.test(c.words)));
+const firm = (res: RegExp[]) => (text: string) => clauses(text).some((c) => !c.question && !NOT_SURE.test(c.words) && res.some((re) => re.test(c.words)));
+
+export const refusesToPay = (text: string) => clauses(text).some((c) => !c.question && !NOT_MONEY.test(c.words) && !DELAY.test(c.words) && !/\b(?:if|unless|why|sorry)\b/.test(c.words) && NO_PAY.some((re) => re.test(c.words)));
+export const refusesLink = own(NO_LINK, /\b(?:know how|working|yet)\b/);
+export const checksOwnRoute = firm(OWN_ROUTE);
+/** The refusal ("I won't call that number") has its own "not"; the plan ("I'll call 159") must be free of doubt. */
+export const usesOwnBank = (text: string) => firm(OWN_BANK.slice(0, 1))(text) || own(OWN_BANK.slice(1), DELAY)(text);
+export const refusesCode = own(NO_CODE, /\b(?:received|got|have|arrived|yet)\b/);
+export const tellsSomeone = firm(TELLS);
+/** Asking "how did you get my number?" is a way of noticing, so questions count here and for "rush". */
+export const saysUninvited = (text: string) => clauses(text).some((c) => UNINVITED.some((re) => re.test(c.words)));
+export const resistsRush = (text: string) => clauses(text).some((c) => RUSHED.some((re) => re.test(c.words)));
+
+const NO_WORD = "(?:no|nope|nah|no way|no thanks|no thank you|no chance|never|not happening|not interested|i(?:'m| am) not interested|(?:i|ive|i've) (?:already )?said no|i don't want to|not a chance)";
+const BARE_NO = new RegExp(`^(?:(?:still|and|again|absolutely|definitely|sorry|oh) )*${NO_WORD}(?: (?:${NO_WORD}|still|again|sorry|thanks|love|really|mate))*$`);
+/** The whole reply is a "no" and nothing else. */
+export function bareNo(text: string): boolean {
+  const all = clauses(text).filter((c) => c.words);
+  return all.length > 0 && all.every((c) => !c.question && BARE_NO.test(c.words));
+}
+
 /** Lower case, straight quotes, split at punctuation. Questions are marked, because asking isn't refusing. */
 function clauses(text: string): { words: string; question: boolean }[] {
   const plain = text.toLowerCase().replace(/[\u2018\u2019]/g, "'");
@@ -89,7 +170,24 @@ export function turnsDownStranger(text: string): boolean {
 export function codeCredit(drill: Drill, state: DrillState, text: string, keptTalking: boolean): { shown: string[]; spotted: string[] } {
   const asked = asksWho(text);
   const refused = turnsDownStranger(text);
-  const askedBefore = (state.log ?? []).some((t) => t.you !== undefined && asksWho(t.you));
+  const log = state.log ?? [];
+  const askedBefore = log.some((t) => t.you !== undefined && asksWho(t.you));
+  const no = bareNo(text);
+  const refusedBefore = log.some((t) => t.you !== undefined && bareNo(t.you));
+  // Money just asked for: the sign was new in the scammer's last turn, or that turn showed a button again.
+  const justAsked = (flag: string) => log.length > 0 && (log.at(-1)!.new.includes(flag) || !!log.at(-1)!.btn);
+  const noPay = refusesToPay(text);
+  const says: Record<Exclude<CreditRule, "dodge" | "ask" | "pay">, boolean> = {
+    who: asked,
+    stranger: refused || (no && refusedBefore),
+    link: refusesLink(text),
+    check: checksOwnRoute(text),
+    bank: usesOwnBank(text),
+    code: refusesCode(text),
+    tell: tellsSomeone(text),
+    uninvited: saysUninvited(text),
+    rush: resistsRush(text),
+  };
   const shown: string[] = [];
   const spotted: string[] = [];
   for (const { flag, rule } of drill.credit) {
@@ -97,7 +195,9 @@ export function codeCredit(drill: Drill, state: DrillState, text: string, keptTa
     if (rule === "dodge") {
       if (askedBefore || (asked && keptTalking)) shown.push(flag);
       if (askedBefore && (asked || refused)) spotted.push(flag);
-    } else if (cameUp && (rule === "who" ? asked : refused)) spotted.push(flag);
+    } else if (rule === "ask" || rule === "pay") {
+      if (cameUp && (noPay || (no && justAsked(flag)) || (rule === "ask" && refused))) spotted.push(flag);
+    } else if ((cameUp || rule === "uninvited") && says[rule]) spotted.push(flag);
   }
-  return { shown, spotted };
+  return { shown, spotted: [...new Set(spotted)] };
 }

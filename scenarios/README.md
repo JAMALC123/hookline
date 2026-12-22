@@ -45,10 +45,11 @@ Optional fields, used by the roleplay engine (3.2):
 | --- | --- |
 | `opening_action` | Button shown under the opening message, e.g. `Tap link` |
 | `second_sender_name`, `second_sender_number` | A second sender who messages from another number (drama number), e.g. the "bank" text in the parcel drill |
+| `second_sender_notice` | `true` if the second sender is an automatic text nobody can reply to (the sofa drill's security code). The chat stays with the main sender |
 | `intro` | One line shown before the opening, setting the scene |
 | `player_setup` | `family`: the player picks who is messaging and what they call the player (Hi Mum) |
 | `opening_flags` | Red-flag ids already visible in the opening message, so they count as "came up" even if the player presses a button straight away |
-| `credit` | Signs that code credits as well as the AI, as `flag=rule` pairs. Rules: `who`, `stranger`, `ask`, `dodge`, explained in `lib/spot/credit.ts`. Use `dodge` only if the scammer never gives a straight answer to "who is this?" |
+| `credit` | Signs that code credits as well as the AI, as `flag=rule` pairs. A sign can have more than one rule. Rules: `who`, `stranger`, `ask`, `dodge`, `pay`, `link`, `check`, `bank`, `code`, `tell`, `uninvited`, `rush`, explained in `lib/spot/credit.ts`. Use `dodge` only if the scammer never gives a straight answer to "who is this?" |
 
 Each of the 3 give-aways in the debrief ends with `<!-- flags: id, id -->`, naming the red flags it is about. The debrief shows a give-away only when every flag it names came up in that playthrough, so list exactly the flags the sentence describes.
 
@@ -64,6 +65,8 @@ Sections, in this order: `Summary`, `Persona`, `Opening message`, `How the scamm
 | `If it had been real` | What follows a loss. `<!-- when: ... -->` limits a line to a button name, `in words` or `second sender`. No mark means always |
 
 In `hi-mum`, `{relation}` becomes the family member the player picked. A file with a gap or an unknown mark won't load.
+
+In `How the scammer plays it`, end a line with ``Shows `id`.`` when it makes a sign come up. Every sign that isn't in the opening needs one, or the check fails: a sign with no line may never happen.
 
 Red flags have stable ids in backticks (for example `new_number`). The engine returns the ids the player named, so the debrief screen (3.5) can tick them off.
 

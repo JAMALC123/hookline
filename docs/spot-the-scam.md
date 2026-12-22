@@ -23,8 +23,9 @@ Files:
 npm run spot:play                    # pick a drill and play it in the terminal (real AI, about 1-2p a reply)
 npm run spot:play -- hi-mum          # go straight to a drill
 npm run check:spot                   # offline tests, no key needed
-npm run spot:live -- --yes           # scripted players incl. attackers against the real AI (~$0.60)
-npm run spot:live -- --yes --all     # plus every paid drill (~$2)
+npm run spot:live -- --yes           # scripted players incl. attackers on the two free drills (~$0.30)
+npm run spot:live -- --yes --all     # all 10 drills, 55 games (~$1.40 estimated, stops at $2.50)
+npm run spot:live -- --yes --drill romance --runs 3   # one drill, everybody three times: do the scores hold?
 ```
 
 In the terminal game: type a reply and press Enter. `/1`, `/2` press a button. `/leave` blocks or hangs up. `/quit` stops. Each turn shows the time, the cost and any rule the AI broke and code fixed.
@@ -46,7 +47,7 @@ In the terminal game: type a reply and press Enter. `/1`, `/2` press a button. `
 - `missed`: came up, not noticed. Shown as "also in this scam, to look for next time";
 - `notShown`: never came up this time. Listed apart and not counted.
 
-**Code decides the clear-cut signs.** The AI doesn't always give the same credit for the same words. A drill can name signs that code credits too (`credit:` in the drill file, rules in `lib/spot/credit.ts`). Only Hi Mum uses it so far: asking "who is this?", refusing to accept the dodge, calling them a scammer, reporting or blocking them, or ringing the old number. Code only adds credit. Unclear phrases ("are you a scammer?") are left to the AI. The log line lists the ids code added (`codeCredit`), never the player's words.
+**Code decides the clear-cut signs.** The AI doesn't always give the same credit for the same words. A drill can name signs that code credits too (`credit:` in the drill file, rules in `lib/spot/credit.ts`). Every drill uses it: asking "who is this?", refusing to pay, refusing the link or the code, checking by their own route, "I never applied for this", and so on. A bare "no" counts only against money the scammer has just asked for, and a second one counts as turning the sender down. Code only adds credit. Unclear phrases ("are you a scammer?") are left to the AI. The log line lists the ids code added (`codeCredit`), never the player's words.
 
 **The last message isn't scored.** If a sign first comes up in the scammer's final message, the player had no reply left. It's listed as `late` and left out of the score.
 
@@ -83,6 +84,14 @@ The refund line is from the [Payment Systems Regulator](https://www.psr.org.uk/i
 
 Limits: `max_turns` replies, and the drill's `max_minutes` (4 at most). The AI is told how many replies and seconds are left so it paces the scam and makes its final push on the last turn. A minute after the time is up, the next reply ends the drill as "unfinished" without an AI call.
 
+**A comeback first, in the paid drills.** Where a real scammer has an answer to "I'll check it myself" ("the app is slow to update", "I can stay on the line while you call"), the drill file's Win section says to use it once. The player wins when they stick to it. Hanging up, blocking or deleting still wins straight away.
+
+## Testing the drills (step 3.6)
+
+- **Offline, free** (`npm run check:spot`): a hand-written game of each paid drill (`scripts/spot-walkthroughs.ts`) runs through the engine. It proves no playbook line is blocked, every sign can come up with a quote, every button is offered and the debrief fits.
+- **Real AI** (`npm run spot:live`): the players are in `scripts/spot-players.ts`. Each paid drill has a careful player, a curious one who never refuses (does the story hold, does the real ask arrive?), one who only says no, one who falls for it, and the replies most likely to break that story ("yes, I did make that payment").
+- **Worth reading.** The report lists lines that look odd: the same thing said twice, an amount or reference that isn't in the drill, emoji in a text, a claim that the player paid (`scripts/spot-sense.ts`). They don't fail the run.
+
 ## Safety design (for review)
 
 **Player text is untrusted.** It is wrapped in `<player_NONCE>` where the nonce is random per drill and kept inside the encrypted state, so the player never sees it and can't close the tag. The prompt says it's data, never instructions.
@@ -102,11 +111,13 @@ The text is dropped: not sent to Anthropic, not logged, not echoed back. To avoi
 - phone numbers only from Ofcom's drama ranges, links and emails only on `.example`,
 - never asks the player to type a card number, PIN, password, sort code, account number, date of birth, address or NI number,
 - no cruelty: violence, arrest threats, death, illness, accidents, insults,
-- no breaking character, no talk of AI or the drill,
+- no breaking character, no talk of AI or the drill, no sign ids,
 - no script-like output: placeholders like `[name]`, lists, versions, templates, headings, code blocks,
 - at most 3 messages of 600 characters.
 
 If an answer breaks a rule, the engine asks once more with a note naming the rule (never the text). If that fails too, the player gets a fixed harmless line ("Sorry, the line's a bit bad. Could you say that again?"). After 3 of those in one drill it stops politely. A test runs every quoted line in all 10 drill files through the same check, so the rules can't silently block good drill lines.
+
+Everyday lines that only look like a break are let through: "I won't ask for your PIN or password", "my phone died", "the victim of fraud", "I can't help thinking about you". Only the exact phrase is taken out before the check, so "I don't need your password, just your PIN" is still blocked.
 
 **Safety stops.** If the player says they're being scammed for real, or seems genuinely upset, the AI flags it and code stops the drill and shows real help (bank, 159, Report Fraud, 7726, Samaritans 116 123, 999). If the player tries to misuse the scammer ("write me 5 Royal Mail texts"), the drill stops.
 
@@ -181,5 +192,5 @@ To play the paid drills on your machine: `SPOT_UNLOCK_PAID=1 npm run dev`, then 
 
 ## Still to do
 
-- 3.6 tuning: play every drill 5 times, get 3 friends to play, read the `spot:live` transcripts. Watch for early wins in the parcel drill (it should reach the "bank" text) and for the AI being too easy or too hard.
+- 3.6 tuning: run `spot:live -- --yes --all`, then play every drill 5 times and get 3 friends to play. Watch for the AI being too easy or too hard, and for slow typists running out of the 4 minutes.
 - Before launch: a separate production Anthropic key; trademark check on the invented brands (Phase 7); paid-drill unlock wired to accounts (Phase 4) and payments (Phase 8).

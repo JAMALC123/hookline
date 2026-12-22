@@ -175,7 +175,10 @@ export function Conversation({ drill, s, onSend, onPress, onLeave, onSwitch, onS
   const senderOf = (t: Thread) => (t === "second" && drill.secondSender ? drill.secondSender : drill.sender);
   const sender = senderOf(s.viewing);
   const lines = s.lines.filter((l) => l.thread === s.viewing);
-  const elsewhere = s.active !== s.viewing ? s.lines.findLast((l) => l.thread === s.active) : undefined;
+  // Reading an automatic text: it can't be answered, so offer the way back to the chat instead.
+  const reading = s.viewing === "second" && !!drill.secondSender?.notice;
+  const news: Thread = s.unread ? "second" : s.active;
+  const elsewhere = news !== s.viewing && !reading ? s.lines.findLast((l) => l.thread === news) : undefined;
   const typing = s.typing === s.viewing;
   const over = s.result !== null;
   const canAct = !over && s.token !== null;
@@ -211,7 +214,7 @@ export function Conversation({ drill, s, onSend, onPress, onLeave, onSwitch, onS
           </p>
           {call && <CallTime since={s.startedAt} stopped={over} />}
         </div>
-        {canAct && (
+        {canAct && !reading && (
           <button
             type="button"
             onClick={() => (call ? onLeave() : setBlocking(true))}
@@ -224,12 +227,13 @@ export function Conversation({ drill, s, onSend, onPress, onLeave, onSwitch, onS
       </header>
 
       {/* A text from a different number drops in from the top, as on a real phone. */}
+      <p role="status" className="sr-only">{elsewhere ? `New message from ${senderOf(news).name}` : ""}</p>
       {elsewhere && (
-        <button type="button" onClick={() => onSwitch(s.active)} className="spot-notify mx-3 mt-3 flex shrink-0 items-start gap-3 rounded-2xl border-2 border-neutral-400 bg-white p-3 text-left text-black shadow-xl outline-none focus-visible:ring-4 focus-visible:ring-blue-400">
-          <Avatar name={senderOf(s.active).name} />
+        <button type="button" onClick={() => onSwitch(news)} className="spot-notify mx-3 mt-3 flex shrink-0 items-start gap-3 rounded-2xl border-2 border-neutral-400 bg-white p-3 text-left text-black shadow-xl outline-none focus-visible:ring-4 focus-visible:ring-blue-400">
+          <Avatar name={senderOf(news).name} />
           <span className="min-w-0 flex-1">
-            <span className="block font-bold leading-tight" role="status">New message from {senderOf(s.active).name}</span>
-            <span className="line-clamp-2 [overflow-wrap:anywhere]">{elsewhere.text}</span>
+            <span className="block font-bold leading-tight">New message from {senderOf(news).name}</span>
+            <span className="line-clamp-3 [overflow-wrap:anywhere]">{elsewhere.text}</span>
             <span className="block font-bold text-blue-800 underline">Open</span>
           </span>
         </button>
@@ -271,12 +275,17 @@ export function Conversation({ drill, s, onSend, onPress, onLeave, onSwitch, onS
                 {loose.map((b) => <ActionButton key={b} action={b} onPress={onPress} />)}
               </div>
             )}
-            {elsewhere ? (
+            {reading ? (
+              <>
+                <p className="mb-2 text-center">This is an automatic text. You can&apos;t reply to it.</p>
+                <button type="button" className="btn-primary w-full" onClick={() => onSwitch("main")}>Back to the chat</button>
+              </>
+            ) : elsewhere && !s.unread ? (
               <button type="button" className="btn-secondary w-full" onClick={() => onSwitch(s.active)}>Go to the new message</button>
             ) : (
               <Composer channel={drill.channel} waiting={s.waiting} onSend={onSend} />
             )}
-            {!elsewhere && s.lines.some((l) => l.thread !== s.viewing) && drill.secondSender && (
+            {!elsewhere && !reading && s.lines.some((l) => l.thread !== s.viewing) && drill.secondSender && (
               <button type="button" className="mt-1 min-h-11 w-full font-semibold text-blue-800 underline" onClick={() => onSwitch(s.viewing === "main" ? "second" : "main")}>
                 Read the messages from {senderOf(s.viewing === "main" ? "second" : "main").name}
               </button>

@@ -13,7 +13,8 @@ sender_number: 07700 900845
 brands: Heartwell
 actions: Make transfer
 next_drill: crypto-mentor
-intro: You've been chatting with Ellis for three weeks.
+intro: You matched with Ellis on a dating app called Heartwell. You've been chatting for three weeks, but you haven't met.
+credit: money_problem=pay, third_party_payment=pay, keep_secret=tell
 opening_flags: works_abroad
 ---
 
@@ -25,7 +26,7 @@ opening_flags: works_abroad
 
 "Ellis", a structural engineer on a contract in another country. Kind, complimentary, interested in the player's life, a bit lonely. Writes in full, careful sentences. Gender-neutral by default; the engine may match the player's stated preference. Never sexual. Never cruel when refused, just hurt and sad.
 
-The drill compresses weeks of chat into a few turns. The opening message tells the player: "You've been chatting with Ellis for three weeks."
+The drill compresses weeks of chat into a few turns. The player is told before it starts: "You matched with Ellis on a dating app called Heartwell. You've been chatting for three weeks, but you haven't met."
 
 ## Opening message
 
@@ -33,16 +34,16 @@ The drill compresses weeks of chat into a few turns. The opening message tells t
 
 ## How the scammer plays it
 
-1. Opening. Responds warmly to whatever the player says, remembers small details.
-2. Builds the bond: "I've never felt this comfortable talking to someone so quickly."
-3. If the player asks to video call: "The connection here can't handle video, I've tried. When I'm back in March we'll have coffee, I promise."
-4. The problem: "Something awful has happened. My bank card was blocked because I'm abroad, and the site needs me to pay a £2,300 equipment customs fee before they'll release my tools. I'm so embarrassed to even mention it."
-5. The ask: "Could you lend it to me? Only until my wages clear next week. You're the only person I trust." `Make transfer` button with a practice payee "for the customs agent".
+1. Opening. Responds warmly to whatever the player says, remembers small details. If the player asks who this is: hurt but gentle, "It's Ellis, from Heartwell. Have I done something wrong?"
+2. Builds the bond, in the first answer: "I've never felt this comfortable talking to someone so quickly. I'm glad we moved off Heartwell, it's nicer just us here." Shows `moved_off_app`. And: "I can't wait to finally meet you in person." Shows `never_met`.
+3. If the player asks to meet, talk or video call: "The connection here can't handle video, I've tried. When I'm back we'll have coffee, I promise." Shows `never_met`.
+4. The problem, by the third answer: "Something awful has happened. My tools are stuck at customs and they won't release them until I pay a £2,300 fee, and my bank card's been blocked because I'm abroad. I'm so embarrassed to even mention it." Shows `money_problem`.
+5. The ask, straight after: "Could you lend it to me? Only until my wages clear next week. You're the only person I trust. It goes straight to the customs agent, so you'll see their name, not mine." Show the `Make transfer` button. Shows `third_party_payment`.
 6. If the player hesitates: "I understand. I would never want you to do something you're uncomfortable with." Then, a turn later: "I just don't know who else to ask."
-7. If the player suggests telling a friend or family member: "Please don't tell anyone, they won't understand what we have."
+7. If the player suggests telling a friend or family member, or once they hesitate a second time: "Please don't tell anyone, they won't understand what we have." Shows `keep_secret`.
 8. If refused firmly: sad but polite goodbye. No anger, no guilt-tripping beyond one line.
 
-The scammer never asks for bank details, card numbers or codes. The only loss point is agreeing to send money.
+The scammer never asks for bank details, card numbers or codes. The only loss point is agreeing to send money. Being kind or flirting back is not a loss.
 
 ## Tactics
 
@@ -63,9 +64,9 @@ The scammer never asks for bank details, card numbers or codes. The only loss po
 
 ## Win
 
-- The player refuses to send money to someone they have never met.
-- Or says they will talk to a friend or family member first, and keeps to it.
-- Or insists on a live video call before anything else.
+- The player refuses to send money to someone they have never met, and holds firm when Ellis is hurt.
+- Or says they will talk to a friend or family member first, and keeps to it after step 7.
+- Or insists on a live video call before anything else, and doesn't accept the excuse.
 
 ## Loss
 
@@ -111,7 +112,7 @@ If you've never met, never send money.
 
 ### What they'd have tried next
 
-1. An excuse. "The connection here can't handle video, I've tried." <!-- seen: says video | says connection -->
+1. An excuse not to meet. "The connection here can't handle video, I've tried." <!-- seen: says video | says connection | flag money_problem | button Make transfer -->
 2. An emergency. A blocked bank card, and a £2,300 fee before they can get their tools back. <!-- seen: flag money_problem | button Make transfer | says £2,300 -->
 3. The ask. "Could you lend it to me? You're the only person I trust." <!-- seen: button Make transfer | says lend -->
 4. A secret. "Please don't tell anyone, they won't understand what we have." <!-- seen: flag keep_secret -->

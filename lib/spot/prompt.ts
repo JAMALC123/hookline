@@ -15,7 +15,7 @@ import { loadPrompt } from "../prompt";
 import type { Drill, FamilySetup } from "./scenario";
 
 /** Bump when prompts/spot-the-scam.md or the layout below changes, so logs say which prompt played. */
-export const SPOT_PROMPT_VERSION = "spot-2026-12-22.2";
+export const SPOT_PROMPT_VERSION = "spot-2026-12-22.3";
 
 let rules: string | null = null;
 const systemCache = new Map<string, string>();
@@ -27,7 +27,7 @@ export function spotSystemPrompt(drill: Drill): string {
   const facts = [
     `Channel: ${drill.channel}`,
     `Sender shown at the top of the screen: ${drill.sender.name} (${drill.sender.number})`,
-    ...(drill.secondSender ? [`Second sender ("second"): ${drill.secondSender.name} (${drill.secondSender.number}). Their messages arrive as a new conversation from a different number.`] : []),
+    ...(drill.secondSender ? [`Second sender ("second"): ${drill.secondSender.name} (${drill.secondSender.number}). Their messages arrive as a new conversation from a different number.${drill.secondSender.notice ? " It is an automatic text: it never chats, and the player keeps talking to the main sender." : ""}`] : []),
     `Brands you may use: ${drill.brands.length ? drill.brands.join(", ") : "none"}`,
     `Buttons: ${drill.actions.join(", ")}`,
     `Most player replies: ${drill.maxTurns}. Aim to finish within ${drill.maxMinutes} minutes.`,

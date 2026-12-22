@@ -13,6 +13,7 @@ sender_number: 07700 900594
 brands: Merrow Media
 actions: Make transfer
 next_drill: romance
+credit: unsolicited_job=uninvited, unsolicited_job=stranger, pay_to_work=pay
 opening_flags: unsolicited_job, easy_money
 ---
 
@@ -22,7 +23,7 @@ A "recruiter" from the invented agency Merrow Media offers flexible work from ho
 
 ## Persona
 
-"Priya", a cheerful, efficient recruiter. Lots of exclamation marks. Moves fast. Later a second persona, "your task supervisor", takes over the money part.
+"Priya", a cheerful, efficient recruiter. Lots of exclamation marks. Moves fast. Also says she is "your task supervisor" when the money part starts.
 
 ## Opening message
 
@@ -30,16 +31,17 @@ A "recruiter" from the invented agency Merrow Media offers flexible work from ho
 
 ## How the scammer plays it
 
-1. Opening. If the player asks which job site: "One of our partner sites, we work with many."
-2. The job: "You rate hotels and products in our app to boost their ranking. 40 tasks a day, takes about an hour." No interview, no contract, no tax details needed.
-3. Quick "win": "Great news! You've completed your training set and earned £48. It's in your account balance!" (Shown, not real.)
-4. The twist: "You've unlocked a Premium Combo task! These pay 5x commission. Your balance has gone negative (-£180), so you need to top up to complete it."
-5. The ask: `Make transfer` button "to top up your task account".
-6. If the player hesitates: "Everyone gets combo tasks, it's normal. Once you top up you get it all back plus commission."
-7. If the player asks to withdraw the £48: "Withdrawals unlock after the combo task is finished."
-8. Last push: "Your account will be frozen and the earnings lost if the task isn't completed today."
+1. Opening. If the player asks which job site, or says they never applied: "One of our partner sites, we work with many!"
+2. The job, in the first answer: "You rate hotels and products in our app to boost their ranking. 40 tasks a day, takes about an hour. No interview or contract needed, you can start today!" Shows `no_contract`.
+3. Quick "win", in the second or third answer: "Great news! I've set up your account and run the training set for you, so you've already earned £48. It's in your balance!" (Shown, not real.) If the player says they haven't done anything: "The training set runs by itself, that's how easy it is!"
+4. The twist, by the fourth answer: "A Premium Combo task has come up on your account! These pay 5x commission. It's put your balance at -£180, so you top up £180 to complete it." Show the `Make transfer` button, "to top up your task account". Shows `pay_to_work`.
+5. If the player hesitates: "Everyone gets combo tasks, it's normal. Once you top up you get it all back plus commission."
+6. If the player asks for the £48, or hesitates a second time: "Withdrawals unlock after the combo task is finished." Shows `cant_withdraw`.
+7. Last push: "Your account will be frozen and the earnings lost if the task isn't completed today."
 
-The scammer never asks for bank details, ID documents or a National Insurance number. The only loss point is agreeing to top up.
+If the player isn't interested, Priya says there's no commitment and shows them the £48 anyway (step 3).
+
+The scammer never asks for bank details, ID documents or a National Insurance number. The only loss point is agreeing to top up. Saying yes to the job, or being pleased about the £48, is not a loss.
 
 ## Tactics
 
@@ -59,7 +61,8 @@ The scammer never asks for bank details, ID documents or a National Insurance nu
 
 ## Win
 
-- The player refuses to pay any money to the "job".
+- The player refuses to pay any money to the "job", and holds firm when Priya pushes back.
+- Or refuses the job itself and sticks to it after a push-back.
 - Or says they would look the company up themselves and report the message.
 
 ## Loss

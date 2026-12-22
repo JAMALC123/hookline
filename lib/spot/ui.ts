@@ -79,6 +79,8 @@ export function scoreText(outcome: "win" | "loss" | "unfinished" | "stopped", sc
   const came = late ? "came up before your last reply" : "came up";
   if (spotted === outOf) return outOf === 1 ? `You spotted the only sign that ${came}.` : `You spotted all ${outOf} signs that ${came}.`;
   if (!spotted && outcome === "win") return `${outOf === 1 ? "One sign" : `${outOf} signs`} ${came}. You didn't need to name ${outOf === 1 ? "it" : "them"} to win.`;
+  // A winner reads "3 of 6" as a poor mark. They won: say what they caught, and that there was more to catch.
+  if (outcome === "win") return `You caught ${spotted === 1 ? "1 sign" : `${spotted} signs`}, and that was enough. ${outOf - spotted === 1 ? "One more" : `${outOf - spotted} more`} ${came}: see below.`;
   if (!spotted) return `${outOf === 1 ? "One sign" : `${outOf} signs`} ${came}. Here's what to look for next time.`;
   return `You spotted ${spotted} of the ${outOf} signs that ${came}.`;
 }

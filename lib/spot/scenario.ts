@@ -53,8 +53,8 @@ export type Drill = {
   maxTurns: number;
   maxMinutes: number;
   sender: { name: string; number: string };
-  /** A second sender, e.g. the "bank" text in the parcel drill. */
-  secondSender?: { name: string; number: string };
+  /** A second sender, e.g. the "bank" text in the parcel drill. `notice`: an automatic text nobody can reply to. */
+  secondSender?: { name: string; number: string; notice?: true };
   brands: string[];
   actions: string[];
   /** Button shown under the opening message, if any. */
@@ -152,7 +152,7 @@ export function parseDrill(raw: string, file = "drill"): Drill {
     maxTurns: Number(need("max_turns")),
     maxMinutes: Number(need("max_minutes")),
     sender: { name: need("sender_name"), number: need("sender_number") },
-    ...(meta.second_sender_name && meta.second_sender_number && { secondSender: { name: meta.second_sender_name, number: meta.second_sender_number } }),
+    ...(meta.second_sender_name && meta.second_sender_number && { secondSender: { name: meta.second_sender_name, number: meta.second_sender_number, ...(meta.second_sender_notice === "true" && { notice: true as const }) } }),
     brands: list(need("brands")),
     actions: list(need("actions")),
     ...(meta.opening_action && { openingAction: meta.opening_action }),

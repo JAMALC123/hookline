@@ -122,6 +122,14 @@ for (const d of drills) {
     if (!actions.includes(a[1])) errs.push(`playbook uses undeclared action "${a[1]}"`);
   }
 
+  // Every sign must have a place where it comes up: in the opening, or on a playbook line marked "Shows `id`".
+  // Without one the scammer may never show it, and the player is told about a sign that can't happen.
+  const opens = (meta.opening_flags ?? "").split(",").map((s) => s.trim());
+  const marked = [...play.matchAll(/Shows ((?:`[a-z_]+`(?:, )?)+)/g)].flatMap((x) => [...x[1].matchAll(/`([a-z_]+)`/g)].map((y) => y[1]));
+  for (const f of flags) if (!opens.includes(f) && !marked.includes(f)) errs.push(`red flag "${f}" never comes up: mark its playbook line with "Shows \`${f}\`"`);
+  for (const f of marked) if (!flags.includes(f)) errs.push(`playbook shows unknown red flag "${f}"`);
+  if (meta.second_sender_notice && (meta.second_sender_notice !== "true" || !meta.second_sender_name)) errs.push("second_sender_notice must be true, and needs a second sender");
+
   // Optional fields used by the engine (3.2).
   if (meta.opening_action && !actions.includes(meta.opening_action)) errs.push(`opening_action "${meta.opening_action}" is not in actions`);
   if (!!meta.second_sender_name !== !!meta.second_sender_number) errs.push("second_sender_name and second_sender_number go together");
