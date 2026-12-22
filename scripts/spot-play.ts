@@ -9,7 +9,7 @@
 // Nothing is saved: the conversation only exists in this terminal.
 import { createInterface } from "node:readline/promises";
 import { stdin, stdout } from "node:process";
-import { allDrills, FAMILY_NAMES_FOR_PLAYER, FAMILY_RELATIONS, type FamilySetup } from "../lib/spot/scenario";
+import { allDrills, familyNames, FAMILY_RELATIONS, type FamilySetup } from "../lib/spot/scenario";
 import { leaveDrill, playerReply, pressButton, SPOT_MODEL, startDrill, type DrillView, type EngineResult } from "../lib/spot/engine";
 
 const c = {
@@ -111,7 +111,7 @@ async function main() {
     console.log("\nWho is messaging you?");
     const relation = await pick("Pick (number):", FAMILY_RELATIONS);
     console.log("What do they call you?");
-    const callMe = await pick("Pick (number):", FAMILY_NAMES_FOR_PLAYER);
+    const callMe = await pick("Pick (number):", familyNames(relation));
     setup = { relation, callMe };
   }
   if (drill.intro) console.log(`\n${c.dim(drill.intro)}`);

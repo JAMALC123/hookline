@@ -24,7 +24,7 @@ import { randomUUID } from "node:crypto";
 import { readCapped, sameOrigin, TooLarge } from "../check-api";
 import { clientAddress, personKey, type Limiter } from "../ratelimit";
 import { drillList, leaveDrill, playerReply, pressButton, startDrill, type DrillView, type EngineError, type EngineResult, type SpotCreateFn, type Trace } from "./engine";
-import { allDrills, FAMILY_NAMES_FOR_PLAYER, FAMILY_RELATIONS, getDrill, type FamilySetup } from "./scenario";
+import { allDrills, familyNames, FAMILY_RELATIONS, getDrill, type FamilySetup } from "./scenario";
 import { MAX_MESSAGES_PER_TURN } from "./rules";
 import { hasStateKey } from "./state";
 
@@ -133,7 +133,8 @@ function parse(body: unknown): Parsed | null {
       if (b.setup === undefined) return { op: "start", drill: b.drill as string };
       const s = b.setup as Record<string, unknown>;
       if (!s || typeof s !== "object" || Object.keys(s).sort().join(",") !== "callMe,relation") return null;
-      if (!(FAMILY_RELATIONS as readonly unknown[]).includes(s.relation) || !(FAMILY_NAMES_FOR_PLAYER as readonly unknown[]).includes(s.callMe)) return null;
+      if (!(FAMILY_RELATIONS as readonly unknown[]).includes(s.relation)) return null;
+      if (!(familyNames(s.relation as FamilySetup["relation"]) as unknown[]).includes(s.callMe)) return null;
       return { op: "start", drill: b.drill as string, setup: { relation: s.relation as FamilySetup["relation"], callMe: s.callMe as FamilySetup["callMe"] } };
     }
     case "reply":

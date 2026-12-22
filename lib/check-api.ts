@@ -135,9 +135,19 @@ export async function readCapped(req: Request, max: number): Promise<Uint8Array<
 export function sameOrigin(req: Request): boolean {
   const origin = req.headers.get("origin");
   if (!origin) return true;
-  const host = req.headers.get("x-forwarded-host") ?? req.headers.get("host");
+  const forwarded = req.headers.get("x-forwarded-host");
+  const host = req.headers.get("host");
+  const ours = [forwarded ?? host];
+  if (process.env.NODE_ENV !== "production") {
+    // GitHub Codespaces' proxy rewrites Origin and Host to localhost:3000 but puts the public github.dev address in
+    // X-Forwarded-Host, so the strict check refuses our own page. While developing, accept either of the two,
+    // and this Codespace's own address. Vercel (live and preview) always runs as "production": strict check only.
+    ours.push(host);
+    const { CODESPACE_NAME: name, GITHUB_CODESPACES_PORT_FORWARDING_DOMAIN: domain } = process.env;
+    if (name && domain) ours.push(`${name}-${process.env.PORT ?? "3000"}.${domain}`);
+  }
   try {
-    return !!host && new URL(origin).host === host;
+    return ours.includes(new URL(origin).host);
   } catch {
     return false;
   }

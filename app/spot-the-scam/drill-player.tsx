@@ -105,7 +105,7 @@ export default function DrillPlayer({ drill, openDrills, drillCount, family }: {
   /** Ids of the drills this player can open. */
   openDrills: string[];
   drillCount: number;
-  family?: { relations: FamilySetup["relation"][]; names: FamilySetup["callMe"][] };
+  family?: { relation: FamilySetup["relation"]; names: FamilySetup["callMe"][] }[];
 }) {
   const [s, setS] = useState<PlayState>(FRESH);
   // Each request or pressed button replaces the one before it: aborting stops its fetch and its typing dots.

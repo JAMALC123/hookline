@@ -31,7 +31,7 @@ In the terminal game: type a reply and press Enter. `/1`, `/2` press a button. `
 
 ## How a drill runs
 
-1. **Start.** The opening message comes from the drill file, not the AI, so it's instant and free. Hi Mum asks the player first who is messaging (son, daughter, grandson, granddaughter) and what they call the player (Mum, Dad, Gran...). Both are picked from fixed lists, never typed.
+1. **Start.** The opening message comes from the drill file, not the AI, so it's instant and free. Hi Mum asks the player first who is messaging (son, daughter, grandson, granddaughter) and what they call the player (Mum or Dad for a child, Gran, Grandad and so on for a grandchild). Both are picked from fixed lists, never typed.
 2. **Each reply** (up to the drill's `max_turns`, 8 at most) is one AI call:
    - the tripwire runs first (below);
    - the AI answers in a fixed JSON shape: the scammer's next messages, a button to show, the outcome so far, the red flags the player has spotted, and a safety flag;

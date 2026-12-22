@@ -481,6 +481,8 @@ const json = async (r: Response) => (await r.json()) as Record<string, unknown>;
   ok((await handleSpot(post({ op: "start", drill: "parcel-fee" }, { origin: "https://evil.example" }), d)).status === 403, "other websites refused");
   ok((await handleSpot(post({ op: "start", drill: "parcel-fee", extra: 1 }), d)).status === 400, "unknown fields refused");
   ok((await handleSpot(post({ op: "start", drill: "hi-mum", setup: { relation: "daughter", callMe: "Sweetie" } }), d)).status === 400, "setup outside the fixed list refused");
+  for (const [relation, callMe, want] of [["grandson", "Mum", 400], ["grandson", "Nan", 200], ["daughter", "Gran", 400], ["son", "Dad", 200]] as const)
+    ok((await handleSpot(post({ op: "start", drill: "hi-mum", setup: { relation, callMe } }), d)).status === want, `a ${relation} calling you ${callMe} -> ${want}`);
   ok((await handleSpot(post("{not json"), d)).status === 400, "broken JSON refused");
   for (const unseen of [-1, 4, 1.5, "1", null]) ok((await handleSpot(post({ op: "leave", state: b.state, unseen }), d)).status === 400, `unseen ${JSON.stringify(unseen)} refused`);
   const lv2 = await handleSpot(post({ op: "leave", state: b.state, unseen: 0 }), d);

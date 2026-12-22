@@ -7,7 +7,7 @@ import type { PlayerDrill } from "./drill-player";
 
 export default function BeforeYouStart({ drill, family, starting, error, onStart }: {
   drill: PlayerDrill;
-  family?: { relations: FamilySetup["relation"][]; names: FamilySetup["callMe"][] };
+  family?: { relation: FamilySetup["relation"]; names: FamilySetup["callMe"][] }[];
   starting: boolean;
   error?: string;
   onStart: (setup?: FamilySetup) => void;
@@ -21,6 +21,14 @@ export default function BeforeYouStart({ drill, family, starting, error, onStart
   useEffect(() => {
     if (problem) errorBox.current?.focus();
   }, [problem]);
+
+  const names = family?.find((f) => f.relation === relation)?.names ?? [];
+
+  function pickRelation(r: FamilySetup["relation"]) {
+    setRelation(r);
+    // "Mum" doesn't fit a grandson: clear it, and let the player pick again.
+    if (callMe && !family?.find((f) => f.relation === r)?.names.includes(callMe)) setCallMe(null);
+  }
 
   function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -49,8 +57,8 @@ export default function BeforeYouStart({ drill, family, starting, error, onStart
 
       {family && (
         <>
-          <Choice name="relation" legend="Who should the message pretend to be from?" options={family.relations} label={(r) => `My ${r}`} value={relation} onPick={setRelation} />
-          <Choice name="callMe" legend="What do they call you?" options={family.names} label={(n) => n} value={callMe} onPick={setCallMe} />
+          <Choice name="relation" legend="Who should the message pretend to be from?" options={family.map((f) => f.relation)} label={(r) => `My ${r}`} value={relation} onPick={pickRelation} />
+          {relation && <Choice name="callMe" legend={`What does your ${relation} call you?`} options={names} label={(n) => n} value={callMe} onPick={setCallMe} />}
         </>
       )}
 

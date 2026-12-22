@@ -11,6 +11,12 @@ export const FAMILY_RELATIONS = ["son", "daughter", "grandson", "granddaughter"]
 export const FAMILY_NAMES_FOR_PLAYER = ["Mum", "Dad", "Gran", "Grandad", "Nan", "Grandma", "Grandpa"] as const;
 export type FamilySetup = { relation: (typeof FAMILY_RELATIONS)[number]; callMe: (typeof FAMILY_NAMES_FOR_PLAYER)[number] };
 
+/** What each family member would call the player: a grandson doesn't say "Mum". */
+export function familyNames(relation: FamilySetup["relation"]): FamilySetup["callMe"][] {
+  const parents = ["Mum", "Dad"];
+  return FAMILY_NAMES_FOR_PLAYER.filter((n) => parents.includes(n) !== relation.startsWith("grand"));
+}
+
 export type RedFlagSpec = { id: string; label: string };
 
 /** One of the 3 give-aways, with the red-flag ids it is about. */
