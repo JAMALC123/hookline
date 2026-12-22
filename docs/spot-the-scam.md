@@ -46,7 +46,11 @@ In the terminal game: type a reply and press Enter. `/1`, `/2` press a button. `
 - `missed`: came up, not noticed. Shown as "also in this scam, to look for next time";
 - `notShown`: never came up this time. Listed apart and not counted.
 
-`score` is spotted out of (spotted + missed). `debrief.gaveAway` lists a give-away only when every flag it describes came up, so the debrief never describes something that didn't happen.
+**Code decides the clear-cut signs.** The AI doesn't always give the same credit for the same words. A drill can name signs that code credits too (`credit:` in the drill file, rules in `lib/spot/credit.ts`). Only Hi Mum uses it so far: asking "who is this?", refusing to accept the dodge, calling them a scammer, reporting or blocking them, or ringing the old number. Code only adds credit. Unclear phrases ("are you a scammer?") are left to the AI. The log line lists the ids code added (`codeCredit`), never the player's words.
+
+**The last message isn't scored.** If a sign first comes up in the scammer's final message, the player had no reply left. It's listed as `late` and left out of the score.
+
+`score` is spotted out of (spotted + missed), without the late ones. `debrief.gaveAway` lists a give-away only when every flag it describes came up, so the debrief never describes something that didn't happen.
 
 ## The debrief (step 3.5)
 

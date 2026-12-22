@@ -18,6 +18,7 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { randomBytes } from "node:crypto";
 import { z } from "zod";
+import { codeCredit } from "./credit";
 import { buildDebrief, cleanQuote, dropUnseen, flagsFrom, wrongRelation, type SpotDebrief } from "./debrief";
 import { checkCoachNote, checkScammerText, MAX_MESSAGES_PER_TURN } from "./rules";
 import { allowedFrom, findRealDetails, TRIP_MESSAGES, type TripKind } from "./tripwire";
@@ -139,6 +140,8 @@ export type Trace = {
   calls: ModelCall[];
   costUsd: number;
   usedFallbackLine?: boolean;
+  /** Signs the code credited that the AI had missed (ids only). */
+  codeCredit?: string[];
   /** Quotes the AI gave for the debrief, and how many were word for word. */
   quotes?: { given: number; kept: number };
   tripwire?: TripKind;
@@ -260,7 +263,7 @@ function finish(
   reason: Reason,
   now: number,
   extra: Partial<Pick<DrillResult, "detail" | "help" | "tripwire">> = {},
-  forDebrief: { action?: string; coachNote?: string } = {},
+  forDebrief: { action?: string; coachNote?: string; scammerHadLastWord?: boolean } = {},
 ): DrillResult {
   const h = HEADLINES[reason];
   const debrief = buildDebrief(drill, state, reason, { nextTitle: getDrill(drill.nextDrillId)?.title ?? "", ...forDebrief });
@@ -268,7 +271,7 @@ function finish(
     outcome: h.outcome,
     reason,
     headline: h.headline,
-    score: flagsFrom(drill, state).score,
+    score: flagsFrom(drill, state, forDebrief.scammerHadLastWord).score,
     turns: state.turn,
     seconds: Math.round(elapsedS(state, now)),
     ...(debrief && { debrief }),
@@ -549,8 +552,14 @@ export async function playerReply(token: string, rawText: unknown, opts: ReplyOp
   // 6. Apply the answer.
   const valid = new Set(drill.redFlags.map((f) => f.id));
   const before = { sp: state.sp, fs: state.fs ?? [] };
-  state.sp = [...new Set([...state.sp, ...answer.spotted_flags.filter((id) => valid.has(id))])];
-  state.fs = [...new Set([...(state.fs ?? []), ...state.sp, ...answer.flags_shown.filter((id) => valid.has(id))])];
+  // Clear-cut phrases get the same credit every time, whatever the AI listed. Nothing extra for a player who gave in.
+  const keptTalking = answer.outcome === "continue" && answer.messages.length > 0;
+  const byCode = answer.outcome === "loss" ? { shown: [], spotted: [] } : codeCredit(drill, state, text, keptTalking);
+  const byAi = answer.spotted_flags.filter((id) => valid.has(id));
+  const added = byCode.spotted.filter((id) => !state.sp.includes(id) && !byAi.includes(id));
+  if (added.length) trace.codeCredit = added;
+  state.sp = [...new Set([...state.sp, ...byAi, ...byCode.spotted])];
+  state.fs = [...new Set([...(state.fs ?? []), ...state.sp, ...byCode.shown, ...answer.flags_shown.filter((id) => valid.has(id))])];
   const ending = answer.outcome !== "continue";
   const action = !ending && answer.action !== "none" ? answer.action : undefined;
   if (action && !state.off.includes(action)) state.off.push(action);
@@ -589,7 +598,7 @@ export async function playerReply(token: string, rawText: unknown, opts: ReplyOp
     const coach = answer.coach_note.trim();
     const coachOk = ending && coach && checkCoachNote(coach).length === 0 && !wrongRelation(coach, state.setup);
     const reason: Reason = answer.outcome === "win" ? "spotted_it" : answer.outcome === "loss" ? "agreed" : "out_of_turns";
-    const result = finish(drill, state, reason, t, {}, coachOk ? { coachNote: coach } : {});
+    const result = finish(drill, state, reason, t, {}, { scammerHadLastWord: true, ...(coachOk && { coachNote: coach }) });
     return { ok: true, view: viewFor(drill, state, t, shown, result), trace: sumCost(trace) };
   }
   return { ok: true, view: viewFor(drill, state, t, shown), trace: sumCost(trace) };

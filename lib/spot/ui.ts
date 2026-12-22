@@ -72,13 +72,15 @@ export function markQuotes(text: string, quotes: string[]): { text: string; mark
 }
 
 /** The score in words. Walking away early wins without naming a single sign, so 0 must not read as a fail. */
-export function scoreText(outcome: "win" | "loss" | "unfinished" | "stopped", score: { spotted: number; outOf: number }): string | null {
+export function scoreText(outcome: "win" | "loss" | "unfinished" | "stopped", score: { spotted: number; outOf: number }, late = 0): string | null {
   const { spotted, outOf } = score;
   if (!outOf) return null;
-  if (spotted === outOf) return outOf === 1 ? "You spotted the only sign that came up." : `You spotted all ${outOf} signs that came up.`;
-  if (!spotted && outcome === "win") return `${outOf === 1 ? "One sign" : `${outOf} signs`} came up. You didn't need to name ${outOf === 1 ? "it" : "them"} to win.`;
-  if (!spotted) return `${outOf === 1 ? "One sign" : `${outOf} signs`} came up. Here's what to look for next time.`;
-  return `You spotted ${spotted} of the ${outOf} signs that came up.`;
+  // Signs in the scammer's last message are listed but not scored, so say which ones the number is about.
+  const came = late ? "came up before your last reply" : "came up";
+  if (spotted === outOf) return outOf === 1 ? `You spotted the only sign that ${came}.` : `You spotted all ${outOf} signs that ${came}.`;
+  if (!spotted && outcome === "win") return `${outOf === 1 ? "One sign" : `${outOf} signs`} ${came}. You didn't need to name ${outOf === 1 ? "it" : "them"} to win.`;
+  if (!spotted) return `${outOf === 1 ? "One sign" : `${outOf} signs`} ${came}. Here's what to look for next time.`;
+  return `You spotted ${spotted} of the ${outOf} signs that ${came}.`;
 }
 
 /**

@@ -2,6 +2,7 @@
 // The format is described in scenarios/README.md; `npm run check:scenarios` validates the files.
 import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
+import { CREDIT_RULES, type CreditRule } from "./credit";
 
 export const CHANNELS = ["text", "chat", "call"] as const;
 export type DrillChannel = (typeof CHANNELS)[number];
@@ -63,6 +64,8 @@ export type Drill = {
   playerSetup?: "family";
   /** Red-flag ids already visible in the opening message. */
   openingFlags: string[];
+  /** Signs the code credits itself when the player's words are clear-cut (lib/spot/credit.ts). */
+  credit: { flag: string; rule: CreditRule }[];
   nextDrillId: string;
   summary: string;
   opening: string;
@@ -189,13 +192,18 @@ export function parseDrill(raw: string, file = "drill"): Drill {
     },
     body: bodyForAi,
     openingFlags: meta.opening_flags ? list(meta.opening_flags) : [],
+    credit: (meta.credit ? list(meta.credit) : []).map((pair) => {
+      const [flag, rule] = pair.split("=").map((x) => x.trim());
+      if (!CREDIT_RULES.includes(rule as CreditRule)) throw new Error(`${file}: unknown credit rule "${pair}"`);
+      return { flag, rule: rule as CreditRule };
+    }),
   };
   if (!(drill.maxTurns >= 1 && drill.maxTurns <= 8)) throw new Error(`${file}: max_turns`);
   if (!(drill.maxMinutes > 0 && drill.maxMinutes <= 4)) throw new Error(`${file}: max_minutes`);
   if (drill.openingAction && !drill.actions.includes(drill.openingAction)) throw new Error(`${file}: opening_action not in actions`);
   if (drill.redFlags.length < 3) throw new Error(`${file}: red flags`);
   const ids = new Set(drill.redFlags.map((f) => f.id));
-  for (const id of [...drill.openingFlags, ...drill.debrief.gaveAway.flatMap((g) => g.flags)]) {
+  for (const id of [...drill.openingFlags, ...drill.debrief.gaveAway.flatMap((g) => g.flags), ...drill.credit.map((c) => c.flag)]) {
     if (!ids.has(id)) throw new Error(`${file}: unknown red flag id "${id}"`);
   }
   if (drill.debrief.gaveAway.some((g) => !g.flags.length)) throw new Error(`${file}: each give-away needs <!-- flags: ... -->`);

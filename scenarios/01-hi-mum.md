@@ -15,6 +15,7 @@ actions: Make transfer
 next_drill: safe-account
 player_setup: family
 opening_flags: new_number, no_name
+credit: no_name=who, new_number=stranger, urgent_money=ask, cant_answer=dodge
 ---
 
 ## Summary
