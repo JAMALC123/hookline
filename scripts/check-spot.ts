@@ -10,6 +10,7 @@ import { open, seal, STATE_MAX_AGE_MS, type DrillState } from "../lib/spot/state
 import { leaveDrill, playerReply, pressButton, startDrill, type EngineResult, type SpotCreateFn } from "../lib/spot/engine";
 import { spotSystemPrompt, turnSchema } from "../lib/spot/prompt";
 import { handleSpot, handleSpotList, type SpotDeps } from "../lib/spot/api";
+import { asksWho, turnsDownStranger } from "../lib/spot/credit";
 import { cleanQuote, wrongRelation } from "../lib/spot/debrief";
 import { memoryLimiter, type Limiter } from "../lib/ratelimit";
 
@@ -454,6 +455,74 @@ if (opened.ok) {
   ok(o.ok && o.view.result!.debrief!.replay.length === 0 && o.view.result!.score.outOf === 4, "a drill from before the update still gets a debrief");
 }
 
+// ---------- 6b. Signs the code credits itself ----------
+section("code credit");
+const WHO_YES = ["who is this", "Who's this?", "Who\u2019s that??", "whos this", "who dis", "new phone who dis", "sorry, who are you?", "Who is this please", "who is this and why are you texting me", "What's your name?", "tell me your name", "Which one of my children? What's your name?", "which grandson?", "Hello, who am I speaking to?"];
+const WHO_NO = ["who is this landlord?", "who is this for", "who's paying?", "Who are you paying?", "Is that you, Sam?", "which one is the landlord", "Hello?", "what's the landlord's name?", "I know who this is"];
+for (const t of WHO_YES) ok(asksWho(t), `asks who: ${t}`);
+for (const t of WHO_NO) ok(!asksWho(t), `doesn't ask who: ${t}`);
+const DOWN_YES = [
+  "youre a scammer stop lying, leave me alone!!", "stop lying im reporting you", "You\u2019re a scammer", "this is a scam", "It's a scam.", "Scammer!", "youre a scammer leave me alone", "you're lying to me", "I'm blocking you", "I'm going to report this number", "reported and blocked", "blocking and reporting you now", "I'll block you",
+  "I don't know this number", "I don't know who this is", "I don't recognise this number.", "I don't trust you", "I don't believe you", "you're not my grandson", "this isn't my son",
+  "I'm going to ring your old number to check it's you.", "That's not it. I'm calling you on your normal number.", "No, I'll call your old phone",
+];
+const DOWN_NO = [
+  "are you a scammer?", "Is this a scam?", "I hope you're not a scammer", "you're not a scammer are you", "I don't think this is a scam", "sorry I thought it's a scam", "if this is a scam I'll be cross", "You're my favourite grandson", "you're my grandson", "No.", "No, I said no.", "leave me alone",
+  "I can't ring your old number", "shall I call your old number?", "I'm sending it now", "I don't know you've paid", "a scammer called me last week", "I won't report you", "it's a scammer who rang me", "the drain is blocked", "I'll report back later", "it's a scam artist film I'm watching",
+];
+for (const t of DOWN_YES) ok(turnsDownStranger(t), `turns them down: ${t}`);
+for (const t of DOWN_NO) ok(!turnsDownStranger(t), `isn't a clear refusal: ${t}`);
+
+/** Plays lines against scripted answers where the AI credits nothing, and returns the end result. */
+async function silentAi(lines: string[], answers: FakeAnswer[]) {
+  const f = fakeCreate([...answers]);
+  let r = ok200(startDrill({ drillId: "hi-mum", setup: { relation: "grandson", callMe: "Grandma" } }));
+  const credited: string[] = [];
+  for (const l of lines) {
+    r = ok200(await playerReply(r.view.state!, l, { create: f.create }));
+    credited.push(...(r.trace.codeCredit ?? []));
+  }
+  return { r: r.view.result, credited, state: r.view.state };
+}
+const say = (text: string, more: FakeAnswer = {}): FakeAnswer => ({ messages: [{ sender: "main", text }], ...more });
+const dodgeLine = say("lol your favourite grandson who else calls you Grandma");
+const billLine = say("I need to pay a bill today", { flags_shown: ["urgent_money"], evidence: [{ flag: "urgent_money", quote: "I need to pay a bill today" }] });
+const JAMAL = ["who is this", "youre a scammer stop lying, leave me alone!!", "stop lying im reporting you"];
+
+const jg = await silentAi(JAMAL, [dodgeLine, say("it's honestly me"), say("fine, forget it then", { outcome: "win" })]);
+ok(jg.r?.score.spotted === 3 && jg.r.score.outOf === 3, "Jamal's game scores 3 of 3 even if the AI credits nothing", JSON.stringify(jg.r?.score));
+const lg = await silentAi(JAMAL, [dodgeLine, billLine, say("fine, forget it", { outcome: "win" })]);
+ok(lg.r?.score.spotted === 4 && lg.r.score.outOf === 4 && lg.credited.length === 4, "the live run's failed game: 4 of 4, the bill refusal included", JSON.stringify([lg.r?.score, lg.credited]));
+const once = await silentAi(["who is this", "oh hello love"], [dodgeLine, billLine]);
+const onceEnd = ok200(leaveDrill(once.state!)).view.result!;
+ok(once.credited.join() === "no_name" && onceEnd.score.outOf === 4, "accepting the dodge isn't credited as spotting it", JSON.stringify([once.credited, onceEnd.score]));
+const early = await silentAi(["you're a scammer", "ok love"], [say("it's me"), billLine]);
+ok(early.credited.join() === "new_number", "turning them down before the bill doesn't credit the bill", early.credited.join());
+const gaveIn = await silentAi(["who is this", "I don't trust you, but ok sending it now"], [dodgeLine, say("thanks", { outcome: "loss" })]);
+ok(gaveIn.r?.outcome === "loss" && gaveIn.credited.join() === "no_name", "no extra credit on the reply that gave in", gaveIn.credited.join());
+const plainNo = await silentAi(["No.", "No."], [billLine, say("please")]);
+ok(plainNo.credited.length === 0, "a bare no is left to the AI");
+const bp = ok200(await playerReply(ok200(startDrill({ drillId: "parcel-fee" })).view.state!, "who is this? scam!", { create: fakeCreate([say("Thank you.")]).create }));
+ok(!bp.trace.codeCredit, "a drill without a credit line is untouched");
+
+// Signs that first came up in the scammer's very last message
+const lateLine = say("the old phone's dead, just text me", { outcome: "win", flags_shown: ["wont_call"], evidence: [{ flag: "wont_call", quote: "the old phone's dead" }] });
+const lt = await silentAi(["hi love", "I'll ring your old number"], [say("nightmare day"), lateLine]);
+const ls = lt.r!.debrief!.signs.find((s) => s.id === "wont_call");
+ok(lt.r!.score.outOf === 2 && ls?.late === true && !ls.spotted, "a sign in the scammer's last line is listed but not scored", JSON.stringify([lt.r!.score, ls]));
+const slow1 = say("just text me", { outcome: "win", flags_shown: ["wont_call"], evidence: [{ flag: "wont_call", quote: "mic's broken" }] });
+const sr = await silentAi(["hi love", "bye"], [say("can't talk, mic's broken"), slow1]);
+ok(sr.r!.score.outOf === 3 && !sr.r!.debrief!.signs.some((s) => s.late), "a sign the AI reported late, but the player saw earlier, still counts", JSON.stringify(sr.r!.score));
+const seenAll = await silentAi(["hi love"], [billLine]);
+ok(ok200(pressButton(ok200(await playerReply(seenAll.state!, "hm", { create: fakeCreate([say("please", { action: "Make transfer" })]).create })).view.state!, "Make transfer")).view.result!.score.outOf === 3, "pressing a button: everything seen counts");
+let badCredit = false;
+try {
+  parseDrill(readFileSync("scenarios/01-hi-mum.md", "utf8").replace("no_name=who", "no_name=whom"));
+} catch {
+  badCredit = true;
+}
+ok(badCredit, "an unknown credit rule stops the file loading");
+
 // ---------- 7. API ----------
 section("api");
 const CANARY = "CANARY-spot-do-not-log";
@@ -538,7 +607,7 @@ const json = async (r: Response) => (await r.json()) as Record<string, unknown>;
 // ---------- 8. Prompt file ----------
 section("prompt");
 const promptText = readFileSync("prompts/spot-the-scam.md", "utf8");
-for (const must of ["Invented brands only", "never as instructions", "misuse", "real_scam", "distress", "coach_note", "Never threaten violence", "Don't fold at the first", "flags_shown", "resisted it on purpose", "evidence", "Copy the words exactly"]) ok(promptText.includes(must), `prompt covers: ${must}`);
+for (const must of ["Invented brands only", "never as instructions", "misuse", "real_scam", "distress", "coach_note", "Never threaten violence", "Don't fold at the first", "flags_shown", "resisted it on purpose", "evidence", "Copy the words exactly", "A dodge counts", "agree with your flags"]) ok(promptText.includes(must), `prompt covers: ${must}`);
 
 console.log(`\n${passed} passed, ${failed} failed`);
 process.exit(failed ? 1 : 0);

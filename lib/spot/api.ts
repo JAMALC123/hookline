@@ -241,6 +241,7 @@ function traceLog(t?: Trace) {
     ...(t.tripwire && { tripwire: t.tripwire }),
     ...(t.safety && { safety: t.safety }),
     ...(t.usedFallbackLine && { fallbackLine: true }),
+    ...(t.codeCredit && { codeCredit: t.codeCredit }),
     ...(t.quotes && { quotes: t.quotes }),
     ...(t.calls.length && {
       costUsd: Math.round(t.costUsd * 1e5) / 1e5,

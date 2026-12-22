@@ -20,6 +20,8 @@ export type Sign = {
   /** Why it matters. */
   why: string;
   spotted: boolean;
+  /** Only came up in the scammer's last message, after the player's last reply. Not in the score. */
+  late?: true;
   /** The scammer's own words that showed it, checked word for word. */
   quote?: string;
 };
@@ -193,18 +195,35 @@ function replay(state: DrillState, labels: Map<string, string>, removed: boolean
   return turns;
 }
 
-/** Sort the drill's red flags into came up (spotted or not) and never came up. */
-export function flagsFrom(drill: Drill, state: DrillState): { cameUp: RedFlagSpec[]; notShown: RedFlagSpec[]; score: DrillResult["score"] } {
+/** Signs that first came up in the scammer's last message. The player had no reply left, so they can't have missed them. */
+function lateSigns(state: DrillState): Set<string> {
+  const log = state.log ?? [];
+  const last = log.at(-1);
+  if (!last || last.you === undefined) return new Set();
+  // The AI sometimes reports a sign a turn late. If its quote is in an earlier message, it isn't late.
+  const earlier = log.slice(0, -1).flatMap((t) => t.said.map((m) => m.t));
+  const quotedEarlier = new Set((state.q ?? []).filter((e) => earlier.some((t) => t.includes(e.quote))).map((e) => e.id));
+  return new Set(last.new.filter((id) => !state.sp.includes(id) && !quotedEarlier.has(id)));
+}
+
+/**
+ * Sort the drill's red flags into came up (spotted or not) and never came up. `scammerHadLastWord`: the drill ended
+ * with the scammer's answer, so signs that were new in it aren't scored. If the player ended it (a button, or
+ * leaving), they had seen everything, so all signs count.
+ */
+export function flagsFrom(drill: Drill, state: DrillState, scammerHadLastWord = false): { cameUp: RedFlagSpec[]; notShown: RedFlagSpec[]; late: Set<string>; score: DrillResult["score"] } {
   const spotted = new Set(state.sp);
   const shown = new Set([...state.fs, ...state.sp]);
   const cameUp = drill.redFlags.filter((f) => shown.has(f.id));
-  return { cameUp, notShown: drill.redFlags.filter((f) => !shown.has(f.id)), score: { spotted: cameUp.filter((f) => spotted.has(f.id)).length, outOf: cameUp.length } };
+  const late = scammerHadLastWord ? lateSigns(state) : new Set<string>();
+  const scored = cameUp.filter((f) => !late.has(f.id));
+  return { cameUp, notShown: drill.redFlags.filter((f) => !shown.has(f.id)), late, score: { spotted: scored.filter((f) => spotted.has(f.id)).length, outOf: scored.length } };
 }
 
-export function buildDebrief(drill: Drill, state: DrillState, reason: Reason, extra: { nextTitle: string; action?: string; coachNote?: string }): SpotDebrief | undefined {
+export function buildDebrief(drill: Drill, state: DrillState, reason: Reason, extra: { nextTitle: string; action?: string; coachNote?: string; scammerHadLastWord?: boolean }): SpotDebrief | undefined {
   if (NO_DEBRIEF.has(reason)) return undefined;
   const say = (s: string) => fillRelation(s, state.setup);
-  const { cameUp, notShown } = flagsFrom(drill, state);
+  const { cameUp, notShown, late } = flagsFrom(drill, state, extra.scammerHadLastWord);
   const ids = new Set(cameUp.map((f) => f.id));
   const quotes = new Map((state.q ?? []).map((e) => [e.id, e.quote]));
   const label = (f: RedFlagSpec) => say(f.label.charAt(0).toUpperCase() + f.label.slice(1));
@@ -214,7 +233,7 @@ export function buildDebrief(drill: Drill, state: DrillState, reason: Reason, ex
   return {
     remember: say(drill.details.remember),
     howYouPlayed: extra.coachNote ?? howYouPlayed(drill, state, reason),
-    signs: cameUp.map((f) => ({ id: f.id, label: label(f), why: why(f), spotted: state.sp.includes(f.id), ...(quotes.has(f.id) && { quote: quotes.get(f.id) }) })),
+    signs: cameUp.map((f) => ({ id: f.id, label: label(f), why: why(f), spotted: state.sp.includes(f.id), ...(late.has(f.id) && { late: true as const }), ...(quotes.has(f.id) && { quote: quotes.get(f.id) }) })),
     notShown: notShown.map((f) => ({ label: label(f), why: why(f) })),
     gaveAway: drill.debrief.gaveAway.filter((g) => g.flags.every((id) => ids.has(id))).map((g) => say(g.text)),
     ...(lost && { ifReal: ifReal(drill, state, reason, extra.action).map(say) }),

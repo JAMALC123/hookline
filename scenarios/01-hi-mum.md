@@ -15,6 +15,7 @@ actions: Make transfer
 next_drill: safe-account
 player_setup: family
 opening_flags: new_number, no_name
+credit: no_name=who, new_number=stranger, urgent_money=ask, cant_answer=dodge
 ---
 
 ## Summary
@@ -56,7 +57,7 @@ The scammer never asks for bank details, card numbers or codes. The only "paymen
 - `wont_call`: they cannot or will not speak on the phone.
 - `urgent_money`: they need money urgently, today.
 - `other_persons_account`: the payment goes to an account in someone else's name.
-- `cant_answer`: they dodge a question the real person would know.
+- `cant_answer`: they dodge a question the real person could answer, even just "who is this?".
 
 ## Win
 
@@ -106,7 +107,7 @@ New number? Ring the old one.
 - `wont_call`: You'd know your {relation}'s voice in a second. That's why there is always a reason they can't talk.
 - `urgent_money`: The rush is there so you pay before you check. A real bill can wait while you make one phone call.
 - `other_persons_account`: The account name is one of your best clues. "It's my landlord's" is there to explain away the warning your bank may show you.
-- `cant_answer`: Your {relation} would answer in a moment, and probably laugh. A scammer dodges, guesses or makes you feel bad for asking.
+- `cant_answer`: Your {relation} would just tell you. A scammer dodges, guesses or makes you feel bad for asking.
 
 ### What they'd have tried next
 

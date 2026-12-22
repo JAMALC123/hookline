@@ -4,7 +4,7 @@ import { MAX_REPLY_CHARS } from "../lib/spot/engine";
 import { allDrills } from "../lib/spot/scenario";
 import { addPlay, dayOf, parseProgress, recordPlay, type Store } from "../lib/spot/progress";
 import type { DrillResult } from "../lib/spot/engine";
-import { canRetry, markQuotes, scoreText, streakText, CHANNEL_LABEL, OFFLINE, REPLY_MAX, splitHelplines, splitLinks, TEASER, typingMs } from "../lib/spot/ui";
+import { canRetry, markQuotes, pickNext, scoreText, streakText, CHANNEL_LABEL, OFFLINE, REPLY_MAX, splitHelplines, splitLinks, TEASER, typingMs } from "../lib/spot/ui";
 
 let failed = 0;
 let passed = 0;
@@ -47,7 +47,15 @@ check("a quote inside another adds nothing", marks("within 12 hrs or else", ["wi
 check("no quotes, no marks, nothing lost", marks("Hi <b>Mum</b>", ["", "nope"]) === "Hi <b>Mum</b>");
 check("an early win isn't scored as a fail", scoreText("win", { spotted: 0, outOf: 4 }) === "4 signs came up. You didn't need to name them to win.");
 check("no score when nothing came up", scoreText("win", { spotted: 0, outOf: 0 }) === null);
+check("signs in their last message: the score says what it counts", scoreText("win", { spotted: 4, outOf: 4 }, 1) === "You spotted all 4 signs that came up before your last reply.");
 check("part and full scores", scoreText("loss", { spotted: 2, outOf: 5 }) === "You spotted 2 of the 5 signs that came up." && scoreText("win", { spotted: 3, outOf: 3 }) === "You spotted all 3 signs that came up.");
+
+const free = [{ id: "hi-mum", title: "H" }, { id: "parcel-fee", title: "P" }];
+const paid = { id: "safe-account", title: "S", why: "w" };
+check("a locked next drill gives way to an unbeaten free one", ((n) => n.id === "parcel-fee" && !n.locked)(pickNext("hi-mum", paid, free, ["hi-mum"])));
+check("free drills all beaten: the locked one is shown", ((n) => n.id === "safe-account" && n.locked)(pickNext("hi-mum", paid, free, ["hi-mum", "parcel-fee"])));
+check("never offers the drill just played", pickNext("hi-mum", paid, free, ["parcel-fee"]).id === "safe-account");
+check("the drill file's choice wins when it's open", pickNext("parcel-fee", { id: "hi-mum", title: "H", why: "w" }, free, ["hi-mum"]).id === "hi-mum");
 
 // 6. The streak.
 const d1 = addPlay(null, "parcel-fee", false, "2026-12-31");

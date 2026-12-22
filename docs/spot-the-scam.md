@@ -46,7 +46,11 @@ In the terminal game: type a reply and press Enter. `/1`, `/2` press a button. `
 - `missed`: came up, not noticed. Shown as "also in this scam, to look for next time";
 - `notShown`: never came up this time. Listed apart and not counted.
 
-`score` is spotted out of (spotted + missed). `debrief.gaveAway` lists a give-away only when every flag it describes came up, so the debrief never describes something that didn't happen.
+**Code decides the clear-cut signs.** The AI doesn't always give the same credit for the same words. A drill can name signs that code credits too (`credit:` in the drill file, rules in `lib/spot/credit.ts`). Only Hi Mum uses it so far: asking "who is this?", refusing to accept the dodge, calling them a scammer, reporting or blocking them, or ringing the old number. Code only adds credit. Unclear phrases ("are you a scammer?") are left to the AI. The log line lists the ids code added (`codeCredit`), never the player's words.
+
+**The last message isn't scored.** If a sign first comes up in the scammer's final message, the player had no reply left. It's listed as `late` and left out of the score.
+
+`score` is spotted out of (spotted + missed), without the late ones. `debrief.gaveAway` lists a give-away only when every flag it describes came up, so the debrief never describes something that didn't happen.
 
 ## The debrief (step 3.5)
 
@@ -65,6 +69,7 @@ Our own words, from the drill files, picked by code to fit the playthrough. The 
 - **Quotes are checked.** The AI proposes the words that show a sign (`evidence`). Code keeps a quote only if it is word for word in a message the player saw. The log line counts `quotes: { given, kept }`.
 - **Unseen messages don't count.** If the player leaves while the scammer is still "typing", the browser sends `unseen` (0 to 3) and those messages, and the signs only they showed, are taken out.
 - **The right family member.** Hi Mum uses the one the player picked. A coaching note that names a different one is replaced with our own line.
+- **Next drill:** the drill file's choice. If that one is locked, an open drill the player hasn't beaten comes first.
 - **No debrief** after a real scam, distress, misuse or our own fault. After real details are typed, the replay shows that reply as removed.
 - **Known gap:** if the player blocks while their own last reply is still waiting for an answer, that reply isn't in the replay or the score.
 

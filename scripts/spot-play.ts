@@ -77,7 +77,7 @@ function showResult(view: DrillView) {
   list("What gave it away", d.gaveAway);
   console.log(c.bold(`\nSigns you spotted: ${r.score.spotted} of the ${r.score.outOf} that came up`));
   for (const s of d.signs) {
-    console.log(s.spotted ? c.green(`  ✓ ${s.label}`) : `  ○ ${s.label}`);
+    console.log(s.spotted ? c.green(`  ✓ ${s.label}`) : `  ○ ${s.label}${s.late ? " (in their last message, not in your score)" : ""}`);
     if (s.quote) console.log(c.dim(`      They said: "${s.quote}"`));
     console.log(c.dim(`      ${s.why}`));
   }

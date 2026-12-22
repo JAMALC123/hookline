@@ -72,13 +72,30 @@ export function markQuotes(text: string, quotes: string[]): { text: string; mark
 }
 
 /** The score in words. Walking away early wins without naming a single sign, so 0 must not read as a fail. */
-export function scoreText(outcome: "win" | "loss" | "unfinished" | "stopped", score: { spotted: number; outOf: number }): string | null {
+export function scoreText(outcome: "win" | "loss" | "unfinished" | "stopped", score: { spotted: number; outOf: number }, late = 0): string | null {
   const { spotted, outOf } = score;
   if (!outOf) return null;
-  if (spotted === outOf) return outOf === 1 ? "You spotted the only sign that came up." : `You spotted all ${outOf} signs that came up.`;
-  if (!spotted && outcome === "win") return `${outOf === 1 ? "One sign" : `${outOf} signs`} came up. You didn't need to name ${outOf === 1 ? "it" : "them"} to win.`;
-  if (!spotted) return `${outOf === 1 ? "One sign" : `${outOf} signs`} came up. Here's what to look for next time.`;
-  return `You spotted ${spotted} of the ${outOf} signs that came up.`;
+  // Signs in the scammer's last message are listed but not scored, so say which ones the number is about.
+  const came = late ? "came up before your last reply" : "came up";
+  if (spotted === outOf) return outOf === 1 ? `You spotted the only sign that ${came}.` : `You spotted all ${outOf} signs that ${came}.`;
+  if (!spotted && outcome === "win") return `${outOf === 1 ? "One sign" : `${outOf} signs`} ${came}. You didn't need to name ${outOf === 1 ? "it" : "them"} to win.`;
+  if (!spotted) return `${outOf === 1 ? "One sign" : `${outOf} signs`} ${came}. Here's what to look for next time.`;
+  return `You spotted ${spotted} of the ${outOf} signs that ${came}.`;
+}
+
+/**
+ * The drill to offer after the debrief. Normally the drill file's own choice. If the player can't open that one,
+ * offer a drill they can open and haven't beaten yet, and only then show the locked one.
+ */
+export function pickNext(
+  current: string,
+  next: { id: string; title: string; why: string },
+  open: { id: string; title: string }[],
+  beaten: string[],
+): { id: string; title: string; why: string; locked: boolean } {
+  if (open.some((d) => d.id === next.id)) return { ...next, locked: false };
+  const other = open.find((d) => d.id !== current && !beaten.includes(d.id));
+  return other ? { ...other, why: `${TEASER[other.id] ?? ""} You haven't beaten this one yet, and it's free.`.trim(), locked: false } : { ...next, locked: true };
 }
 
 /** The streak in words. */

@@ -48,6 +48,7 @@ Optional fields, used by the roleplay engine (3.2):
 | `intro` | One line shown before the opening, setting the scene |
 | `player_setup` | `family`: the player picks who is messaging and what they call the player (Hi Mum) |
 | `opening_flags` | Red-flag ids already visible in the opening message, so they count as "came up" even if the player presses a button straight away |
+| `credit` | Signs that code credits as well as the AI, as `flag=rule` pairs. Rules: `who`, `stranger`, `ask`, `dodge`, explained in `lib/spot/credit.ts`. Use `dodge` only if the scammer never gives a straight answer to "who is this?" |
 
 Each of the 3 give-aways in the debrief ends with `<!-- flags: id, id -->`, naming the red flags it is about. The debrief shows a give-away only when every flag it names came up in that playthrough, so list exactly the flags the sentence describes.
 
