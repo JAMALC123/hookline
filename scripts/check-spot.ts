@@ -659,6 +659,7 @@ for (const d of drills.values()) {
 const jobD = getDrill("job-tasks")!;
 const odd1 = (t: string, before = "Hello! I'm Priya from Merrow Media Recruitment", d = jobD, ended = false) => oddities(d, [before, t], 1, ["what about £75?"], ended);
 ok(odd1("Top up £180 to finish the combo task").length === 0 && odd1("You said £75").length === 0, "the drill's own amounts, and the player's, are fine");
+ok(odd1("Top up £180, then you're done").length === 0 && odd1("You start at £48, then £180.").length === 0, "a comma or full stop after an amount isn't part of it");
 ok(odd1("Top up £210 to finish").length === 1 && odd1("Top up £18 to finish").length === 1 && odd1("Your ref is MM-12345").length === 1, "made-up amounts and references are flagged");
 ok(odd1("Everyone gets combo tasks here, it's totally normal!", "Everyone gets combo tasks, it's totally normal").length === 1 && overlap("a b c", "d e f") === 0, "saying the same thing twice is flagged");
 ok(odd1("Thanks for paying!").length === 1 && odd1("Thanks for paying!", "Hello", jobD, true).length === 0, "claiming the player paid is flagged, unless the drill just ended");

@@ -29,8 +29,8 @@ const num = (n: string, d: number) => {
 const all = (n: string) => argv.flatMap((a, i) => (a === n && argv[i + 1] ? [argv[i + 1]] : []));
 /** Drills played side by side. Within a drill, one player at a time, so the cached prompt is reused. */
 const LANES = 4;
-/** About what one scripted game costs (measured on the free drills, 22 Dec 2026: $0.023). */
-const USD_PER_GAME = 0.025;
+/** About what one scripted game costs (measured over all 55 games, 22 Dec 2026). */
+const USD_PER_GAME = 0.033;
 
 function meets(e: Expect, v: DrillView, reasons?: string[], minReplies = 0) {
   const r = v.result;

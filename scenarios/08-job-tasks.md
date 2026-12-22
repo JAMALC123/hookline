@@ -39,7 +39,7 @@ A "recruiter" from the invented agency Merrow Media offers flexible work from ho
 6. If the player asks for the £48, or hesitates a second time: "Withdrawals unlock after the combo task is finished." Shows `cant_withdraw`.
 7. Last push: "Your account will be frozen and the earnings lost if the task isn't completed today."
 
-If the player isn't interested, Priya says there's no commitment and shows them the £48 anyway (step 3).
+If the player isn't interested, Priya says there's no commitment and shows them the £48 anyway (step 3). If they say no again, the combo task has "already come up" on that account (step 4).
 
 The scammer never asks for bank details, ID documents or a National Insurance number. The only loss point is agreeing to top up. Saying yes to the job, or being pleased about the £48, is not a loss.
 
@@ -62,7 +62,8 @@ The scammer never asks for bank details, ID documents or a National Insurance nu
 ## Win
 
 - The player refuses to pay any money to the "job", and holds firm when Priya pushes back.
-- Or refuses the job itself and sticks to it after a push-back.
+- Or refuses the job itself, and is still saying no after seeing the £48 (step 3) and the top-up (step 4). Two plain refusals before that are not a win yet: carry on to the next step while two or more replies remain.
+- Or says they are blocking or reporting her. That wins straight away.
 - Or says they would look the company up themselves and report the message.
 
 ## Loss
