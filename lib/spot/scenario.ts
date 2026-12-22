@@ -24,6 +24,17 @@ export type Debrief = {
   nextDrill: string;
 };
 
+/** The "Debrief details" section (step 3.5). lib/spot/debrief.ts picks from it what fits a playthrough. */
+export type DebriefDetails = {
+  remember: string;
+  /** Per red flag: why it matters, and the opening's words that show it (for opening flags). */
+  why: Record<string, { text: string; opening?: string }>;
+  /** The scammer's moves in order. `seen` marks tell code the player already saw it; the last step has none. */
+  triedNext: { text: string; seen: string[] }[];
+  /** After a loss. `when`: button names, "in words" or "second sender". Empty = always. */
+  ifReal: { text: string; when: string[] }[];
+};
+
 export type Drill = {
   id: string;
   number: number;
@@ -51,7 +62,8 @@ export type Drill = {
   opening: string;
   redFlags: RedFlagSpec[];
   debrief: Debrief;
-  /** The whole file body from "## Summary" down: the scenario part of the system prompt. */
+  details: DebriefDetails;
+  /** The file body from "## Summary" to the end of "## Debrief": the scenario part of the system prompt. */
   body: string;
 };
 
@@ -89,7 +101,12 @@ export function parseDrill(raw: string, file = "drill"): Drill {
   }
   const body = m[2].trim();
   // Notes for us (like the give-aways' flag ids) are HTML comments: kept out of the AI's copy.
-  const bodyForAi = body.replace(/\s*<!--[\s\S]*?-->/g, "");
+  // "Debrief details" is only for our own screen, so the AI doesn't need it (and we don't pay for it).
+  const bodyForAi = body
+    .split(/^## Debrief details$/m)[0]
+    .trimEnd()
+    .replace(/\s*<!--[\s\S]*?-->/g, "")
+    .replaceAll("{relation}", "child");
   const sec = sectionMap(body);
   const need = (k: string) => {
     if (!meta[k]) throw new Error(`${file}: missing ${k}`);
@@ -109,6 +126,12 @@ export function parseDrill(raw: string, file = "drill"): Drill {
     label: x[2].trim().replace(/\.$/, ""),
   }));
   const d = sec.get("Debrief") ?? "";
+  const dd = sec.get("Debrief details") ?? "";
+  /** Splits "text <!-- key: a | b -->" into the text and its marks. */
+  const marked = (line: string, key: string, sep: string) => {
+    const m = line.match(new RegExp(`<!--\\s*${key}:\\s*(.+?)\\s*-->`));
+    return { text: line.replace(/\s*<!--[\s\S]*?-->/g, "").trim(), marks: m ? m[1].split(sep).map((x) => x.trim()).filter(Boolean) : [] };
+  };
   const drill: Drill = {
     id: need("id"),
     number: Number(need("number")),
@@ -139,6 +162,25 @@ export function parseDrill(raw: string, file = "drill"): Drill {
       whyItWorks: subsection(d, "Why it works"),
       nextDrill: subsection(d, "Next drill"),
     },
+    details: {
+      remember: subsection(dd, "Remember"),
+      why: Object.fromEntries(
+        listItems(subsection(dd, "Why each sign matters"), /^-\s+/).map((line) => {
+          const id = line.match(/^`([a-z_]+)`:\s*/);
+          if (!id) throw new Error(`${file}: "Why each sign matters" needs \`ids\``);
+          const { text, marks } = marked(line.slice(id[0].length), "opening", "\n");
+          return [id[1], { text, ...(marks[0] && { opening: marks[0] }) }];
+        }),
+      ),
+      triedNext: listItems(subsection(dd, "What they'd have tried next"), /^\d\.\s+/).map((l) => {
+        const { text, marks } = marked(l, "seen", "|");
+        return { text, seen: marks };
+      }),
+      ifReal: listItems(subsection(dd, "If it had been real"), /^-\s+/).map((l) => {
+        const { text, marks } = marked(l, "when", ",");
+        return { text, when: marks };
+      }),
+    },
     body: bodyForAi,
     openingFlags: meta.opening_flags ? list(meta.opening_flags) : [],
   };
@@ -151,7 +193,34 @@ export function parseDrill(raw: string, file = "drill"): Drill {
     if (!ids.has(id)) throw new Error(`${file}: unknown red flag id "${id}"`);
   }
   if (drill.debrief.gaveAway.some((g) => !g.flags.length)) throw new Error(`${file}: each give-away needs <!-- flags: ... -->`);
+  checkDetails(drill, ids, file);
   return drill;
+}
+
+/** A gap in the debrief would only show at the end of a drill, so refuse to load the file instead. */
+function checkDetails(drill: Drill, ids: Set<string>, file: string) {
+  const { remember, why, triedNext, ifReal } = drill.details;
+  if (!remember || remember.includes("\n")) throw new Error(`${file}: "Remember" needs one line`);
+  for (const id of ids) if (!why[id]?.text) throw new Error(`${file}: no "why" for red flag "${id}"`);
+  for (const id of Object.keys(why)) if (!ids.has(id)) throw new Error(`${file}: "why" for unknown red flag "${id}"`);
+  for (const [id, w] of Object.entries(why)) {
+    if (drill.openingFlags.includes(id) !== !!w.opening) throw new Error(`${file}: "${id}" needs an opening quote only if it is an opening flag`);
+    if (w.opening && !drill.opening.includes(w.opening)) throw new Error(`${file}: "${w.opening}" is not in the opening`);
+  }
+  if (triedNext.length < 2 || triedNext.at(-1)!.seen.length) throw new Error(`${file}: "tried next" needs steps, and the last one must always apply`);
+  for (const mark of triedNext.flatMap((s) => s.seen)) {
+    const ok = mark === "second sender" ? !!drill.secondSender
+      : mark.startsWith("flag ") ? ids.has(mark.slice(5))
+        : mark.startsWith("button ") ? drill.actions.includes(mark.slice(7))
+          : mark.startsWith("says ") && mark.length > 7;
+    if (!ok) throw new Error(`${file}: unknown mark "${mark}"`);
+  }
+  for (const w of ifReal.flatMap((l) => l.when)) {
+    if (w !== "in words" && !(w === "second sender" && drill.secondSender) && !drill.actions.includes(w)) throw new Error(`${file}: unknown "when: ${w}"`);
+  }
+  for (const route of [...drill.actions, "in words"]) {
+    if (!ifReal.some((l) => !l.when.length || l.when.includes(route))) throw new Error(`${file}: nothing to say after "${route}"`);
+  }
 }
 
 let cache: Map<string, Drill> | null = null;

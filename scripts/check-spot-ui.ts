@@ -2,7 +2,9 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { MAX_REPLY_CHARS } from "../lib/spot/engine";
 import { allDrills } from "../lib/spot/scenario";
-import { canRetry, CHANNEL_LABEL, OFFLINE, REPLY_MAX, splitHelplines, splitLinks, TEASER, typingMs } from "../lib/spot/ui";
+import { addPlay, dayOf, parseProgress, recordPlay, type Store } from "../lib/spot/progress";
+import type { DrillResult } from "../lib/spot/engine";
+import { canRetry, markQuotes, scoreText, streakText, CHANNEL_LABEL, OFFLINE, REPLY_MAX, splitHelplines, splitLinks, TEASER, typingMs } from "../lib/spot/ui";
 
 let failed = 0;
 let passed = 0;
@@ -36,13 +38,48 @@ check("helplines become phone links", same(help.flatMap((p) => p.tel ?? []), ["1
 check("a timeout keeps the drill going, an expired drill restarts", canRetry("timeout") && canRetry("offline") && !canRetry("expired") && !canRetry("bad_request"));
 check("typing time stays between 0.7 and 2 seconds", typingMs("") === 700 && typingMs("x".repeat(600)) === 2_000);
 
-// 5. The screens' source: no injected HTML, nothing kept in the browser, no real links from AI text, never "safe".
+// 5. The debrief's words and marks.
+const marks = (t: string, q: string[]) => markQuotes(t, q).map((p) => (p.mark ? `[${p.text}]` : p.text)).join("");
+check("marks one quote", marks("Pay £1.45 now", ["£1.45"]) === "Pay [£1.45] now");
+check("same quote twice is one mark", marks("a link here", ["link", "link"]) === "a [link] here");
+check("overlapping quotes join up", marks("within 12 hrs or else", ["within 12 hrs", "12 hrs or"]) === "[within 12 hrs or] else");
+check("a quote inside another adds nothing", marks("within 12 hrs or else", ["within 12 hrs", "12"]) === "[within 12 hrs] or else");
+check("no quotes, no marks, nothing lost", marks("Hi <b>Mum</b>", ["", "nope"]) === "Hi <b>Mum</b>");
+check("an early win isn't scored as a fail", scoreText("win", { spotted: 0, outOf: 4 }) === "4 signs came up. You didn't need to name them to win.");
+check("no score when nothing came up", scoreText("win", { spotted: 0, outOf: 0 }) === null);
+check("part and full scores", scoreText("loss", { spotted: 2, outOf: 5 }) === "You spotted 2 of the 5 signs that came up." && scoreText("win", { spotted: 3, outOf: 3 }) === "You spotted all 3 signs that came up.");
+
+// 6. The streak.
+const d1 = addPlay(null, "parcel-fee", false, "2026-12-31");
+const d2 = addPlay(d1, "hi-mum", true, "2027-01-01");
+check("first play is day 1, a loss still counts", d1.days === 1 && d1.beaten.length === 0);
+check("the next day adds one, across new year", d2.days === 2 && d2.best === 2 && same(d2.beaten, ["hi-mum"]));
+check("the same day twice changes nothing", same(addPlay(d2, "hi-mum", true, "2027-01-01"), d2));
+check("a missed day starts again, the best stays", ((p) => p.days === 1 && p.best === 2)(addPlay(d2, "hi-mum", false, "2027-01-03")));
+check("a clock put back doesn't add days", addPlay(d2, "hi-mum", false, "2026-12-30").days === 1);
+check("clocks going forward doesn't skip a day", addPlay({ last: "2027-03-28", days: 4, best: 4, beaten: [] }, "x", false, "2027-03-29").days === 5);
+check("day is the player's own day", dayOf(new Date(2027, 0, 5, 23, 59)) === "2027-01-05");
+for (const bad of [null, "", "{", "[]", "5", '{"last":"soon","days":1,"best":1,"beaten":[]}', '{"last":"2026-12-22","days":-1,"best":1,"beaten":[]}', '{"last":"2026-12-22","days":1e9,"best":1,"beaten":[]}', '{"last":"2026-13-45","days":1,"best":1,"beaten":[]}'])
+  check(`odd saved data is ignored: ${bad}`, parseProgress(bad) === null);
+check("odd drill ids are dropped", same(parseProgress('{"last":"2026-12-22","days":1,"best":1,"beaten":["hi-mum","<script>",7,"hi-mum"]}')?.beaten, ["hi-mum"]));
+const box = new Map<string, string>();
+const mem: Store = { getItem: (k) => box.get(k) ?? null, setItem: (k, v) => void box.set(k, v) };
+const res = (outcome: DrillResult["outcome"], reason: DrillResult["reason"]) => ({ outcome, reason, headline: "CANARY", detail: "CANARY", score: { spotted: 0, outOf: 0 }, turns: 1, seconds: 1 }) satisfies DrillResult;
+check("stopped or broken drills don't count", !recordPlay(res("stopped", "distress"), "hi-mum", mem) && !recordPlay(res("unfinished", "engine_problem"), "hi-mum", mem) && box.size === 0);
+recordPlay(res("win", "spotted_it"), "hi-mum", mem);
+check("only a date, counts and drill ids are saved", box.size === 1 && same(Object.keys(JSON.parse([...box.values()][0])).sort(), ["beaten", "best", "days", "last"]) && ![...box.values()][0].includes("CANARY"));
+const broken: Store = { getItem: () => { throw new Error("blocked"); }, setItem: () => { throw new Error("blocked"); } };
+check("blocked storage never breaks the ending", recordPlay(res("win", "spotted_it"), "hi-mum", broken)?.days === 1);
+check("streak words", streakText({ days: 3, best: 5, beaten: ["a"] }, 10).join(" ") === "3 days in a row. Your best is 5. You've beaten 1 of 10 drills.");
+
+// 7. The screens' source: no injected HTML, nothing kept in the browser, no real links from AI text, never "safe".
 const DIR = "app/spot-the-scam";
 const files = readdirSync(DIR, { recursive: true, encoding: "utf8" }).filter((f) => f.endsWith(".tsx"));
 for (const f of files) {
   const src = readFileSync(`${DIR}/${f}`, "utf8").replace(/^\s*\/\/.*$|\/\*[\s\S]*?\*\//gm, "");
   check(`${f}: no injected HTML`, !/dangerouslySetInnerHTML|innerHTML/.test(src));
   check(`${f}: keeps nothing in the browser`, !/localStorage|sessionStorage|document\.cookie|indexedDB/.test(src));
+  // The streak is the one thing kept, and only lib/spot/progress.ts may touch it.
   check(`${f}: only phone links to our own helplines`, !/<a[\s>]/.test(src.replace(/<a key=\{i\} href=\{`tel:\$\{p\.tel\}`\}/g, "")));
   check(`${f}: never says "safe"`, !/\bsafe(ly|ty)?\b/i.test(src.replace(/safe-area-inset/g, "")));
 }

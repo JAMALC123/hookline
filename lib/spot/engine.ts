@@ -18,10 +18,11 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { randomBytes } from "node:crypto";
 import { z } from "zod";
+import { buildDebrief, cleanQuote, dropUnseen, flagsFrom, wrongRelation, type SpotDebrief } from "./debrief";
 import { checkCoachNote, checkScammerText, MAX_MESSAGES_PER_TURN } from "./rules";
 import { allowedFrom, findRealDetails, TRIP_MESSAGES, type TripKind } from "./tripwire";
 import { firstUserTurn, playerTurn, spotSystemPrompt, SPOT_PROMPT_VERSION, turnSchema } from "./prompt";
-import { getDrill, openingFor, type Debrief, type Drill, type FamilySetup, type RedFlagSpec } from "./scenario";
+import { getDrill, openingFor, type Drill, type FamilySetup } from "./scenario";
 import { open, seal, type DrillState } from "./state";
 
 // ---------- Settings ----------
@@ -92,25 +93,15 @@ export type SafetyHelp = { title: string; steps: string[] };
 export type DrillResult = {
   outcome: Outcome;
   reason: Reason;
-  /** One or two sentences for the result screen. Fixed text from code, except coachNote. */
+  /** One or two sentences for the result screen. Fixed text from code. */
   headline: string;
   detail?: string;
-  coachNote?: string;
-  /** Red flags that came up in this playthrough and the player noticed or resisted. */
-  spotted: RedFlagSpec[];
-  /** Red flags that came up but the player didn't show they noticed: "to look for next time". */
-  missed: RedFlagSpec[];
-  /** Red flags that never came up this time. Not counted against the player. */
-  notShown: RedFlagSpec[];
-  /** spotted out of (spotted + missed). */
+  /** Red flags the player noticed, out of those that came up. */
   score: { spotted: number; outOf: number };
-  /** The drill's give-aways that actually came up in this playthrough (all 3 if the drill ran in full). */
-  gaveAwayHere: string[];
   turns: number;
   seconds: number;
-  /** For losses by button: what would have happened in real life. */
-  whatWouldHappen?: string;
-  debrief: Debrief & { nextDrillId: string };
+  /** Everything for the debrief screen. Absent when the drill stopped for real help, misuse or our own fault. */
+  debrief?: SpotDebrief;
   /** Real help, shown instead of the game when the player is really being scammed or is upset. */
   help?: SafetyHelp;
   tripwire?: { kind: TripKind; message: string };
@@ -148,6 +139,8 @@ export type Trace = {
   calls: ModelCall[];
   costUsd: number;
   usedFallbackLine?: boolean;
+  /** Quotes the AI gave for the debrief, and how many were word for word. */
+  quotes?: { given: number; kept: number };
   tripwire?: TripKind;
   safety?: string;
 };
@@ -187,16 +180,6 @@ const HELP_DISTRESS: SafetyHelp = {
   ],
 };
 
-/** What really happens after each button. Keyed by the start of the button name. */
-function whatWouldHappen(action: string): string {
-  if (/^Tap link/i.test(action)) return "In real life, that link opens a fake page made to look like the real firm's. It asks for your card details, then empties your account or uses them for bigger scams.";
-  if (/^Pay/i.test(action)) return "In real life, you'd type your full card details into a criminal's page. The small fee is bait: they use your card for much bigger payments.";
-  if (/^Send code/i.test(action)) return "In real life, that code lets the criminal into your account or confirms a payment. Never share a code, with anyone.";
-  if (/^Make transfer/i.test(action)) return "In real life, that money goes straight to the criminal. A bank transfer you agreed to is very hard to get back.";
-  if (/^Make payment/i.test(action)) return "In real life, you'd hand your card details to the criminal, and the 'fee' would be the first of many payments.";
-  return "In real life, that is the moment the scam works.";
-}
-
 const FALLBACK_LINE: Record<Drill["channel"], string> = {
   text: "Please use the options above to continue.",
   chat: "Sorry, my signal keeps dropping. What did you say?",
@@ -226,6 +209,7 @@ const AnswerSchema = z.object({
   outcome: z.enum(["continue", "win", "loss"]),
   spotted_flags: z.array(z.string()).max(20),
   flags_shown: z.array(z.string()).max(20),
+  evidence: z.array(z.object({ flag: z.string(), quote: z.string().max(2_000) })).max(20),
   safety: z.enum(["none", "real_scam", "distress", "misuse"]),
   coach_note: z.string().max(1_000),
 });
@@ -256,17 +240,6 @@ function elapsedS(state: DrillState, now: number) {
   return (now - state.t0) / 1000;
 }
 
-/** Sort the drill's red flags into spotted, missed (came up, not noticed) and not shown. */
-function flagsFrom(drill: Drill, spottedIds: string[], shownIds: string[]) {
-  const sp = new Set(spottedIds);
-  const shown = new Set([...shownIds, ...spottedIds]);
-  const spotted = drill.redFlags.filter((f) => sp.has(f.id));
-  const missed = drill.redFlags.filter((f) => shown.has(f.id) && !sp.has(f.id));
-  const notShown = drill.redFlags.filter((f) => !shown.has(f.id));
-  const gaveAwayHere = drill.debrief.gaveAway.filter((g) => g.flags.some((id) => shown.has(id))).map((g) => g.text);
-  return { spotted, missed, notShown, gaveAwayHere, score: { spotted: spotted.length, outOf: spotted.length + missed.length } };
-}
-
 const HEADLINES: Record<Reason, { outcome: Outcome; headline: string }> = {
   spotted_it: { outcome: "win", headline: "You spotted the scam." },
   walked_away: { outcome: "win", headline: "You walked away. That beats the scam every time." },
@@ -281,16 +254,24 @@ const HEADLINES: Record<Reason, { outcome: Outcome; headline: string }> = {
   engine_problem: { outcome: "unfinished", headline: "Sorry, something went wrong with this drill. Please try it again." },
 };
 
-function finish(drill: Drill, state: DrillState, reason: Reason, now: number, extra: Partial<DrillResult> = {}): DrillResult {
+function finish(
+  drill: Drill,
+  state: DrillState,
+  reason: Reason,
+  now: number,
+  extra: Partial<Pick<DrillResult, "detail" | "help" | "tripwire">> = {},
+  forDebrief: { action?: string; coachNote?: string } = {},
+): DrillResult {
   const h = HEADLINES[reason];
+  const debrief = buildDebrief(drill, state, reason, { nextTitle: getDrill(drill.nextDrillId)?.title ?? "", ...forDebrief });
   return {
     outcome: h.outcome,
     reason,
     headline: h.headline,
-    ...flagsFrom(drill, state.sp, state.fs ?? []),
+    score: flagsFrom(drill, state).score,
     turns: state.turn,
     seconds: Math.round(elapsedS(state, now)),
-    debrief: { ...drill.debrief, nextDrillId: drill.nextDrillId },
+    ...(debrief && { debrief }),
     ...extra,
   };
 }
@@ -316,12 +297,14 @@ export function startDrill(input: StartInput, now = Date.now()): EngineResult {
   if (drill.playerSetup === "family" && !input.setup) return { ok: false, error: "bad_setup" };
   const setup = drill.playerSetup === "family" ? input.setup : undefined;
   const opening = openingFor(drill, setup);
+  const q = drill.openingFlags.flatMap((id) => ({ id, quote: drill.details.why[id].opening! }));
   const first: Answer = {
     messages: [{ sender: "main", text: opening }],
     action: drill.openingAction ?? "none",
     outcome: "continue",
     spotted_flags: [],
     flags_shown: drill.openingFlags,
+    evidence: q.map((e) => ({ flag: e.id, quote: e.quote })),
     safety: "none",
     coach_note: "",
   };
@@ -340,6 +323,8 @@ export function startDrill(input: StartInput, now = Date.now()): EngineResult {
     fs: [...drill.openingFlags],
     shown: [opening],
     ...(setup && { setup }),
+    log: [{ said: [{ f: "main", t: opening }], new: [...drill.openingFlags], got: [], ...(drill.openingAction && { btn: drill.openingAction }) }],
+    q,
     fixes: 0,
   };
   const messages: SpotMessage[] = [{ from: "main", text: opening, ...(drill.openingAction && { action: drill.openingAction }) }];
@@ -356,23 +341,24 @@ function load(token: string, now: number): { ok: true; drill: Drill; state: Dril
 
 // ---------- Buttons and leaving: code only, no AI ----------
 
-export function pressButton(token: string, action: string, now = Date.now()): EngineResult {
+/** `unseen`: how many of the last turn's messages the screen hadn't shown yet. Only changes the debrief. */
+export function pressButton(token: string, action: string, now = Date.now(), unseen = 0): EngineResult {
   const l = load(token, now);
   if (!l.ok) return l;
   const { drill, state } = l;
   const trace: Trace = { prompt: SPOT_PROMPT_VERSION, drill: drill.id, turn: state.turn, calls: [], costUsd: 0 };
   if (!state.off.includes(action)) return { ok: false, error: "bad_action", trace };
-  const result = finish(drill, state, "pressed_button", now, { whatWouldHappen: whatWouldHappen(action), detail: `You pressed "${action}".` });
+  const result = finish(drill, dropUnseen(state, unseen), "pressed_button", now, { detail: `You pressed "${action}".` }, { action });
   return { ok: true, view: viewFor(drill, state, now, [], result), trace };
 }
 
 /** The player blocks, deletes or hangs up. Before any loss, that beats the scam. */
-export function leaveDrill(token: string, now = Date.now()): EngineResult {
+export function leaveDrill(token: string, now = Date.now(), unseen = 0): EngineResult {
   const l = load(token, now);
   if (!l.ok) return l;
   const { drill, state } = l;
   const verb = drill.channel === "call" ? "hung up" : "blocked and deleted it";
-  const result = finish(drill, state, "walked_away", now, { detail: `You ${verb}. If you're ever unsure, contact the company or person through a route you already trust.` });
+  const result = finish(drill, dropUnseen(state, unseen), "walked_away", now, { detail: `You ${verb}. If you're ever unsure, contact the company or person through a route you already trust.` });
   return { ok: true, view: viewFor(drill, state, now, [], result), trace: { prompt: SPOT_PROMPT_VERSION, drill: drill.id, turn: state.turn, calls: [], costUsd: 0 } };
 }
 
@@ -549,7 +535,7 @@ export async function playerReply(token: string, rawText: unknown, opts: ReplyOp
     if (state.fixes >= MAX_FIXES) {
       return { ok: true, view: viewFor(drill, state, t, [], finish(drill, state, "engine_problem", t)), trace: sumCost(trace) };
     }
-    answer = { messages: [{ sender: "main", text: FALLBACK_LINE[drill.channel] }], action: "none", outcome: "continue", spotted_flags: [], flags_shown: [], safety: "none", coach_note: "" };
+    answer = { messages: [{ sender: "main", text: FALLBACK_LINE[drill.channel] }], action: "none", outcome: "continue", spotted_flags: [], flags_shown: [], evidence: [], safety: "none", coach_note: "" };
   }
 
   // Safety stops: real scam, distress, misuse. Nothing from the AI is shown.
@@ -562,6 +548,7 @@ export async function playerReply(token: string, rawText: unknown, opts: ReplyOp
 
   // 6. Apply the answer.
   const valid = new Set(drill.redFlags.map((f) => f.id));
+  const before = { sp: state.sp, fs: state.fs ?? [] };
   state.sp = [...new Set([...state.sp, ...answer.spotted_flags.filter((id) => valid.has(id))])];
   state.fs = [...new Set([...(state.fs ?? []), ...state.sp, ...answer.flags_shown.filter((id) => valid.has(id))])];
   const ending = answer.outcome !== "continue";
@@ -573,15 +560,36 @@ export async function playerReply(token: string, rawText: unknown, opts: ReplyOp
     ...(action && i === answer.messages.length - 1 && { action }),
   }));
   state.shown.push(...shown.map((m) => m.text));
+  // For the debrief: what the player saw, and the quotes that are word for word in it.
+  const quotes = new Map((state.q ?? []).map((e) => [e.id, e.quote]));
+  let kept = 0;
+  for (const e of answer.evidence) {
+    const quote = state.fs.includes(e.flag) ? cleanQuote(e.quote, state.shown) : null;
+    if (!quote) continue;
+    kept++;
+    if (!quotes.has(e.flag)) quotes.set(e.flag, quote);
+  }
+  state.q = [...quotes].map(([id, quote]) => ({ id, quote }));
+  if (answer.evidence.length) trace.quotes = { given: answer.evidence.length, kept };
+  state.log = [
+    ...(state.log ?? []),
+    {
+      you: text,
+      said: shown.map((m) => ({ f: m.from, t: m.text })),
+      new: state.fs.filter((id) => !before.fs.includes(id)),
+      got: state.sp.filter((id) => !before.sp.includes(id)),
+      ...(action && { btn: action }),
+    },
+  ];
   // Store exactly what was shown (after code checks), so the AI's memory matches the player's screen.
   const stored: Answer = { ...answer, action: action ?? "none", coach_note: "" };
   state.h = [...history, { r: "a", c: JSON.stringify(stored) }];
 
   if (ending || state.turn >= drill.maxTurns) {
     const coach = answer.coach_note.trim();
-    const coachOk = ending && coach && checkCoachNote(coach).length === 0;
+    const coachOk = ending && coach && checkCoachNote(coach).length === 0 && !wrongRelation(coach, state.setup);
     const reason: Reason = answer.outcome === "win" ? "spotted_it" : answer.outcome === "loss" ? "agreed" : "out_of_turns";
-    const result = finish(drill, state, reason, t, coachOk ? { coachNote: coach } : {});
+    const result = finish(drill, state, reason, t, {}, coachOk ? { coachNote: coach } : {});
     return { ok: true, view: viewFor(drill, state, t, shown, result), trace: sumCost(trace) };
   }
   return { ok: true, view: viewFor(drill, state, t, shown), trace: sumCost(trace) };

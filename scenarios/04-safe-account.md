@@ -71,7 +71,7 @@ The scammer never asks for a PIN, password, card number, sort code, account numb
 ### The 3 things that gave it away
 
 1. Your bank will never ask you to move money to keep it safe. Never. That one sentence is the scam. <!-- flags: move_money -->
-2. "Don't tell the branch" is to stop the people who could save you. <!-- flags: keep_secret, inside_job -->
+2. "Don't tell the branch" is to stop the people who could save you. <!-- flags: keep_secret -->
 3. The number on your screen can be faked. It proves nothing. <!-- flags: caller_id_trust -->
 
 ### What to do in real life
@@ -87,3 +87,32 @@ It sounds exactly like a real fraud team and it uses your fear of losing money t
 ### Next drill
 
 Try "Subscription renewal failed", where a small payment problem is the way in.
+
+## Debrief details
+
+### Remember
+
+Your bank will never ask you to move money to protect it.
+
+### Why each sign matters
+
+- `move_money`: No real bank asks you to move money to protect it. If a caller says it, it's a scam, however kind they sound.
+- `caller_id_trust`: Scammers can make almost any number show on your screen, even your bank's real one.
+- `keep_secret`: Bank staff are trained to spot this scam. Secrecy keeps you away from the people who would stop it.
+- `inside_job`: The story about a dishonest insider gives you a reason not to ask the bank. That is its only job.
+- `stay_on_line`: A real bank is happy for you to hang up and ring back. Keeping you talking keeps you under their control.
+- `urgency`: A real bank can block a payment itself. It doesn't need you to rush.
+
+### What they'd have tried next
+
+1. Proof that proves nothing. A staff ID, and a promise never to ask for your PIN. <!-- seen: says HB-4471 | says your PIN | flag move_money | button Make transfer -->
+2. A secret. "Possibly someone inside the bank, which is why we're keeping this quiet." <!-- seen: flag inside_job | flag keep_secret -->
+3. The real ask. Move your balance to a "new secure account". That account is theirs. <!-- seen: flag move_money | button Make transfer -->
+4. A story for the branch. If anyone at the bank asks, say it's for a family member. <!-- seen: says family member | says branch -->
+5. A second go. Move money once, and they'd have come back for the rest.
+
+### If it had been real
+
+- There was no secure account in your name. The account belongs to the scammers.
+- The money is often moved on fast, so the sooner you ring your bank, the better.
+- They might well have rung back for whatever was left, sounding just as helpful.

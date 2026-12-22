@@ -54,7 +54,8 @@ async function DrillContent({ params }: Pick<PageProps<"/spot-the-scam/[drill]">
         ...(drill.secondSender && { secondSender: drill.secondSender }),
         ...(drill.intro && { intro: drill.intro }),
       }}
-      freeDrills={[...allDrills().values()].filter((d) => d.free || canPlayPaid()).map((d) => ({ id: d.id, title: d.title }))}
+      openDrills={[...allDrills().values()].filter((d) => d.free || canPlayPaid()).map((d) => d.id)}
+      drillCount={allDrills().size}
       {...(drill.playerSetup === "family" && { family: { relations: [...FAMILY_RELATIONS], names: [...FAMILY_NAMES_FOR_PLAYER] } })}
     />
   );

@@ -49,9 +49,20 @@ Optional fields, used by the roleplay engine (3.2):
 | `player_setup` | `family`: the player picks who is messaging and what they call the player (Hi Mum) |
 | `opening_flags` | Red-flag ids already visible in the opening message, so they count as "came up" even if the player presses a button straight away |
 
-Each of the 3 give-aways in the debrief ends with `<!-- flags: id, id -->`, naming the red flags it is about. The result screen shows only the give-aways whose flags came up in that playthrough.
+Each of the 3 give-aways in the debrief ends with `<!-- flags: id, id -->`, naming the red flags it is about. The debrief shows a give-away only when every flag it names came up in that playthrough, so list exactly the flags the sentence describes.
 
-Sections, in this order: `Summary`, `Persona`, `Opening message`, `How the scammer plays it`, `Tactics`, `Red flags to spot`, `Win`, `Loss`, `Debrief`.
+Sections, in this order: `Summary`, `Persona`, `Opening message`, `How the scammer plays it`, `Tactics`, `Red flags to spot`, `Win`, `Loss`, `Debrief`, `Debrief details`.
+
+`Debrief details` holds the rest of the debrief screen (step 3.5). The AI never sees it. Its parts:
+
+| Part | What goes in it |
+| --- | --- |
+| `Remember` | One line to take away |
+| `Why each sign matters` | One line per red flag. Flags in `opening_flags` also carry `<!-- opening: exact words -->`, quoted from the opening |
+| `What they'd have tried next` | The scammer's moves in order. `<!-- seen: ... -->` lists what tells code the player already got that far, split by `\|`: `flag id`, `button Name`, `says words`, `second sender`. The last step has no mark, so there is always something to show |
+| `If it had been real` | What follows a loss. `<!-- when: ... -->` limits a line to a button name, `in words` or `second sender`. No mark means always |
+
+In `hi-mum`, `{relation}` becomes the family member the player picked. A file with a gap or an unknown mark won't load.
 
 Red flags have stable ids in backticks (for example `new_number`). The engine returns the ids the player named, so the debrief screen (3.5) can tick them off.
 

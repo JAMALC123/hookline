@@ -19,6 +19,17 @@ import type { FamilySetup } from "./scenario";
 /** One line of the conversation as the AI saw it. `a` is the model's JSON answer, `u` is our user turn. */
 export type Turn = { r: "u" | "a"; c: string };
 
+/** What the player saw in one turn, for the debrief's replay (step 3.5). Turn 0 is the opening. */
+export type LogTurn = {
+  you?: string;
+  said: { f: "main" | "second"; t: string }[];
+  /** Red-flag ids that first came up, and ids the player first spotted, this turn. */
+  new: string[];
+  got: string[];
+  /** Button shown under the turn's last message. */
+  btn?: string;
+};
+
 export type DrillState = {
   v: 1;
   /** Drill id. */
@@ -40,6 +51,10 @@ export type DrillState = {
   /** Everything the scammer has shown, for the tripwire allow-list (refs, practice codes). */
   shown: string[];
   setup?: FamilySetup;
+  /** For the debrief: the conversation as the player saw it, and the checked quote for each red flag.
+   *  Optional because a drill started just before an update won't have them. */
+  log?: LogTurn[];
+  q?: { id: string; quote: string }[];
   /** Problems with model answers so far (rule names), for the final log line. */
   fixes: number;
 };

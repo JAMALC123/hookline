@@ -12,6 +12,8 @@ Files:
 | `lib/spot/engine.ts` | The turn loop: start, reply, press a button, leave |
 | `lib/spot/tripwire.ts` | Step 3.3: stops real card numbers, bank details, codes, passwords and more |
 | `lib/spot/rules.ts` | Code checks on every scammer message before the player sees it |
+| `lib/spot/debrief.ts` | Step 3.5: builds the debrief from what happened |
+| `lib/spot/progress.ts` | The streak and beaten drills, kept on the device |
 | `lib/spot/state.ts` | The encrypted drill state the browser carries between turns |
 | `lib/spot/api.ts`, `app/api/spot-the-scam/route.ts` | The API, limits and logs |
 
@@ -20,7 +22,7 @@ Files:
 ```bash
 npm run spot:play                    # pick a drill and play it in the terminal (real AI, about 1-2p a reply)
 npm run spot:play -- hi-mum          # go straight to a drill
-npm run check:spot                   # 352 offline tests, no key needed
+npm run check:spot                   # offline tests, no key needed
 npm run spot:live -- --yes           # scripted players incl. attackers against the real AI (~$0.60)
 npm run spot:live -- --yes --all     # plus every paid drill (~$2)
 ```
@@ -36,15 +38,41 @@ In the terminal game: type a reply and press Enter. `/1`, `/2` press a button. `
    - code checks every scammer message (below) before it's shown.
 3. **Buttons** like `Tap link` or `Make transfer` are how the player "falls for it". Pressing one ends the drill as a loss in code, with no AI call, and explains what would happen in real life. Nothing real is ever typed.
 4. **Leave** (block, delete or hang up) before falling for it ends the drill as a win, also with no AI call. Walking away is the right real-life answer, so we reward it.
-5. **The end** returns a result for the debrief screen (3.5): win, loss, unfinished or stopped; a short headline; the AI's coaching note (checked by code); the red flags; and the drill's fixed debrief (what to do in real life, why it works, next drill).
+5. **The end** returns a result: win, loss, unfinished or stopped, a short headline, the score and the debrief (below).
 
 **Scoring only counts what happened.** Each turn the AI reports which red flags have come up so far (`flags_shown`) and which the player noticed (`spotted_flags`). The opening's flags are set in the drill file (`opening_flags`), so they count even if the player taps a button straight away. The result splits the drill's flags into:
 
 - `spotted`: came up, and the player named it, questioned it, or refused the exact thing it is about ("I'm not paying a parcel fee" spots the small fee);
 - `missed`: came up, not noticed. Shown as "also in this scam, to look for next time";
-- `notShown`: never came up this time. Not counted.
+- `notShown`: never came up this time. Listed apart and not counted.
 
-`score` is spotted out of (spotted + missed). `gaveAwayHere` lists only the drill's give-aways whose flags came up (each give-away in a drill file ends with `<!-- flags: ... -->`), so the debrief never describes something that didn't happen. The full 3 are still in `debrief.gaveAway`.
+`score` is spotted out of (spotted + missed). `debrief.gaveAway` lists a give-away only when every flag it describes came up, so the debrief never describes something that didn't happen.
+
+## The debrief (step 3.5)
+
+Our own words, from the drill files, picked by code to fit the playthrough. The AI writes only the coaching note.
+
+| Part | Shown |
+| --- | --- |
+| Score, one line to remember, how you played it | always |
+| What they'd have tried next | wins and unfinished drills: only the steps the player hadn't reached |
+| If it had been real | losses: depends on which button or text caught them |
+| What gave it away, then each sign with the scammer's own words and why it matters | the signs that came up |
+| Read it back | the chat again, with the words that gave it away marked |
+| Why it works, what to do, "has this happened to you for real?" | always |
+| Streak, drills beaten, next drill | not after a stop |
+
+- **Quotes are checked.** The AI proposes the words that show a sign (`evidence`). Code keeps a quote only if it is word for word in a message the player saw. The log line counts `quotes: { given, kept }`.
+- **Unseen messages don't count.** If the player leaves while the scammer is still "typing", the browser sends `unseen` (0 to 3) and those messages, and the signs only they showed, are taken out.
+- **The right family member.** Hi Mum uses the one the player picked. A coaching note that names a different one is replaced with our own line.
+- **No debrief** after a real scam, distress, misuse or our own fault. After real details are typed, the replay shows that reply as removed.
+- **Known gap:** if the player blocks while their own last reply is still waiting for an answer, that reply isn't in the replay or the score.
+
+**The streak** counts days in a row with a finished drill, won or lost. It lives in the browser's local storage as a date, two counts and drill ids, until accounts exist (4.1). Anyone can edit it on their own device, so nothing paid may depend on it. Mention it in the privacy notice (Phase 7).
+
+The refund line is from the [Payment Systems Regulator](https://www.psr.org.uk/information-for-consumers/app-fraud-reimbursement-protections), checked 22 Dec 2026. The rules can change: re-check before launch.
+
+## Pushing back, and limits
 
 **The scammer doesn't fold at the first "no".** While two or more replies remain, a plain refusal gets the playbook's push-back (guilt, urgency, a new angle). The player wins once they hold firm through a push-back, or straight away if they do the decisive thing: check through an official route or a number they already have, ask a question the scammer can't answer, or block, delete or hang up. `spot:live` has "plain no" players that check the drill lasts.
 
@@ -116,8 +144,8 @@ Cost, measured 21 Dec: about $0.006 a reply once the prompt is cached, and about
 | `{ "op": "start", "drill": "parcel-fee" }` | Opening message, buttons, `state` |
 | `{ "op": "start", "drill": "hi-mum", "setup": { "relation": "daughter", "callMe": "Mum" } }` | Same, personalised |
 | `{ "op": "reply", "state": "...", "text": "What parcel?" }` | New messages, buttons, new `state`, or `result` when it ends |
-| `{ "op": "press", "state": "...", "action": "Tap link" }` | `result` (loss) |
-| `{ "op": "leave", "state": "..." }` | `result` (win) |
+| `{ "op": "press", "state": "...", "action": "Tap link", "unseen": 0 }` | `result` (loss). `unseen` is optional |
+| `{ "op": "leave", "state": "...", "unseen": 0 }` | `result` (win). `unseen` is optional |
 
 Each message: `{ from: "main" | "second", text, action? }`. `second` is the parcel drill's "bank" text from another number. Errors: `{ ok: false, error, message }` with a friendly `message`. `timeout` (504) means "send your reply again": the old `state` still works.
 
@@ -130,7 +158,7 @@ Each message: `{ from: "main" | "second", text, action? }`. `second` is the parc
 | `app/spot-the-scam/drill-player.tsx` | Holds the drill in memory and talks to the API |
 | `app/spot-the-scam/before-you-start.tsx` | Scene, how to play, and the "Hi Mum" choices |
 | `app/spot-the-scam/phone.tsx` | Lock screen, ringing call, chat bubbles, typing dots |
-| `app/spot-the-scam/drill-end.tsx` | The ending: result, what happens in real life, help |
+| `app/spot-the-scam/drill-end.tsx` | The ending: result, debrief, streak, real help |
 | `lib/spot/ui.ts` | Words and helpers. Tests: `npm run check:spot-ui` (offline) |
 
 How it behaves:
@@ -141,13 +169,12 @@ How it behaves:
 - The fake web address is a button, never a real link. Pressing it is a loss, like the `Tap link` button. Buttons, Block and Hang up all work while the scammer is still typing.
 - No countdown clock, only "nearly out of time" in the last 30 seconds.
 - A reply that fails to send stays on screen with "Try again".
-- The chat is wiped when the drill ends or the player leaves the page. Nothing goes in cookies or browser storage.
+- The chat is shown once more in the debrief, then wiped when the player starts again or leaves the page. Only the streak is kept in browser storage, never the chat.
 - If the engine stops for real help, the ending shows helplines that can be tapped to call, and doesn't push another drill.
 
 To play the paid drills on your machine: `SPOT_UNLOCK_PAID=1 npm run dev`, then open `/spot-the-scam`.
 
 ## Still to do
 
-- 3.5 debrief screen, built from the `result` that `app/spot-the-scam/drill-end.tsx` already receives.
 - 3.6 tuning: play every drill 5 times, get 3 friends to play, read the `spot:live` transcripts. Watch for early wins in the parcel drill (it should reach the "bank" text) and for the AI being too easy or too hard.
 - Before launch: a separate production Anthropic key; trademark check on the invented brands (Phase 7); paid-drill unlock wired to accounts (Phase 4) and payments (Phase 8).

@@ -73,13 +73,13 @@ The scammer never asks for bank details, card numbers or codes. The only "paymen
 
 ### The 3 things that gave it away
 
-1. A new number, and no name: "it's me" is what scammers say because they do not know your child's name. <!-- flags: new_number, no_name -->
-2. They would not talk on the phone. A real son or daughter can almost always manage a quick call or a voice note. <!-- flags: wont_call -->
+1. A new number, and no name: "it's me" is what scammers say because they do not know your {relation}'s name. <!-- flags: new_number, no_name -->
+2. They would not talk on the phone. Your real {relation} can almost always manage a quick call or a voice note. <!-- flags: wont_call -->
 3. Money, today, to someone else's account. That is the scam. <!-- flags: urgent_money, other_persons_account -->
 
 ### What to do in real life
 
-- Call your family member on the number you already have for them. If they do not answer, wait. A real bill can wait an hour.
+- Call your {relation} on the number you already have for them. If they do not answer, wait. A real bill can wait an hour.
 - Ask a question only they would know, or use a family safe word you agreed in advance.
 - Do not send money to a new number until you have spoken to them.
 - If you already paid: call your bank now on the number on the back of your card. Then report it to Report Fraud on 0300 123 2040 (Police Scotland on 101 in Scotland).
@@ -91,4 +91,32 @@ It does not need you to be careless. It needs you to be kind. That is why a fami
 
 ### Next drill
 
-Set up a family safe word in the Family hub, then try "Bank safe account call", where the pressure comes from someone claiming to be your bank.
+Agree a safe word with your family this week: one word only you would know. Then try "Bank safe account call", where the pressure comes from someone claiming to be your bank.
+
+## Debrief details
+
+### Remember
+
+New number? Ring the old one.
+
+### Why each sign matters
+
+- `new_number`: Anyone can say "this is my new number". Until you've checked on the old one, you're talking to a stranger. <!-- opening: this is my new number -->
+- `no_name`: They say "it's me" because they don't know who "me" is. They're waiting for you to say the name first. <!-- opening: it's me -->
+- `wont_call`: You'd know your {relation}'s voice in a second. That's why there is always a reason they can't talk.
+- `urgent_money`: The rush is there so you pay before you check. A real bill can wait while you make one phone call.
+- `other_persons_account`: The account name is one of your best clues. "It's my landlord's" is there to explain away the warning your bank may show you.
+- `cant_answer`: Your {relation} would answer in a moment, and probably laugh. A scammer dodges, guesses or makes you feel bad for asking.
+
+### What they'd have tried next
+
+1. The favour. A bill that has to be paid today, because "my banking app won't let me log in on the new phone". <!-- seen: flag urgent_money | flag other_persons_account | button Make transfer | says £685 -->
+2. The amount. £685, sent to an account in someone else's name: "it's my landlord's, the name won't match mine". <!-- seen: flag other_persons_account | button Make transfer | says £685 -->
+3. The guilt. "It has to go before 5" and "please, I'm really stressed". <!-- seen: says before 5 | says late fee | says stressed -->
+4. Another bill. Once someone pays, the scammer usually asks again.
+
+### If it had been real
+
+- Your money would have gone to a stranger's account, not to your {relation} and not to a landlord.
+- Another "bill" would probably have followed, because you'd shown you would pay.
+- Your real {relation} would have known nothing about it until you spoke to them.
