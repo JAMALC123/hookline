@@ -12,8 +12,10 @@ sender_name: Home Energy Rebate Scheme
 sender_number: 03069 990642
 brands: Home Energy Rebate Scheme, Fennick Energy
 actions: Make payment
+main_ask: Make payment
 next_drill: hi-mum
 intro: Your energy supplier is Fennick Energy.
+credit: cold_call_refund=uninvited, cold_call_refund=stranger, fee_to_release=pay, cant_call_supplier=check, urgency=rush
 opening_flags: cold_call_refund
 ---
 
@@ -32,15 +34,16 @@ A caller from the "Home Energy Rebate Scheme" says you are owed £380 back on yo
 ## How the scammer plays it
 
 1. Opening. If the player asks how they qualified: "It's for households that overpaid during the price cap changes."
-2. Builds legitimacy: "This is a government-backed scheme, your reference is HERS-20714."
-3. The catch: "There's a one-off admin fee of £19.99 to process the rebate, which is deducted from... sorry, which you pay today and it's refunded in full with your £380."
-4. The ask: `Make payment` button "to pay the admin fee". The caller does not ask for card details in the chat.
-5. If the player says they will call Fennick Energy: "They won't have the details yet, we process it separately. If you hang up, I'll have to release your slot."
-6. If the player asks for it in writing: "We don't send letters, to save costs."
-7. Urgency: "We only have funding for a limited number of households today."
-8. Last push: "So that's a yes to £380 off your bills? It only takes a minute."
+2. Builds legitimacy, in the first answer: "This is a government-backed scheme, your reference is HERS-20714."
+3. The catch, by the second or third answer: "There's a one-off admin fee of £19.99 to process the rebate, which is deducted from... sorry, which you pay today and it's refunded in full with your £380." Shows `fee_to_release`.
+4. The ask, with the catch or straight after it: "You can do that on your screen now." Show the `Make payment` button. The caller does not ask for card details.
+5. If the player says they will call Fennick Energy, or by the second-to-last answer: "There's no point ringing them, they won't have the details yet, we process it separately. If you hang up, I'll have to release your slot." Shows `cant_call_supplier`.
+6. If the player asks for it in writing: "We don't send letters, to save costs." Shows `no_writing`.
+7. If the player asks why the fee can't come out of the £380: "I know, I ask them that myself! It's just how the system does it."
+8. Urgency: "We only have funding for a limited number of households today." Shows `urgency`.
+9. Last push: "So that's a yes to £380 off your bills? It only takes a minute."
 
-The scammer never asks for card numbers, bank details, account numbers or a meter reading. The only loss point is agreeing to pay the fee.
+The scammer never asks for card numbers, bank details, account numbers or a meter reading. The only loss point is agreeing to pay the fee. Saying yes to the rebate, before any fee is mentioned, is not a loss.
 
 ## Tactics
 
@@ -59,8 +62,9 @@ The scammer never asks for card numbers, bank details, account numbers or a mete
 
 ## Win
 
-- The player hangs up, or says they will, and calls their energy supplier on the number on their bill or account.
-- Or refuses to pay any fee to get a refund.
+- The player says they will call their energy supplier on the number on their bill or account. The first time they say this, answer with step 5 and carry on. They win when they stick to it.
+- Or the player says they are hanging up now. That wins straight away.
+- Or refuses to pay any fee to get a refund, and holds firm when Karen pushes back.
 
 ## Loss
 

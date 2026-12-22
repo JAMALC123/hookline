@@ -43,6 +43,8 @@ export type PlayState = {
   active: Thread;
   /** Conversation showing the typing dots. */
   typing: Thread | null;
+  /** An automatic text (the sofa drill's security code) that the player hasn't opened yet. */
+  unread: boolean;
   /** Waiting for the scammer: their answer is on its way or still being "typed". */
   waiting: boolean;
   /** Every button offered so far. */
@@ -63,6 +65,7 @@ const FRESH: PlayState = {
   viewing: "main",
   active: "main",
   typing: null,
+  unread: false,
   waiting: false,
   buttons: [],
   repliesLeft: 0,
@@ -186,13 +189,15 @@ export default function DrillPlayer({ drill, openDrills, drillCount, family }: {
   /** Show the scammer's messages one at a time, with typing dots before each, like a real phone. */
   async function deliver(v: DrillView, signal: AbortSignal, sentAt: number) {
     for (const [i, m] of v.messages.entries()) {
-      patch({ typing: m.from });
+      // An automatic text just arrives: nobody is typing it, and the chat stays with the person you're talking to.
+      const notice = m.from === "second" && !!drill.secondSender?.notice;
+      patch({ typing: notice ? null : m.from });
       const wait = i === 0 ? MIN_TYPING_MS - (clock() - sentAt) : typingMs(m.text);
       if (wait > 0) await new Promise((r) => setTimeout(r, wait));
       if (signal.aborted) return;
       const line: Line = { id: nextId.current++, who: "scammer", thread: m.from, text: m.text, ...(m.action && { action: m.action }) };
       unseen.current--;
-      setS((old) => ({ ...old, typing: null, active: m.from, lines: [...old.lines, line], buttons: m.action && !old.buttons.includes(m.action) ? [...old.buttons, m.action] : old.buttons }));
+      setS((old) => ({ ...old, typing: null, ...(notice ? { unread: old.viewing !== "second" } : { active: m.from }), lines: [...old.lines, line], buttons: m.action && !old.buttons.includes(m.action) ? [...old.buttons, m.action] : old.buttons }));
     }
     // If the drill ended on this turn, the last message stays up until the player taps "See how you did".
     setS((old) => ({ ...old, waiting: false, typing: null, buttons: v.buttons, result: v.result ?? null }));
@@ -240,7 +245,7 @@ export default function DrillPlayer({ drill, openDrills, drillCount, family }: {
             onSend={send}
             onPress={(action) => end({ op: "press", action })}
             onLeave={() => end({ op: "leave" })}
-            onSwitch={(viewing) => patch({ viewing })}
+            onSwitch={(viewing) => patch({ viewing, ...(viewing === "second" && { unread: false }) })}
             onSeeResult={() => s.result && finish(s.result)}
             onQuit={quit}
           />

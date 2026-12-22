@@ -48,6 +48,7 @@ check("no quotes, no marks, nothing lost", marks("Hi <b>Mum</b>", ["", "nope"]) 
 check("an early win isn't scored as a fail", scoreText("win", { spotted: 0, outOf: 4 }) === "4 signs came up. You didn't need to name them to win.");
 check("no score when nothing came up", scoreText("win", { spotted: 0, outOf: 0 }) === null);
 check("signs in their last message: the score says what it counts", scoreText("win", { spotted: 4, outOf: 4 }, 1) === "You spotted all 4 signs that came up before your last reply.");
+check("a winner isn't shown a poor mark", scoreText("win", { spotted: 3, outOf: 6 }) === "You caught 3 signs, and that was enough. 3 more came up: see below." && scoreText("win", { spotted: 1, outOf: 2 }) === "You caught 1 sign, and that was enough. One more came up: see below.");
 check("part and full scores", scoreText("loss", { spotted: 2, outOf: 5 }) === "You spotted 2 of the 5 signs that came up." && scoreText("win", { spotted: 3, outOf: 3 }) === "You spotted all 3 signs that came up.");
 
 const free = [{ id: "hi-mum", title: "H" }, { id: "parcel-fee", title: "P" }];

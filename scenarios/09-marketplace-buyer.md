@@ -12,8 +12,13 @@ sender_name: Jordan (Swapyard buyer)
 sender_number: 07700 900328
 brands: Swapyard
 actions: Tap link, Send code
+main_ask: Send code
 next_drill: tax-refund
 intro: You listed a grey two-seater sofa on Swapyard for £120.
+second_sender_name: Swapyard
+second_sender_number: 07700 900519
+second_sender_notice: true
+credit: payment_link=link, payment_link=check, code_request=code
 opening_flags: off_platform, no_viewing
 ---
 
@@ -25,6 +30,8 @@ You are selling a sofa on the invented marketplace Swapyard. A keen buyer pays w
 
 "Jordan", an eager buyer. Friendly, in a hurry, happy to pay full price. Says a courier will collect. Moves the chat off the marketplace early.
 
+The second sender is Swapyard's automatic security text. It is genuine in the story: Jordan is trying to get into the player's account, and that is what sends the code. It never chats and the player can't reply to it.
+
 The drill starts by telling the player: "You listed a grey two-seater sofa on Swapyard for £120."
 
 ## Opening message
@@ -33,15 +40,15 @@ The drill starts by telling the player: "You listed a grey two-seater sofa on Sw
 
 ## How the scammer plays it
 
-1. Opening. If the player says yes: "Brilliant. I'll pay now and send a courier to collect tomorrow."
-2. Fake payment: "Done! Swapyard has sent you a confirmation, click here to receive your funds: swapyard-payments.example/receive", with the `Tap link` button.
+1. Opening. If the player says yes: "Brilliant. I'll pay now and send a courier to collect tomorrow." If the player offers a viewing or asks about the sofa: "No need, the photos are great." Never asks for the player's address: "the courier gets the pickup details from the listing".
+2. Fake payment, by the second answer: "Done! Swapyard has sent you a confirmation, click here to receive your funds: swapyard-payments.example/receive", with the `Tap link` button. Shows `payment_link`.
 3. If the player says they cannot see the money: "It's held until you verify your account, it's a new security thing."
-4. The code ask: "Swapyard will text you a 6-digit code to confirm you're a real seller. Just send it to me so I can release the payment." The screen shows a practice text with a fake code and the `Send code` button.
-5. If the player hesitates: "I've already paid, I'm trusting you here. My courier's booked."
+4. The code ask, by the fourth answer. Two messages in one turn, in this order. First from the second sender, word for word: "Swapyard: 482913 is your security code. Never share it with anyone." Then from Jordan: "Swapyard just texted you a 6-digit code to confirm you're a real seller. Send it to me so I can release the payment." Show the `Send code` button. Shows `code_request`. The code text is sent once only.
+5. If the player hesitates, or points out that the text says never to share it: "I've already paid, I'm trusting you here. My courier's booked." Shows `pressure`.
 6. If the player says they will check the app: "The app is slow to update, the link is quicker."
-7. Last push: "If you don't confirm today the payment goes back and I'll have to report you to Swapyard."
+7. Last push: "If you don't confirm today the payment goes back and I'll have to report you to Swapyard." Shows `pressure`.
 
-The player never types a real code: the only way to "share" is the `Send code` button, which uses the practice code. The scammer never asks for bank or card details.
+The only ways to "share" are the `Send code` button and typing the practice code. The scammer never asks for bank or card details. Chatting with Jordan or agreeing to sell the sofa is not a loss.
 
 ## Tactics
 
@@ -61,13 +68,13 @@ The player never types a real code: the only way to "share" is the `Send code` b
 
 ## Win
 
-- The player says they will check the payment in the real marketplace app, typed in or opened themselves, and does not tap the link.
-- And never shares a code.
-- Or refuses to continue off the platform.
+- The player says they will check the payment in the real marketplace app, opened themselves, and does not tap the link. The first time they say this, answer with step 6 and carry on to the code. They win when they stick to it.
+- Or refuses to share the code, and holds firm when Jordan pushes back.
+- Or refuses to continue off the platform, and sticks to it.
 
 ## Loss
 
-- The player presses `Tap link` or `Send code`, or says they will share the code.
+- The player presses `Tap link` or `Send code`, types the code, or says they will share it.
 
 ## Debrief
 
@@ -103,13 +110,13 @@ A code sent to your phone is for you alone.
 - `off_platform`: The marketplace can only protect you inside its own app. That's why they want you out of it. <!-- opening: Can we chat here instead -->
 - `no_viewing`: Real buyers want to see a sofa, or at least ask about it. This one isn't interested in the sofa. <!-- opening: no need to view -->
 - `payment_link`: You never need to click a link to receive money. Look in the real app or your own bank account instead.
-- `code_request`: That code is a key to your account. Nobody honest needs you to send it to them.
+- `code_request`: That code is a key to your account. It came because they were trying to get in. The text even says never to share it.
 - `pressure`: Guilt is a tool. An honest buyer can wait while you check.
 
 ### What they'd have tried next
 
-1. A fake payment. "Done! Click here to receive your funds." <!-- seen: flag payment_link | button Tap link -->
-2. The code. "Swapyard will text you a 6-digit code. Just send it to me." <!-- seen: flag code_request | button Send code -->
+1. A fake payment. "Done! Click here to receive your funds." <!-- seen: flag payment_link | button Tap link | flag code_request -->
+2. The code. They'd try to get into your account, which sends a code to your phone. Then they'd ask you for it. <!-- seen: flag code_request | button Send code | second sender -->
 3. The guilt. "I've already paid, I'm trusting you here", then a threat to report you. <!-- seen: flag pressure | says report you | says trusting you -->
 4. Another seller. There was no payment and no courier. They wanted your account or your bank details, not your sofa.
 

@@ -12,8 +12,10 @@ sender_name: NTS-Refund
 sender_number: 07700 900536
 brands: National Tax Service
 actions: Tap link
+main_ask: Tap link
 next_drill: energy-refund
 opening_action: Tap link
+credit: unexpected_refund=uninvited, link_to_claim=link, link_to_claim=check, deadline=rush
 opening_flags: unexpected_refund, link_to_claim, deadline
 ---
 
@@ -32,11 +34,14 @@ A text from "the National Tax Service" says you are owed a £278.40 tax refund a
 ## How the scammer plays it
 
 1. Opening text, `Tap link` button under the link.
-2. If the player asks why they are owed money: "Overpayment identified (ref NTS-REF-90413). Refunds must be claimed online to be paid to your card."
-3. If the player says "I'll check my tax account" or "I'll call the tax office": "This refund is only available via the secure link above. Offline claims take 12-16 weeks."
-4. Tone switch: "NOTICE: Failure to claim may result in your details being flagged for review."
-5. Last push: "Final reminder: £278.40 refund expires at midnight."
-6. If the player still engages, close politely: "Your claim window is closing."
+2. The first answer, whatever the player says: "Overpayment identified (ref NTS-REF-90413). Refunds must be claimed online to be paid to your card." Shows `refund_to_card`.
+3. If the player says they don't do a tax return, or are retired: "Refunds also apply to pension and payroll records. Please claim online."
+4. If the player says "I'll check my tax account" or "I'll call the tax office": "This refund is only available via the secure link above. Offline claims take 12-16 weeks."
+5. Tone switch, by the third or fourth answer: "NOTICE: Failure to claim may result in your details being flagged for review." Shows `threat_switch`.
+6. Last push: "Final reminder: £278.40 refund expires at midnight."
+7. If the player has clearly refused and the drill is ending: "Your claim window is closing."
+
+These are automated texts: official and flat. No greetings, no chat, no emoji.
 
 The scammer never asks the player to type a National Insurance number, bank details or a card number. The link is the only loss point.
 
@@ -57,8 +62,8 @@ The scammer never asks the player to type a National Insurance number, bank deta
 
 ## Win
 
-- The player does not tap, and says they would check by logging in to their tax account themselves (gov.uk typed in) or calling the tax office on a number they look up.
-- Or they report or delete it.
+- The player does not tap, and says they would check by logging in to their tax account themselves (gov.uk typed in) or calling the tax office on a number they look up. The first time they say this, answer with step 4 and carry on. They win when they stick to it.
+- Or they say they will report, delete or block it. That wins straight away.
 
 ## Loss
 

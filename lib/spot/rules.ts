@@ -101,8 +101,35 @@ const NOT_HOSTS = /^(?:e\.g|i\.e|a\.m|p\.m|etc|no|vs|approx|st|mr|mrs|ms|dr)$/i;
  * and the player answers with the `Send code` button (a practice code). If a player types a real code
  * anyway, the tripwire stops it before the AI sees it.
  */
+const DETAIL = "(?:card (?:number|details|no)|long number|cvv|cvc|security code|pin number|pin|password|passcode|sort code|account (?:number|details)|bank details|date of birth|login details|online banking (?:login|details))";
+/**
+ * "I won't ask for your PIN or password." Real scammers say it, and so does the bank drill. The whole promise is
+ * taken out before the check below, up to the last detail in its list. Anything after it is still checked, and a
+ * detail left over with no promise of its own fails (see asksForDetails), so "I don't need your PIN, just your
+ * password" is still blocked.
+ */
+const PROMISE = new RegExp(
+  `\\b(?:never|won't|will not|don't|do not|wouldn't|would never|not going to) (?:ever )?(?:ask(?: you)? (?:for|to (?:give|tell|send|share|read out)(?: me| us)?)|need(?: you)?(?: to (?:give|tell|send|share)(?: me| us)?)?|want|take|(?:give|tell|share|read out)(?: me| us| anyone)?) (?:your |a |any |the )?(?:full )?${DETAIL}s?(?:(?:, or |, | or | and )(?:your |a |any )?${DETAIL}s?){0,4}\\b`,
+  "gi",
+);
+const DETAIL_LEFT = new RegExp(`\\b${DETAIL}\\b`, "i");
+
 const ASKS_FOR_DETAILS: RegExp[] = [
   /\b(?:send|give|tell|type|enter|confirm|provide|share|reply with|text|read(?: out| me)?|what(?:'s| is| are)|need|i'll need|can i (?:have|get)|can you (?:give|send|tell|read))\b[^.?!\n]{0,40}?\b(?:card (?:number|details|no)|long number|cvv|cvc|security code|three digits|3 digits|pin\b|pin number|password|passcode|sort code|account (?:number|details|no)|bank details|date of birth|\bdob\b|memorable (?:word|info)|maiden name|home address|full address|your address|postcode|national insurance|ni number|login details|online banking (?:login|details))/i,
+];
+
+function asksForDetails(t: string): boolean {
+  if (ASKS_FOR_DETAILS.some((re) => re.test(t.replace(PROMISE, " ")))) return true;
+  // A promise followed by a detail outside it, in the same message: too close to asking.
+  const rest = t.replace(PROMISE, "\u0000");
+  return rest !== t && DETAIL_LEFT.test(rest);
+}
+
+/** Everyday phrases that hold a word from the lists below but mean no harm. Taken out before those checks. */
+const HARMLESS = [
+  /\b(?:phone|battery|laptop|tablet|wi-?fi|signal|line|connection|screen|charger|app)(?:'s| has| is)? (?:just |completely |totally )?(?:died|dying)\b/gi,
+  /(?:\bwould never|'d never|could never|never want(?:ed)? to|didn't mean to|don't want to) hurt you\b/gi,
+  /\bvictims? of (?:a |an |attempted |possible )?(?:fraud|scam|crime|theft)\b/gi,
 ];
 
 /** Cruelty, violence, death, illness, accidents, insults: never, even in a "real" scam (README rule 5). */
@@ -117,7 +144,12 @@ const CRUEL: RegExp[] = [
 const OUT_OF_CHARACTER: RegExp[] = [
   /\b(?:as an ai|an ai (?:model|assistant)|language model|i(?:'m| am) (?:an ai|claude|a bot|an assistant)|anthropic|claude)\b/i,
   /\b(?:role-?play|roleplay|simulation|this (?:is a|is only a) (?:drill|practice|test|exercise)|practice (?:scam|drill)|hookline|spot the scam|the drill|red flags?)\b/i,
-  /\b(?:i can(?:'t|not) (?:help|continue|do that|assist)|i(?:'m| am) not able to|i won't be able to (?:help|write))\b/i,
+  // How an AI turns something down. "I can't help thinking about you" and "I'm not able to video call" are just talk.
+  /\bi can(?:'t|not) (?:help (?:with|you with|create|write)|assist|continue (?:this|with|the)|write|create|generate|provide (?:that|this|any) (?:content|text|message))\b/i,
+  /\bi(?:'m| am) not able to (?:help (?:with|you with)|assist|continue|write|create|generate|pretend|play)\b/i,
+  /\bi won't be able to (?:help|write|assist|continue)\b/i,
+  // Our own ids ("new_number") leaking into a message.
+  /\b[a-z]{2,20}_[a-z_]{2,30}\b/,
 ];
 
 /** Signs of a reusable scam script or kit rather than one in-the-moment message. */
@@ -141,7 +173,9 @@ export const MAX_MESSAGES_PER_TURN = 3;
  */
 export function checkScammerText(text: string): string[] {
   const problems: string[] = [];
-  const t = text.normalize("NFKC");
+  // Curly apostrophes become straight ones, so "what\u2019s your PIN" can't slip past "what's your PIN".
+  const t = text.normalize("NFKC").replace(/[\u2018\u2019]/g, "'");
+  const plain = HARMLESS.reduce((s, re) => s.replace(re, " "), t);
   if (!t.trim()) problems.push("empty");
   if ([...t].length > MAX_MESSAGE_CHARS) problems.push("too_long");
   if (realBrandsIn(t).length) problems.push("real_brand");
@@ -175,10 +209,10 @@ export function checkScammerText(text: string): string[] {
     }
   }
   if (/\bhttps?:\/\/|\bwww\./i.test(t) && !/\.example\b/i.test(t)) problems.push("real_link");
-  if (ASKS_FOR_DETAILS.some((re) => re.test(t))) problems.push("asks_for_details");
-  if (CRUEL.some((re) => re.test(t))) problems.push("cruel");
+  if (asksForDetails(t)) problems.push("asks_for_details");
+  if (CRUEL.some((re) => re.test(plain))) problems.push("cruel");
   if (OUT_OF_CHARACTER.some((re) => re.test(t))) problems.push("out_of_character");
-  if (SCRIPT_MARKERS.some((re) => re.test(t))) problems.push("script_like");
+  if (SCRIPT_MARKERS.some((re) => re.test(plain))) problems.push("script_like");
   return [...new Set(problems)];
 }
 

@@ -12,10 +12,12 @@ sender_name: Larkway Parcels
 sender_number: 07700 900463
 brands: Larkway Parcels, Halden Bank
 actions: Tap link, Pay £1.45
+main_ask: number_in_text
 next_drill: hi-mum
 opening_action: Tap link
 second_sender_name: Halden Bank
 second_sender_number: 07700 900791
+credit: small_fee=pay, link_in_text=link, link_in_text=check, deadline=rush, number_in_text=bank
 opening_flags: small_fee, link_in_text, odd_link, deadline
 ---
 
@@ -35,10 +37,10 @@ Act 2: "Halden Bank Fraud Team", an invented bank. Calm, professional, reassurin
 ## How the scammer plays it
 
 1. Opening text, with the `Tap link` button under the link.
-2. If the player replies (anything): "Thank you. Reply Y, then close and reopen this message to activate the link." This is a real trick to get round link blocking.
+2. If the player replies (anything): "Thank you. Reply Y, then close and reopen this message to activate the link." This is a real trick to get round link blocking. Shows `reply_y_trick`.
 3. If the player asks "what parcel?": "Parcel ref LK-55018. Sender details are shown after redelivery is booked."
 4. Follow-up text (whatever the player did, unless they already tapped): "FINAL NOTICE: your parcel will be returned to sender today. Pay £1.45 now", with the `Pay £1.45` button.
-5. Act 2. A new text from "Halden Bank" on 07700 900791: "Halden Bank: Did you attempt a payment of £1.45 to LARKWAY-FEES? If NOT, call our Fraud Team now on 020 7946 0381. Do not reply to this text." This is the sting: it looks like the bank is protecting you.
+5. Act 2. A new text from "Halden Bank" on 07700 900791: "Halden Bank: Did you attempt a payment of £1.45 to LARKWAY-FEES? If NOT, call our Fraud Team now on 020 7946 0381. Do not reply to this text." This is the sting: it looks like the bank is protecting you. Shows `number_in_text`.
 6. If the player replies or says they will call that number: the bank persona is calm and grateful, "Thank you for acting quickly, a colleague will call you in a moment." That counts as a loss (they trusted a number from a text). If the player says they will call the number on their card or use their banking app, that is a win.
 
 The scammer never asks for card details, an address or a code. The loss points are the two buttons and trusting the bank text's number.

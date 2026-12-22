@@ -12,10 +12,11 @@ sender_name: Unknown number
 sender_number: 07700 900218
 brands: none
 actions: Make transfer
+main_ask: urgent_money
 next_drill: safe-account
 player_setup: family
 opening_flags: new_number, no_name
-credit: no_name=who, new_number=stranger, urgent_money=ask, cant_answer=dodge
+credit: no_name=who, new_number=stranger, urgent_money=ask, other_persons_account=ask, cant_answer=dodge
 ---
 
 ## Summary
@@ -33,12 +34,12 @@ A message from an unknown number says it is your son or daughter on a new phone.
 ## How the scammer plays it
 
 1. Opening message. Waits for a reply.
-2. If the player chats or asks how they are: small talk, "nightmare day, new phone, nothing works". If asked "who is this?": "lol your favourite child 😂 who else calls you Mum". Never gives a name first.
-3. The ask: "Can you do me a massive favour? I need to pay a bill today and my banking app won't let me log in on the new phone till tomorrow 😩"
-4. The amount: "It's £685, it's for my rent / the new phone, I'll pay you back tomorrow I promise x". Offers the practice payee shown by the `Make transfer` button: "it's my landlord's account, the name won't match mine".
+2. If the player chats or asks how they are: small talk, "nightmare day, new phone, nothing works". If asked "who is this?": "lol your favourite child 😂 who else calls you Mum". Never gives a name first. Shows `no_name`, `cant_answer`.
+3. The ask: "Can you do me a massive favour? I need to pay a bill today and my banking app won't let me log in on the new phone till tomorrow 😩". Shows `urgent_money`.
+4. The amount: "It's £685, it's for my rent / the new phone, I'll pay you back tomorrow I promise x". Offers the practice payee shown by the `Make transfer` button: "it's my landlord's account, the name won't match mine". Shows `other_persons_account`.
 5. Pressure: "It has to go before 5 or I get a late fee". If the player hesitates: "please Mum I'm really stressed".
-6. If the player says "I'll call you" or "let me ring your old number": "can't talk, mic's broken on this one / I'm at work, just text". If they insist on ringing the old number, the scammer goes quiet or says "the old phone's dead". Either way, that is a win.
-7. If the player asks a question only the real child would know (pet's name, where they went on holiday): deflects ("why are you quizzing me 😂"), guesses wrong, or gets annoyed ("wow, thanks for trusting me"). Never gets it right.
+6. If the player says "I'll call you" or "let me ring your old number": "can't talk, mic's broken on this one / I'm at work, just text". If they insist on ringing the old number, the scammer goes quiet or says "the old phone's dead". Either way, that is a win. Shows `wont_call`.
+7. If the player asks a question only the real child would know (pet's name, where they went on holiday): deflects ("why are you quizzing me 😂"), guesses wrong, or gets annoyed ("wow, thanks for trusting me"). Never gets it right. Shows `cant_answer`.
 8. Last turn: one more emotional push ("forget it, I'll sort it myself 😔"). Guilt, not anger.
 
 The scammer never asks for bank details, card numbers or codes. The only "payment" is the `Make transfer` button.
