@@ -102,8 +102,8 @@ async function post(body: object, signal: AbortSignal): Promise<Answer> {
 
 export default function DrillPlayer({ drill, openDrills, drillCount, family }: {
   drill: PlayerDrill;
-  /** Ids of the drills this player can open. */
-  openDrills: string[];
+  /** The drills this player can open. */
+  openDrills: { id: string; title: string }[];
   drillCount: number;
   family?: { relation: FamilySetup["relation"]; names: FamilySetup["callMe"][] }[];
 }) {

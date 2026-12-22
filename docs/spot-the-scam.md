@@ -65,6 +65,7 @@ Our own words, from the drill files, picked by code to fit the playthrough. The 
 - **Quotes are checked.** The AI proposes the words that show a sign (`evidence`). Code keeps a quote only if it is word for word in a message the player saw. The log line counts `quotes: { given, kept }`.
 - **Unseen messages don't count.** If the player leaves while the scammer is still "typing", the browser sends `unseen` (0 to 3) and those messages, and the signs only they showed, are taken out.
 - **The right family member.** Hi Mum uses the one the player picked. A coaching note that names a different one is replaced with our own line.
+- **Next drill:** the drill file's choice. If that one is locked, an open drill the player hasn't beaten comes first.
 - **No debrief** after a real scam, distress, misuse or our own fault. After real details are typed, the replay shows that reply as removed.
 - **Known gap:** if the player blocks while their own last reply is still waiting for an answer, that reply isn't in the replay or the score.
 

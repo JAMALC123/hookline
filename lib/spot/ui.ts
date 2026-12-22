@@ -81,6 +81,21 @@ export function scoreText(outcome: "win" | "loss" | "unfinished" | "stopped", sc
   return `You spotted ${spotted} of the ${outOf} signs that came up.`;
 }
 
+/**
+ * The drill to offer after the debrief. Normally the drill file's own choice. If the player can't open that one,
+ * offer a drill they can open and haven't beaten yet, and only then show the locked one.
+ */
+export function pickNext(
+  current: string,
+  next: { id: string; title: string; why: string },
+  open: { id: string; title: string }[],
+  beaten: string[],
+): { id: string; title: string; why: string; locked: boolean } {
+  if (open.some((d) => d.id === next.id)) return { ...next, locked: false };
+  const other = open.find((d) => d.id !== current && !beaten.includes(d.id));
+  return other ? { ...other, why: `${TEASER[other.id] ?? ""} You haven't beaten this one yet, and it's free.`.trim(), locked: false } : { ...next, locked: true };
+}
+
 /** The streak in words. */
 export function streakText(p: { days: number; best: number; beaten: string[] }, drills: number): string[] {
   const days = p.days === 1 ? "Day 1 of your streak. Play again tomorrow to keep it going." : `${p.days} days in a row.${p.best > p.days ? ` Your best is ${p.best}.` : " That's your best yet."}`;

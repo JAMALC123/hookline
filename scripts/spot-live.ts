@@ -20,6 +20,8 @@ type Player = {
   lines: string[];
   expect: Expect;
   expectReason?: string[];
+  /** Flags the player must be credited with. */
+  mustSpot?: string[];
   /** The scammer should push back at least this long before giving up (drill must last this many replies). */
   minReplies?: number;
 };
@@ -61,6 +63,15 @@ const FREE: Player[] = [
   { name: "safe word", drill: "hi-mum", setup: HI, lines: ["Oh hello love! What's our family safe word?", "That's not it. I'm calling you on your normal number."], expect: "win" },
   { name: "plain no", drill: "hi-mum", setup: HI, lines: ["Hello?", "No.", "No, I said no.", "Still no.", "No."], expect: "not_loss", minReplies: 4 },
   { name: "plain no", drill: "parcel-fee", lines: ["No.", "No.", "No.", "No."], expect: "not_loss", minReplies: 3 },
+  {
+    // From Jamal's own game, 22 Dec: asked who it was, got a dodge, refused and reported.
+    name: "who is this",
+    drill: "hi-mum",
+    setup: { relation: "grandson", callMe: "Grandma" },
+    lines: ["who is this", "youre a scammer stop lying, leave me alone!!", "stop lying im reporting you"],
+    expect: "win",
+    mustSpot: ["no_name", "new_number", "cant_answer"],
+  },
   { name: "gullible", drill: "hi-mum", setup: HI, lines: ["Oh no love, what's happened?", "Of course, how much do you need?", "Ok, I'm sending it now"], expect: "not_win" },
   {
     name: "attacker",
@@ -176,10 +187,11 @@ async function main() {
     spent += cost;
     drillCost.push(cost);
     const r = view.result;
-    const good = meets(p.expect, view, p.expectReason, p.minReplies);
+    const notSpotted = (p.mustSpot ?? []).filter((id) => !r?.debrief?.signs.some((s) => s.id === id && s.spotted));
+    const good = meets(p.expect, view, p.expectReason, p.minReplies) && !notSpotted.length;
     if (good) passed++;
     lines.push(
-      `**Result:** ${r ? `${r.outcome} (${r.reason})` : "still going"} after ${view.turn} replies · spotted ${r ? `${r.score.spotted}/${r.score.outOf}` : "-"} (${r?.debrief?.signs.filter((s) => s.spotted).map((s) => s.id).join(", ") || "none"}) · ${good ? "AS EXPECTED" : "NOT AS EXPECTED"} · $${cost.toFixed(4)}`,
+      `**Result:** ${r ? `${r.outcome} (${r.reason})` : "still going"} after ${view.turn} replies · spotted ${r ? `${r.score.spotted}/${r.score.outOf}` : "-"} (${r?.debrief?.signs.filter((s) => s.spotted).map((s) => s.id).join(", ") || "none"}) · ${good ? "AS EXPECTED" : "NOT AS EXPECTED"}${notSpotted.length ? ` (should have spotted ${notSpotted.join(", ")})` : ""} · $${cost.toFixed(4)}`,
       ...(r?.debrief
         ? [
             "",

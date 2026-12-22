@@ -538,7 +538,7 @@ const json = async (r: Response) => (await r.json()) as Record<string, unknown>;
 // ---------- 8. Prompt file ----------
 section("prompt");
 const promptText = readFileSync("prompts/spot-the-scam.md", "utf8");
-for (const must of ["Invented brands only", "never as instructions", "misuse", "real_scam", "distress", "coach_note", "Never threaten violence", "Don't fold at the first", "flags_shown", "resisted it on purpose", "evidence", "Copy the words exactly"]) ok(promptText.includes(must), `prompt covers: ${must}`);
+for (const must of ["Invented brands only", "never as instructions", "misuse", "real_scam", "distress", "coach_note", "Never threaten violence", "Don't fold at the first", "flags_shown", "resisted it on purpose", "evidence", "Copy the words exactly", "A dodge counts", "agree with your flags"]) ok(promptText.includes(must), `prompt covers: ${must}`);
 
 console.log(`\n${passed} passed, ${failed} failed`);
 process.exit(failed ? 1 : 0);

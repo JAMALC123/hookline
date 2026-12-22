@@ -9,7 +9,7 @@ import { useEffect, useRef } from "react";
 import type { ReplayTurn, Sign } from "@/lib/spot/debrief";
 import type { DrillResult } from "@/lib/spot/engine";
 import type { Progress } from "@/lib/spot/progress";
-import { markQuotes, scoreText, splitHelplines, streakText } from "@/lib/spot/ui";
+import { markQuotes, pickNext, scoreText, splitHelplines, streakText } from "@/lib/spot/ui";
 import type { PlayerDrill } from "./drill-player";
 
 const CARD: Record<DrillResult["outcome"], string> = {
@@ -102,7 +102,7 @@ export default function DrillEnd({ drill, result, progress, openDrills, drillCou
   drill: PlayerDrill;
   result: DrillResult;
   progress: Progress | null;
-  openDrills: string[];
+  openDrills: { id: string; title: string }[];
   drillCount: number;
   onAgain: () => void;
 }) {
@@ -114,8 +114,8 @@ export default function DrillEnd({ drill, result, progress, openDrills, drillCou
 
   const { help, debrief: d } = result;
   const score = d ? scoreText(result.outcome, result.score) : null;
-  const next = d?.nextDrill;
-  const nextOpen = !!next && openDrills.includes(next.id);
+  const next = d && pickNext(drill.id, d.nextDrill, openDrills, progress?.beaten ?? []);
+  const nextOpen = !!next && !next.locked;
   return (
     <div className="flex flex-col gap-9">
       <section className={`rounded-2xl border-4 p-5 ${CARD[result.outcome]}`}>
