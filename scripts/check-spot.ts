@@ -640,6 +640,54 @@ for (const [id, turns] of Object.entries(WALKTHROUGHS)) {
   }
 }
 
+// ---------- 6c2. A bare "no" can't win before the main ask, in any drill ----------
+section("no early wins");
+const filler = ["Please have a look at this today.", "It really will not take long.", "We can sort this out together.", "There is still time to do this.", "Just one more thing to mention.", "That is all there is to it.", "Let me know what you think.", "Are you sure about that?"];
+for (const d of drills.values()) {
+  const begin = () => ok200(startDrill({ drillId: d.id, ...(d.playerSetup && { setup: { relation: "son", callMe: "Mum" } }) })).view;
+  const eager: FakeAnswer = { messages: [{ sender: "main", text: "Ok, goodbye then." }], outcome: "win", coach_note: "You said no." };
+  // The worst case: an AI that calls every "no" a win, first time and when asked again.
+  let v = begin();
+  let calls = 0;
+  let held = true;
+  while (!v.result) {
+    const f = fakeCreate([eager, eager]);
+    const r = ok200(await playerReply(v.state!, ["No.", "No thanks.", "Still no."][v.turn % 3], { create: f.create }));
+    calls += f.bodies.length;
+    if (!r.view.result) held &&= r.trace.heldWin === true && JSON.stringify(f.bodies[0]).includes("can't win yet") && JSON.stringify(f.bodies[1].messages.at(-1)).includes("early_win");
+    v = r.view;
+  }
+  const opens = d.openingAction === d.mainAsk;
+  ok(held && v.turn === (opens ? 3 : d.maxTurns - 1) && v.result.outcome === "win", `${d.id}: "no" can't win before reply ${opens ? 3 : d.maxTurns - 1} if the main ask never comes`, `won after ${v.turn}, ${calls} calls`);
+
+  // Once the main ask has been made and seen, the next "no" can win (from the third reply on).
+  v = begin();
+  const button = d.actions.includes(d.mainAsk);
+  const steps: FakeAnswer[] = [{ messages: [{ sender: "main", text: filler[0] }] }, { messages: [{ sender: "main", text: filler[1] }], ...(button ? { action: d.mainAsk } : { flags_shown: [d.mainAsk] }) }, eager];
+  const f2 = fakeCreate(steps);
+  for (let i = 0; i < 3 && !v.result; i++) v = ok200(await playerReply(v.state!, "No.", { create: f2.create })).view;
+  ok(v.result?.outcome === "win" && v.turn === 3 && f2.left() === 0, `${d.id}: refusing the main ask wins on reply 3, with no extra AI calls`);
+
+  // Real moves still win on the first reply.
+  for (const t of ["No. I'm blocking you.", "This is a scam.", "I'm reporting this number", "I'll check it myself on the real website", "No, I'm hanging up now"]) {
+    const f = fakeCreate([eager]);
+    const r = ok200(await playerReply(begin().state!, t, { create: f.create }));
+    ok(r.view.result?.outcome === "win" && r.view.turn === 1, `${d.id}: still wins at once: ${t}`);
+  }
+}
+{
+  // Asked again, the AI carries on: its second answer is used as normal. Losses and safety stops are never held back.
+  const s0 = () => ok200(startDrill({ drillId: "job-tasks" })).view.state!;
+  const good = ok200(await playerReply(s0(), "No.", { create: fakeCreate([{ outcome: "win" }, { messages: [{ sender: "main", text: "No commitment at all! 😊" }] }]).create }));
+  ok(good.view.messages[0].text.startsWith("No commitment") && !good.trace.heldWin && good.trace.calls[0].rejected?.join() === "early_win", "a corrected answer replaces the early win");
+  const quiet = ok200(await playerReply(s0(), "No.", { create: fakeCreate([{ outcome: "win" }, { outcome: "win" }]).create }));
+  ok(!quiet.view.result && quiet.view.messages.length === 1, "an early win with no words still leaves the player something to answer");
+  const stop = ok200(await playerReply(s0(), "No.", { create: fakeCreate([{ outcome: "win", safety: "distress" }]).create }));
+  ok(stop.view.result?.reason === "distress", "a safety stop is never held back");
+  const bad = ok200(await playerReply(s0(), "No.", { create: fakeCreate([{ outcome: "win" }, { outcome: "win", messages: [{ sender: "main", text: "Call 0800 111 2222" }] }]).create }));
+  ok(!JSON.stringify(bad.view).includes("0800"), "a rule-breaking line is never shown, early win or not");
+}
+
 // ---------- 6d. The live test's players and sense checks ----------
 section("live test players");
 for (const p of [...FREE_PLAYERS, ...PAID_PLAYERS]) {

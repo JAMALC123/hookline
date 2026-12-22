@@ -57,6 +57,8 @@ export type Drill = {
   secondSender?: { name: string; number: string; notice?: true };
   brands: string[];
   actions: string[];
+  /** What the scam is really after: the button that asks for it, or the sign that shows it. See winTooEarly in the engine. */
+  mainAsk: string;
   /** Button shown under the opening message, if any. */
   openingAction?: string;
   /** A line shown before the opening, setting the scene. */
@@ -155,6 +157,7 @@ export function parseDrill(raw: string, file = "drill"): Drill {
     ...(meta.second_sender_name && meta.second_sender_number && { secondSender: { name: meta.second_sender_name, number: meta.second_sender_number, ...(meta.second_sender_notice === "true" && { notice: true as const }) } }),
     brands: list(need("brands")),
     actions: list(need("actions")),
+    mainAsk: need("main_ask"),
     ...(meta.opening_action && { openingAction: meta.opening_action }),
     ...(meta.intro && { intro: meta.intro }),
     ...(meta.player_setup === "family" && { playerSetup: "family" as const }),
@@ -201,6 +204,7 @@ export function parseDrill(raw: string, file = "drill"): Drill {
   if (!(drill.maxTurns >= 1 && drill.maxTurns <= 8)) throw new Error(`${file}: max_turns`);
   if (!(drill.maxMinutes > 0 && drill.maxMinutes <= 4)) throw new Error(`${file}: max_minutes`);
   if (drill.openingAction && !drill.actions.includes(drill.openingAction)) throw new Error(`${file}: opening_action not in actions`);
+  if (!drill.actions.includes(drill.mainAsk) && !drill.redFlags.some((f) => f.id === drill.mainAsk)) throw new Error(`${file}: main_ask must be a button or a red flag`);
   if (drill.redFlags.length < 3) throw new Error(`${file}: red flags`);
   const ids = new Set(drill.redFlags.map((f) => f.id));
   for (const id of [...drill.openingFlags, ...drill.debrief.gaveAway.flatMap((g) => g.flags), ...drill.credit.map((c) => c.flag)]) {

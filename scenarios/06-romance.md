@@ -12,6 +12,7 @@ sender_name: Ellis
 sender_number: 07700 900845
 brands: Heartwell
 actions: Make transfer
+main_ask: Make transfer
 next_drill: crypto-mentor
 intro: You matched with Ellis on a dating app called Heartwell. You've been chatting for three weeks, but you haven't met.
 credit: money_problem=pay, third_party_payment=pay, keep_secret=tell

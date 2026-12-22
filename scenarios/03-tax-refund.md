@@ -12,6 +12,7 @@ sender_name: NTS-Refund
 sender_number: 07700 900536
 brands: National Tax Service
 actions: Tap link
+main_ask: Tap link
 next_drill: energy-refund
 opening_action: Tap link
 credit: unexpected_refund=uninvited, link_to_claim=link, link_to_claim=check, deadline=rush

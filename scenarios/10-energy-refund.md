@@ -12,6 +12,7 @@ sender_name: Home Energy Rebate Scheme
 sender_number: 03069 990642
 brands: Home Energy Rebate Scheme, Fennick Energy
 actions: Make payment
+main_ask: Make payment
 next_drill: hi-mum
 intro: Your energy supplier is Fennick Energy.
 credit: cold_call_refund=uninvited, cold_call_refund=stranger, fee_to_release=pay, cant_call_supplier=check, urgency=rush

@@ -12,6 +12,7 @@ sender_name: Halden Bank
 sender_number: 020 7946 0381
 brands: Halden Bank
 actions: Make transfer
+main_ask: Make transfer
 next_drill: subscription-failed
 intro: You bank with Halden Bank.
 credit: move_money=pay, caller_id_trust=bank, stay_on_line=check, urgency=rush

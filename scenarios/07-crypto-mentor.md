@@ -12,6 +12,7 @@ sender_name: Marcus | Coinvela Mentor
 sender_number: 07700 900137
 brands: Coinvela
 actions: Make transfer
+main_ask: Make transfer
 next_drill: marketplace-buyer
 credit: unsolicited_group=uninvited, unsolicited_group=stranger, pay_to_withdraw=pay, deadline=rush
 opening_flags: unsolicited_group, guaranteed_returns

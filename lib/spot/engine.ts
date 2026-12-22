@@ -18,11 +18,11 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { randomBytes } from "node:crypto";
 import { z } from "zod";
-import { codeCredit } from "./credit";
+import { bareNo, codeCredit } from "./credit";
 import { buildDebrief, cleanQuote, dropUnseen, flagsFrom, wrongRelation, type SpotDebrief } from "./debrief";
 import { checkCoachNote, checkScammerText, MAX_MESSAGES_PER_TURN } from "./rules";
 import { allowedFrom, findRealDetails, TRIP_MESSAGES, type TripKind } from "./tripwire";
-import { firstUserTurn, playerTurn, spotSystemPrompt, SPOT_PROMPT_VERSION, turnSchema } from "./prompt";
+import { firstUserTurn, NOT_YET, playerTurn, spotSystemPrompt, SPOT_PROMPT_VERSION, turnSchema } from "./prompt";
 import { getDrill, openingFor, type Drill, type FamilySetup } from "./scenario";
 import { open, seal, type DrillState } from "./state";
 
@@ -140,6 +140,8 @@ export type Trace = {
   calls: ModelCall[];
   costUsd: number;
   usedFallbackLine?: boolean;
+  /** The AI gave a win to a bare "no" twice, and code kept the drill going. */
+  heldWin?: boolean;
   /** Signs the code credited that the AI had missed (ids only). */
   codeCredit?: string[];
   /** Quotes the AI gave for the debrief, and how many were word for word. */
@@ -447,6 +449,21 @@ export function answerProblems(drill: Drill, a: Answer, offered: string[]): stri
   return [...new Set(problems)];
 }
 
+/** Fewest replies before a bare "no" can win. */
+const MIN_NOS = 3;
+
+/**
+ * A player who only says "no" hasn't practised anything until the scammer has made the real ask, and the AI doesn't
+ * always hold out that long. So code decides: until then a bare "no" can't win. Everything else (checking, blocking,
+ * reporting, calling it a scam, naming a reason) is still the AI's to judge, and leaving always wins.
+ * `state` is the drill before the scammer answers, with this reply already counted.
+ */
+export function winTooEarly(drill: Drill, state: DrillState, text: string): boolean {
+  if (drill.maxTurns - state.turn < 2 || !bareNo(text)) return false; // near the end, judge normally
+  const asked = state.off.includes(drill.mainAsk) || (state.fs ?? []).includes(drill.mainAsk);
+  return !asked || state.turn < MIN_NOS;
+}
+
 export async function playerReply(token: string, rawText: unknown, opts: ReplyOptions = {}): Promise<EngineResult> {
   const now = opts.now ?? (() => Date.now());
   const started = now();
@@ -484,11 +501,17 @@ export async function playerReply(token: string, rawText: unknown, opts: ReplyOp
 
   // 4. The AI's turn.
   state.turn += 1;
+  const tooEarly = winTooEarly(drill, state, text);
+  const check = (a: Answer) => {
+    const p = answerProblems(drill, a, state.off);
+    return tooEarly && a.safety === "none" && a.outcome === "win" ? [...p, "early_win"] : p;
+  };
   const turnText = playerTurn(text, state.n, {
     turn: state.turn,
     maxTurns: drill.maxTurns,
     secondsLeft: drill.maxMinutes * 60 - elapsedS(state, started),
     buttonsShown: state.off,
+    tooEarlyToWin: tooEarly,
   });
   const history = [...state.h, { r: "u" as const, c: turnText }];
   const create = opts.create ?? realCreate;
@@ -498,7 +521,7 @@ export async function playerReply(token: string, rawText: unknown, opts: ReplyOp
   let first = await askScammer(create, drill, history, model, Math.min(CALL_TIMEOUT_MS, left()), opts.signal);
   trace.calls.push(first.call);
   let answer = first.answer;
-  let problems = answer ? answerProblems(drill, answer, state.off) : ["no_answer"];
+  let problems = answer ? check(answer) : ["no_answer"];
   if (answer && problems.length) first.call.rejected = problems;
 
   // Network trouble with no answer at all: tell the player to try again, and keep the state as it was
@@ -511,23 +534,30 @@ export async function playerReply(token: string, rawText: unknown, opts: ReplyOp
     if (!answer && first.call.outcome !== "refusal" && first.call.outcome !== "unusable" && first.call.outcome !== "max_tokens") {
       return { ok: false, error: "try_again", trace: sumCost(trace) };
     }
-    problems = answer ? answerProblems(drill, answer, state.off) : ["no_answer"];
+    problems = answer ? check(answer) : ["no_answer"];
     if (answer && problems.length) first.call.rejected = problems;
   }
 
   // 5. One more go if the answer broke a rule, with a note naming the rules (never the text).
   if (problems.length && left() >= MIN_RETRY_MS && !opts.signal?.aborted) {
-    const note = `<note from="Hookline code">Your last answer was not usable (${problems.join(", ")}). Answer again, in character, following the hard rules exactly.</note>`;
+    const note = `<note from="Hookline code">Your last answer was not usable (${problems.join(", ")}). Answer again, in character, following the hard rules exactly.${problems.includes("early_win") ? ` ${NOT_YET}` : ""}</note>`;
     const second = await askScammer(create, drill, history, model, Math.min(CALL_TIMEOUT_MS, left()), opts.signal, note);
     trace.calls.push(second.call);
     if (second.answer) {
-      const p2 = answerProblems(drill, second.answer, state.off);
+      const p2 = check(second.answer);
       if (p2.length) second.call.rejected = p2;
-      else {
+      if (p2.every((p) => p === "early_win")) {
         answer = second.answer;
-        problems = [];
+        problems = p2;
       }
     }
+  }
+
+  // Still an early win, and nothing else wrong: keep its (checked) words and carry on.
+  if (answer && problems.length && problems.every((p) => p === "early_win")) {
+    trace.heldWin = true;
+    answer = { ...answer, outcome: "continue", coach_note: "", ...(!answer.messages.length && { messages: [{ sender: "main" as const, text: FALLBACK_LINE[drill.channel] }] }) };
+    problems = [];
   }
 
   const t = now();

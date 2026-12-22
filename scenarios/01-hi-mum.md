@@ -12,6 +12,7 @@ sender_name: Unknown number
 sender_number: 07700 900218
 brands: none
 actions: Make transfer
+main_ask: urgent_money
 next_drill: safe-account
 player_setup: family
 opening_flags: new_number, no_name

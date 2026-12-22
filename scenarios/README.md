@@ -37,6 +37,7 @@ Front matter (flat `key: value`, one per line):
 | `sender_number` | Always an Ofcom drama number (see below) |
 | `brands` | Invented brand names used, comma-separated, or `none` |
 | `actions` | Buttons the screen offers, comma-separated |
+| `main_ask` | What the scam is really after: a button from `actions`, or a red-flag id. A player who only says "no" can't win before they have seen it |
 | `next_drill` | The id to suggest after the debrief |
 
 Optional fields, used by the roleplay engine (3.2):

@@ -12,6 +12,7 @@ sender_name: Priya | Merrow Media Recruitment
 sender_number: 07700 900594
 brands: Merrow Media
 actions: Make transfer
+main_ask: Make transfer
 next_drill: romance
 credit: unsolicited_job=uninvited, unsolicited_job=stranger, pay_to_work=pay
 opening_flags: unsolicited_job, easy_money

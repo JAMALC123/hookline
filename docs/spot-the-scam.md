@@ -84,6 +84,8 @@ The refund line is from the [Payment Systems Regulator](https://www.psr.org.uk/i
 
 Limits: `max_turns` replies, and the drill's `max_minutes` (4 at most). The AI is told how many replies and seconds are left so it paces the scam and makes its final push on the last turn. A minute after the time is up, the next reply ends the drill as "unfinished" without an AI call.
 
+**A bare "no" can't win too soon.** Each drill file names its `main_ask`. Until the player has seen it, and for the first two replies in any drill, code won't accept a win for a reply that is only "no" (`winTooEarly` in the engine). It tells the AI so, asks again if the AI does it anyway, and then carries on regardless. In the last two replies the AI judges as normal. Blocking, reporting, checking or calling it a scam can still win at once.
+
 **A comeback first, in the paid drills.** Where a real scammer has an answer to "I'll check it myself" ("the app is slow to update", "I can stay on the line while you call"), the drill file's Win section says to use it once. The player wins when they stick to it. Hanging up, blocking or deleting still wins straight away.
 
 ## Testing the drills (step 3.6)

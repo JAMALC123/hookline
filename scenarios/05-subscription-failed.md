@@ -12,6 +12,7 @@ sender_name: Kettlebox TV
 sender_number: 07700 900672
 brands: Kettlebox TV
 actions: Tap link
+main_ask: Tap link
 next_drill: job-tasks
 opening_action: Tap link
 credit: payment_failed_link=link, payment_failed_link=check, deadline=rush, dont_have_it=uninvited
