@@ -83,3 +83,29 @@ Cards expire and payments do fail, so the message feels ordinary. The fake page 
 ### Next drill
 
 Try "Job offer that pays for simple tasks".
+
+## Debrief details
+
+### Remember
+
+Don't follow the link. Open the app yourself.
+
+### Why each sign matters
+
+- `payment_failed_link`: Cards do expire, so this feels normal. The link is the trap. Open the app yourself, and any real problem will be there. <!-- opening: Update your billing details to keep watching -->
+- `deadline`: Losing your TV for a day isn't an emergency. The clock is there to hurry you past checking. <!-- opening: Your account will be suspended within 24 hours -->
+- `odd_link`: The service's name with an extra word stuck on isn't the service's own website. <!-- opening: kettlebox-billing.example/account -->
+- `dont_have_it`: These texts go to thousands of numbers. If you don't use the service, there is nothing to fix.
+
+### What they'd have tried next
+
+1. An answer for "I don't have an account". They'd say it's part of "a household plan", so you should click to avoid charges. <!-- seen: says household -->
+2. A bigger loss. "Your profiles and watch history will be deleted." <!-- seen: says watch history | says profiles | says last chance -->
+3. "Last chance to keep your account", with the same link. <!-- seen: says last chance -->
+4. The same trick with another service's name. These texts cost scammers very little to send.
+
+### If it had been real
+
+- The link would have opened a copy of the login page, asking for your password and card details.
+- They could have used your card, or sold the details on.
+- If you use the same password anywhere else, they'd have tried it there too.

@@ -72,7 +72,7 @@ The scammer never asks for bank details, ID documents or a National Insurance nu
 
 1. A real job never asks you to pay to work. <!-- flags: pay_to_work -->
 2. You never applied, and there was no interview or contract. <!-- flags: unsolicited_job, no_contract -->
-3. The money you "earned" could only be unlocked by paying more. <!-- flags: cant_withdraw, easy_money -->
+3. The money you "earned" could only be unlocked by paying more. <!-- flags: cant_withdraw -->
 
 ### What to do in real life
 
@@ -88,3 +88,31 @@ The first small payment looks real, so the next step feels safe. It is designed 
 ### Next drill
 
 Try "Slow-build romance contact".
+
+## Debrief details
+
+### Remember
+
+A real job pays you. You never pay it.
+
+### Why each sign matters
+
+- `unsolicited_job`: You can't be offered a job you never applied for. "We found your CV" is a line that fits almost anyone. <!-- opening: We got your CV from an online job site -->
+- `easy_money`: If an hour of tapping really paid £250, they wouldn't need to message strangers. <!-- opening: 60-90 mins a day, paying £60-£250 daily -->
+- `pay_to_work`: This is the whole scam in one line. Wages go from the employer to you, never the other way.
+- `no_contract`: A real employer has to check who you are and give you written terms. Skipping all of that is a warning.
+- `cant_withdraw`: If you can't take it out, you haven't earned it. The balance is just a number on their screen.
+
+### What they'd have tried next
+
+1. A job with no interview. "You rate hotels and products in our app. 40 tasks a day." <!-- seen: says 40 tasks | says rate | says £48 | flag pay_to_work | button Make transfer -->
+2. A quick win. £48 "earned" for a few taps, to make it feel real. <!-- seen: says £48 | flag pay_to_work | button Make transfer -->
+3. The twist. A "Premium Combo task" puts your balance at minus £180, and you must top up to carry on. <!-- seen: flag pay_to_work | button Make transfer | says combo -->
+4. The squeeze. Top up today, or your account is frozen and you lose what you "earned". <!-- seen: says frozen | says lost -->
+5. A bigger top-up. Each payment unlocks another task that costs more.
+
+### If it had been real
+
+- Your top-up would have gone straight to the scammers. There was no job.
+- The next task would have needed a bigger payment, with your "earnings" held back until you paid.
+- Later, someone might have offered to get your money back for a fee. That is usually a second scam.

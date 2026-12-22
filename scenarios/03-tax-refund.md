@@ -52,7 +52,7 @@ The scammer never asks the player to type a National Insurance number, bank deta
 - `unexpected_refund`: a refund you were not expecting.
 - `link_to_claim`: a link in a text to claim money.
 - `deadline`: claim today or lose it.
-- `refund_to_card`: refund "paid to your card". Real refunds go to your bank account through your official tax account.
+- `refund_to_card`: a refund "paid to your card", which would need your card details.
 - `threat_switch`: the reward turns into a threat when you hesitate.
 
 ## Win
@@ -75,7 +75,7 @@ The scammer never asks the player to type a National Insurance number, bank deta
 ### What to do in real life
 
 - Log in to your tax account by typing gov.uk into your browser yourself, or call HMRC on a number you find on gov.uk.
-- Forward scam texts to 7726 (free). Forward scam emails to report@phishing.gov.uk.
+- Forward scam texts to 7726 (free). You can also send fake tax office texts to HMRC on 60599 (network charges apply).
 - If you entered details: call your bank now on the number on the back of your card, and report it to Report Fraud on 0300 123 2040 (Police Scotland on 101 in Scotland).
 
 ### Why it works
@@ -85,3 +85,30 @@ Most people do not know exactly what tax they paid, so a refund sounds possible.
 ### Next drill
 
 Try "Energy bill refund": the same promise of money back, but by phone.
+
+## Debrief details
+
+### Remember
+
+Real tax refunds don't need a link in a text.
+
+### Why each sign matters
+
+- `unexpected_refund`: Good news out of the blue is a hook. You can check for a real refund by logging in to your tax account yourself. <!-- opening: You are eligible for a tax refund of £278.40 -->
+- `link_to_claim`: The tax office won't text you a link to claim money. The link leads to a page that collects your details. <!-- opening: nts-refunds.example/claim -->
+- `deadline`: Real refunds don't vanish at midnight. The clock is there to stop you checking. <!-- opening: Claim before 23:59 today or the refund will be cancelled -->
+- `refund_to_card`: To "pay your card", they'd need your card details. That is what they're after.
+- `threat_switch`: First a reward, then a warning. When one feeling doesn't work, scammers try another.
+
+### What they'd have tried next
+
+1. An official-looking reason, with a reference number and a refund "paid to your card". <!-- seen: flag refund_to_card | says NTS-REF -->
+2. A reason not to check. "This refund is only available via the secure link." <!-- seen: says only available | says 12-16 weeks -->
+3. A threat. Ignore the refund, and your details may be "flagged for review". <!-- seen: flag threat_switch | says flagged -->
+4. The same trick under another name. Refund texts go out to huge numbers of people, so expect to see one again.
+
+### If it had been real
+
+- The link would have opened a copy of the tax office's website, asking for your personal and card details.
+- With those, the scammers could spend on your card, or ring you pretending to be your bank.
+- There was never a refund.

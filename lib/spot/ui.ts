@@ -51,6 +51,42 @@ export function splitLinks(text: string): TextPart[] {
   return parts;
 }
 
+/** Splits a message so the debrief can mark the words that gave it away. Overlapping quotes become one mark. */
+export function markQuotes(text: string, quotes: string[]): { text: string; mark: boolean }[] {
+  const spans = quotes
+    .flatMap((q) => (q && text.includes(q) ? [[text.indexOf(q), text.indexOf(q) + q.length]] : []))
+    .sort((a, b) => a[0] - b[0]);
+  const parts: { text: string; mark: boolean }[] = [];
+  let at = 0;
+  for (const [i, [from, to]] of spans.entries()) {
+    if (to <= at) continue;
+    const start = Math.max(from, at);
+    if (start > at) parts.push({ text: text.slice(at, start), mark: false });
+    const joined = i > 0 && from < at ? parts.at(-1) : undefined;
+    if (joined?.mark) joined.text += text.slice(start, to);
+    else parts.push({ text: text.slice(start, to), mark: true });
+    at = to;
+  }
+  if (at < text.length) parts.push({ text: text.slice(at), mark: false });
+  return parts;
+}
+
+/** The score in words. Walking away early wins without naming a single sign, so 0 must not read as a fail. */
+export function scoreText(outcome: "win" | "loss" | "unfinished" | "stopped", score: { spotted: number; outOf: number }): string | null {
+  const { spotted, outOf } = score;
+  if (!outOf) return null;
+  if (spotted === outOf) return outOf === 1 ? "You spotted the only sign that came up." : `You spotted all ${outOf} signs that came up.`;
+  if (!spotted && outcome === "win") return `${outOf === 1 ? "One sign" : `${outOf} signs`} came up. You didn't need to name ${outOf === 1 ? "it" : "them"} to win.`;
+  if (!spotted) return `${outOf === 1 ? "One sign" : `${outOf} signs`} came up. Here's what to look for next time.`;
+  return `You spotted ${spotted} of the ${outOf} signs that came up.`;
+}
+
+/** The streak in words. */
+export function streakText(p: { days: number; best: number; beaten: string[] }, drills: number): string[] {
+  const days = p.days === 1 ? "Day 1 of your streak. Play again tomorrow to keep it going." : `${p.days} days in a row.${p.best > p.days ? ` Your best is ${p.best}.` : " That's your best yet."}`;
+  return [days, `You've beaten ${p.beaten.length} of ${drills} drills.`];
+}
+
 // ---------- Pace ----------
 
 /** How long the "typing" dots show before a follow-up message, in ms. Longer messages take longer, up to 2 s. */

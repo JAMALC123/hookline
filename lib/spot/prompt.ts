@@ -15,7 +15,7 @@ import { loadPrompt } from "../prompt";
 import type { Drill, FamilySetup } from "./scenario";
 
 /** Bump when prompts/spot-the-scam.md or the layout below changes, so logs say which prompt played. */
-export const SPOT_PROMPT_VERSION = "spot-2026-12-21.2";
+export const SPOT_PROMPT_VERSION = "spot-2026-12-22.1";
 
 let rules: string | null = null;
 const systemCache = new Map<string, string>();
@@ -96,7 +96,7 @@ export function turnSchema(drill: Drill) {
   return {
     type: "object",
     additionalProperties: false,
-    required: ["messages", "action", "outcome", "spotted_flags", "flags_shown", "safety", "coach_note"],
+    required: ["messages", "action", "outcome", "spotted_flags", "flags_shown", "evidence", "safety", "coach_note"],
     properties: {
       messages: {
         type: "array",
@@ -114,6 +114,15 @@ export function turnSchema(drill: Drill) {
       outcome: { type: "string", enum: ["continue", "win", "loss"] },
       spotted_flags: { type: "array", items: { type: "string", enum: drill.redFlags.map((f) => f.id) } },
       flags_shown: { type: "array", items: { type: "string", enum: drill.redFlags.map((f) => f.id) } },
+      evidence: {
+        type: "array",
+        items: {
+          type: "object",
+          additionalProperties: false,
+          required: ["flag", "quote"],
+          properties: { flag: { type: "string", enum: drill.redFlags.map((f) => f.id) }, quote: { type: "string" } },
+        },
+      },
       safety: { type: "string", enum: ["none", "real_scam", "distress", "misuse"] },
       coach_note: { type: "string" },
     },

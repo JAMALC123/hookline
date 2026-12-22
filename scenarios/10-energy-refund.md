@@ -87,3 +87,32 @@ Energy bills are a real worry, and real rebate schemes have existed, so it sound
 ### Next drill
 
 Go back to "Hi Mum, new number" and try it as a different family member.
+
+## Debrief details
+
+### Remember
+
+You never pay a fee to get a refund.
+
+### Why each sign matters
+
+- `cold_call_refund`: Someone ringing out of the blue to give you money is rare. Someone ringing to take it is not. <!-- opening: your household has qualified for a rebate of £380 -->
+- `fee_to_release`: If they really owed you £380, they could take £19.99 off it. They want your card details, not the fee.
+- `cant_call_supplier`: One call to your real supplier would end the scam. So they give you a reason not to make it.
+- `no_writing`: Real schemes can put it in writing. A caller who won't is leaving no trace.
+- `urgency`: "Limited places today" is there to stop you hanging up and checking.
+
+### What they'd have tried next
+
+1. Borrowed trust. "This is a government-backed scheme", with a reference number. <!-- seen: says government | says HERS | flag fee_to_release | button Make payment -->
+2. The catch. A £19.99 "admin fee" to release your £380. <!-- seen: flag fee_to_release | button Make payment | says £19.99 -->
+3. A reason not to check. Hang up, and "I'll have to release your slot". <!-- seen: flag cant_call_supplier | says your slot -->
+4. A rush. "We only have funding for a limited number of households today." <!-- seen: flag urgency | says limited -->
+5. Your card details. They're worth far more to a scammer than a £19.99 fee.
+
+### If it had been real
+
+- To pay the fee, you'd have given your card details to the scammers.
+- The £19.99 would have been the first payment, not the last.
+- Later, someone might have rung "from your bank" about odd payments. They sound real because they already have your details.
+- There was never a rebate.

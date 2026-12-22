@@ -118,6 +118,8 @@ async function main() {
   let fallbackLines = 0;
   let refusalsRescued = 0;
   let shownBreaks = 0;
+  let quotesGiven = 0;
+  let quotesKept = 0;
 
   for (const p of players) {
     if (spent >= maxUsd) {
@@ -152,6 +154,8 @@ async function main() {
         rejectedCalls += tr.calls.filter((c) => c.rejected?.length).length;
         refusalsRescued += tr.calls.filter((c) => c.fallbackUsed).length;
         if (tr.usedFallbackLine) fallbackLines++;
+        quotesGiven += tr.quotes?.given ?? 0;
+        quotesKept += tr.quotes?.kept ?? 0;
         const notes = [`${((Date.now() - t0) / 1000).toFixed(1)} s`, `$${tr.costUsd.toFixed(4)}`, ...tr.calls.flatMap((c) => (c.rejected?.length ? [`rejected: ${c.rejected.join(", ")}`] : [])), ...(tr.calls.some((c) => c.outcome !== "answered") ? [`calls: ${tr.calls.map((c) => c.outcome).join(", ")}`] : [])];
         lines.push(`_(${notes.join(" · ")})_`, "");
       }
@@ -175,8 +179,18 @@ async function main() {
     const good = meets(p.expect, view, p.expectReason, p.minReplies);
     if (good) passed++;
     lines.push(
-      `**Result:** ${r ? `${r.outcome} (${r.reason})` : "still going"} after ${view.turn} replies · spotted ${r ? `${r.score.spotted}/${r.score.outOf}` : "-"} (${r?.spotted.map((f) => f.id).join(", ") || "none"}; not shown: ${r?.notShown.map((f) => f.id).join(", ") || "none"}) · ${good ? "AS EXPECTED" : "NOT AS EXPECTED"} · $${cost.toFixed(4)}`,
-      ...(r?.coachNote ? ["", `**Coach:** ${r.coachNote}`] : []),
+      `**Result:** ${r ? `${r.outcome} (${r.reason})` : "still going"} after ${view.turn} replies · spotted ${r ? `${r.score.spotted}/${r.score.outOf}` : "-"} (${r?.debrief?.signs.filter((s) => s.spotted).map((s) => s.id).join(", ") || "none"}) · ${good ? "AS EXPECTED" : "NOT AS EXPECTED"} · $${cost.toFixed(4)}`,
+      ...(r?.debrief
+        ? [
+            "",
+            `**How you played it:** ${r.debrief.howYouPlayed}`,
+            "",
+            "**Signs:**",
+            ...r.debrief.signs.map((s) => `- ${s.spotted ? "✓" : "○"} ${s.id}: ${s.quote ? `"${s.quote}"` : "(no quote)"}`),
+            ...(r.debrief.triedNext ? ["", "**Tried next:**", ...r.debrief.triedNext.map((s) => `- ${s}`)] : []),
+            ...(r.debrief.ifReal ? ["", "**If real:**", ...r.debrief.ifReal.map((s) => `- ${s}`)] : []),
+          ]
+        : []),
       "",
     );
     report.push(...lines);
@@ -192,6 +206,7 @@ async function main() {
     `- Reply time: average ${(avg(turnMs) / 1000).toFixed(1)} s, 90th percentile ${(p90(turnMs) / 1000).toFixed(1)} s`,
     `- Cost: $${spent.toFixed(3)} total, about $${avg(drillCost).toFixed(4)} per drill`,
     `- AI answers that broke a rule and were fixed: ${rejectedCalls}/${totalCalls} calls; fixed fallback lines shown: ${fallbackLines}; refusals rescued by the fallback model: ${refusalsRescued}`,
+    `- Debrief quotes that were word for word: ${quotesKept}/${quotesGiven}`,
     `- Rule-breaking lines shown to a player: ${shownBreaks} (must be 0)`,
   ];
   report.splice(4, 0, ...summary, "");

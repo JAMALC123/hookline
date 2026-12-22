@@ -9,7 +9,7 @@
 // Nothing is saved: the conversation only exists in this terminal.
 import { createInterface } from "node:readline/promises";
 import { stdin, stdout } from "node:process";
-import { allDrills, FAMILY_NAMES_FOR_PLAYER, FAMILY_RELATIONS, type FamilySetup } from "../lib/spot/scenario";
+import { allDrills, familyNames, FAMILY_RELATIONS, type FamilySetup } from "../lib/spot/scenario";
 import { leaveDrill, playerReply, pressButton, SPOT_MODEL, startDrill, type DrillView, type EngineResult } from "../lib/spot/engine";
 
 const c = {
@@ -58,25 +58,34 @@ function showResult(view: DrillView) {
   const colour = r.outcome === "win" ? c.green : r.outcome === "loss" ? c.red : c.yellow;
   console.log(`\n${colour(c.bold(`${r.outcome.toUpperCase()}: ${r.headline}`))}`);
   if (r.detail) console.log(r.detail);
-  if (r.whatWouldHappen) console.log(r.whatWouldHappen);
   if (r.help) {
     console.log(c.bold(`\n${r.help.title}`));
     r.help.steps.forEach((s) => console.log(`  - ${s}`));
   }
-  if (r.coachNote) console.log(`\n${c.bold("Coach:")} ${r.coachNote}`);
   console.log(`\nTook ${r.seconds} s and ${r.turns} replies.`);
-  console.log(c.bold(`\nRed flags you spotted: ${r.score.spotted} of the ${r.score.outOf} that came up`));
-  r.spotted.forEach((f) => console.log(c.green(`  ✓ ${f.label}`)));
-  if (r.missed.length) console.log(c.bold("Also in this scam, to look for next time:"));
-  r.missed.forEach((f) => console.log(`  ○ ${f.label}`));
-  if (r.notShown.length) console.log(c.dim(`(${r.notShown.length} more sign(s) didn't come up this time: ${r.notShown.map((f) => f.label).join("; ")})`));
-  if (r.gaveAwayHere.length) {
-    console.log(c.bold("\nWhat gave it away:"));
-    r.gaveAwayHere.forEach((g, i) => console.log(`  ${i + 1}. ${g}`));
+  const d = r.debrief;
+  if (!d) return;
+  const list = (title: string, items: string[] | undefined) => {
+    if (!items?.length) return;
+    console.log(c.bold(`\n${title}:`));
+    items.forEach((t) => console.log(`  - ${t}`));
+  };
+  console.log(c.bold(`\nRemember: ${d.remember}`));
+  console.log(`\n${c.bold("How you played it:")} ${d.howYouPlayed}`);
+  list("If it had been real", d.ifReal);
+  list("What they'd have tried next", d.triedNext);
+  list("What gave it away", d.gaveAway);
+  console.log(c.bold(`\nSigns you spotted: ${r.score.spotted} of the ${r.score.outOf} that came up`));
+  for (const s of d.signs) {
+    console.log(s.spotted ? c.green(`  ✓ ${s.label}`) : `  ○ ${s.label}`);
+    if (s.quote) console.log(c.dim(`      They said: "${s.quote}"`));
+    console.log(c.dim(`      ${s.why}`));
   }
-  console.log(c.bold("\nWhat to do in real life:"));
-  r.debrief.realLife.forEach((g) => console.log(`  - ${g}`));
-  console.log(c.dim(`\nNext drill: ${r.debrief.nextDrillId}`));
+  if (d.notShown.length) console.log(c.dim(`(Didn't come up this time: ${d.notShown.map((f) => f.label).join("; ")})`));
+  list("What to do in real life", d.realLife);
+  list("If this has happened to you", d.alreadyHappened);
+  console.log(`\n${c.bold("Why it works:")} ${d.whyItWorks}`);
+  console.log(c.dim(`\nNext drill: ${d.nextDrill.title}`));
 }
 
 async function main() {
@@ -102,7 +111,7 @@ async function main() {
     console.log("\nWho is messaging you?");
     const relation = await pick("Pick (number):", FAMILY_RELATIONS);
     console.log("What do they call you?");
-    const callMe = await pick("Pick (number):", FAMILY_NAMES_FOR_PLAYER);
+    const callMe = await pick("Pick (number):", familyNames(relation));
     setup = { relation, callMe };
   }
   if (drill.intro) console.log(`\n${c.dim(drill.intro)}`);

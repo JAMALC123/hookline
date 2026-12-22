@@ -2,7 +2,7 @@
 // No network, no API key, no Redis: the check and the limiter are fakes or in-memory.
 // Run: npm run check:route
 import Anthropic from "@anthropic-ai/sdk";
-import { handleCheck, MAX_TEXT_CHARS, MAX_IMAGE_BYTES, type CheckApiDeps } from "../lib/check-api";
+import { handleCheck, MAX_TEXT_CHARS, MAX_IMAGE_BYTES, sameOrigin, type CheckApiDeps } from "../lib/check-api";
 import { clientAddress, personKey, memoryLimiter, type Limiter } from "../lib/ratelimit";
 import { checkMessage, type CheckResult, type CreateFn } from "../lib/check";
 import type { ScreenshotCheck } from "../lib/screenshot";
@@ -145,6 +145,25 @@ async function main() {
     return r;
   };
   await status(postJson({ text: "hi" }, { origin: "https://evil.example" }), 403, "origin: other website refused");
+
+  // GitHub Codespaces: Origin and Host say localhost, X-Forwarded-Host says github.dev. Allowed in development only.
+  const env = process.env as Record<string, string | undefined>;
+  const saved = { ...process.env };
+  const site = (h: Record<string, string>) => sameOrigin(new Request("https://x.test", { headers: h }));
+  const rewritten = { origin: "http://localhost:3000", host: "localhost:3000", "x-forwarded-host": "my-space-3000.app.github.dev" };
+  const publicOrigin = { origin: "https://my-space-3000.app.github.dev", host: "localhost:3000" };
+  env.CODESPACE_NAME = "my-space";
+  env.GITHUB_CODESPACES_PORT_FORWARDING_DOMAIN = "app.github.dev";
+  delete env.PORT;
+  env.NODE_ENV = "development";
+  ok(site(rewritten) && site(publicOrigin), "origin: local play in a Codespace allowed");
+  ok(!site({ ...rewritten, origin: "https://evil.example" }) && !site({ ...publicOrigin, origin: "https://other-3000.app.github.dev" }), "origin: other websites and other Codespaces still refused in development");
+  env.NODE_ENV = "production";
+  ok(!site(rewritten) && !site(publicOrigin), "origin: production keeps the strict check");
+  for (const k of ["NODE_ENV", "CODESPACE_NAME", "GITHUB_CODESPACES_PORT_FORWARDING_DOMAIN", "PORT"]) {
+    if (saved[k] === undefined) delete env[k];
+    else env[k] = saved[k];
+  }
   await status(post(form([["image", new Blob([PNG])]]), { origin: "https://evil.example" }), 403, "origin: cross-site form upload refused");
   await status(postJson({ text: "a".repeat(MAX_TEXT_CHARS + 1) }), 413, "size: 5,001 characters refused");
   ok((await call(postJson({ text: "😀".repeat(MAX_TEXT_CHARS) }))).res.status === 200, "size: 5,000 emoji allowed (counted as characters)");

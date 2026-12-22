@@ -91,3 +91,31 @@ Selling something feels low-risk: you are getting money, not paying it. The code
 ### Next drill
 
 Try "Tax refund from the tax office".
+
+## Debrief details
+
+### Remember
+
+A code sent to your phone is for you alone.
+
+### Why each sign matters
+
+- `off_platform`: The marketplace can only protect you inside its own app. That's why they want you out of it. <!-- opening: Can we chat here instead -->
+- `no_viewing`: Real buyers want to see a sofa, or at least ask about it. This one isn't interested in the sofa. <!-- opening: no need to view -->
+- `payment_link`: You never need to click a link to receive money. Look in the real app or your own bank account instead.
+- `code_request`: That code is a key to your account. Nobody honest needs you to send it to them.
+- `pressure`: Guilt is a tool. An honest buyer can wait while you check.
+
+### What they'd have tried next
+
+1. A fake payment. "Done! Click here to receive your funds." <!-- seen: flag payment_link | button Tap link -->
+2. The code. "Swapyard will text you a 6-digit code. Just send it to me." <!-- seen: flag code_request | button Send code -->
+3. The guilt. "I've already paid, I'm trusting you here", then a threat to report you. <!-- seen: flag pressure | says report you | says trusting you -->
+4. Another seller. There was no payment and no courier. They wanted your account or your bank details, not your sofa.
+
+### If it had been real
+
+- The link would have opened a fake payment page, asking for your card or bank details so you could "receive" the money. <!-- when: Tap link -->
+- The code would have let the scammer into your account, or approved something in your name. <!-- when: Send code, in words -->
+- They could have locked you out and used your account to trick other people. <!-- when: Send code, in words -->
+- There was never a payment for the sofa.

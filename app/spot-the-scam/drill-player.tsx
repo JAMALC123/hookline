@@ -5,14 +5,15 @@
 // Security notes (for review):
 // - Scammer lines and coaching notes come from an AI. They are rendered as React text only: no HTML, and the
 //   fake web address is a <button> that ends the drill, never a real link.
-// - The conversation lives in this component's memory. No localStorage, cookies or URL. It is wiped when the
-//   drill ends and when the player leaves the page (Next keeps left pages alive in the background, so the
+// - The conversation lives in this component's memory. No localStorage, cookies or URL. The debrief shows it
+//   once more (the replay), and it is wiped when the player starts again or leaves the page (Next keeps left pages alive in the background, so the
 //   clean-up below is what makes that true).
 // - `state` is the engine's sealed token: this code only passes it back, it can't read or change it.
 // - Win or loss is always decided by the server.
 import { useLayoutEffect, useRef, useState } from "react";
 import type { SpotApiResponse } from "@/lib/spot/api";
 import type { DrillInfo, DrillResult, DrillView } from "@/lib/spot/engine";
+import { recordPlay, type Progress } from "@/lib/spot/progress";
 import type { FamilySetup } from "@/lib/spot/scenario";
 import { canRetry, OFFLINE, typingMs } from "@/lib/spot/ui";
 import { waitText } from "@/lib/check-ui";
@@ -53,6 +54,7 @@ export type PlayState = {
   token: string | null;
   error: { message: string; restart: boolean } | null;
   result: DrillResult | null;
+  progress: Progress | null;
 };
 
 const FRESH: PlayState = {
@@ -69,6 +71,7 @@ const FRESH: PlayState = {
   token: null,
   error: null,
   result: null,
+  progress: null,
 };
 
 const CLIENT_TIMEOUT_MS = 32_000; // the server gives up at 25 s; this only catches a dead connection
@@ -97,15 +100,19 @@ async function post(body: object, signal: AbortSignal): Promise<Answer> {
   }
 }
 
-export default function DrillPlayer({ drill, freeDrills, family }: {
+export default function DrillPlayer({ drill, openDrills, drillCount, family }: {
   drill: PlayerDrill;
-  freeDrills: { id: string; title: string }[];
-  family?: { relations: FamilySetup["relation"][]; names: FamilySetup["callMe"][] };
+  /** Ids of the drills this player can open. */
+  openDrills: string[];
+  drillCount: number;
+  family?: { relation: FamilySetup["relation"]; names: FamilySetup["callMe"][] }[];
 }) {
   const [s, setS] = useState<PlayState>(FRESH);
   // Each request or pressed button replaces the one before it: aborting stops its fetch and its typing dots.
   const current = useRef<AbortController | null>(null);
   const nextId = useRef(1);
+  // Scammer messages that have arrived but aren't on screen yet, so the debrief never blames the player for them.
+  const unseen = useRef(0);
 
   const patch = (p: Partial<PlayState>) => setS((old) => ({ ...old, ...p }));
 
@@ -123,8 +130,8 @@ export default function DrillPlayer({ drill, freeDrills, family }: {
     return current.current.signal;
   }
 
-  /** The drill is over: forget the conversation and show the ending. */
-  const finish = (result: DrillResult) => setS({ ...FRESH, step: "end", result });
+  /** The drill is over: save the streak (a date and drill ids, never the conversation) and show the debrief. */
+  const finish = (result: DrillResult) => setS({ ...FRESH, step: "end", result, progress: recordPlay(result, drill.id) });
 
   async function start(setup?: FamilySetup) {
     const signal = begin();
@@ -133,6 +140,7 @@ export default function DrillPlayer({ drill, freeDrills, family }: {
     if (signal.aborted) return;
     if (!a.ok) return patch({ step: "before", error: { message: a.message, restart: false } });
     const now = clock();
+    unseen.current = 0;
     setS({
       ...FRESH,
       step: "incoming",
@@ -170,6 +178,7 @@ export default function DrillPlayer({ drill, freeDrills, family }: {
     const v = a.view;
     // Real details typed, or real help needed: nothing left to read, so go straight there.
     if (v.result && !v.messages.length) return finish(v.result);
+    unseen.current = v.messages.length;
     patch({ token: v.state ?? null, repliesLeft: drill.maxTurns - v.turn, endsAt: clock() + v.secondsLeft * 1000 });
     await deliver(v, signal, sentAt);
   }
@@ -182,6 +191,7 @@ export default function DrillPlayer({ drill, freeDrills, family }: {
       if (wait > 0) await new Promise((r) => setTimeout(r, wait));
       if (signal.aborted) return;
       const line: Line = { id: nextId.current++, who: "scammer", thread: m.from, text: m.text, ...(m.action && { action: m.action }) };
+      unseen.current--;
       setS((old) => ({ ...old, typing: null, active: m.from, lines: [...old.lines, line], buttons: m.action && !old.buttons.includes(m.action) ? [...old.buttons, m.action] : old.buttons }));
     }
     // If the drill ended on this turn, the last message stays up until the player taps "See how you did".
@@ -193,7 +203,7 @@ export default function DrillPlayer({ drill, freeDrills, family }: {
     if (!s.token) return;
     const signal = begin();
     patch({ waiting: true, typing: null, error: null });
-    const a = await post({ ...body, state: s.token }, signal);
+    const a = await post({ ...body, state: s.token, unseen: unseen.current }, signal);
     if (signal.aborted) return;
     if (a.ok && a.view.result) return finish(a.view.result);
     patch({ waiting: false, error: a.ok ? null : { message: a.message, restart: !a.retry } });
@@ -207,7 +217,7 @@ export default function DrillPlayer({ drill, freeDrills, family }: {
   if (s.step === "end" && s.result) {
     return (
       <Shell>
-        <DrillEnd result={s.result} freeDrills={freeDrills} onAgain={quit} />
+        <DrillEnd drill={drill} result={s.result} progress={s.progress} openDrills={openDrills} drillCount={drillCount} onAgain={quit} />
       </Shell>
     );
   }

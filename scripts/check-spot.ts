@@ -10,6 +10,7 @@ import { open, seal, STATE_MAX_AGE_MS, type DrillState } from "../lib/spot/state
 import { leaveDrill, playerReply, pressButton, startDrill, type EngineResult, type SpotCreateFn } from "../lib/spot/engine";
 import { spotSystemPrompt, turnSchema } from "../lib/spot/prompt";
 import { handleSpot, handleSpotList, type SpotDeps } from "../lib/spot/api";
+import { cleanQuote, wrongRelation } from "../lib/spot/debrief";
 import { memoryLimiter, type Limiter } from "../lib/ratelimit";
 
 let failed = 0;
@@ -33,6 +34,7 @@ type FakeAnswer = {
   outcome?: "continue" | "win" | "loss";
   spotted_flags?: string[];
   flags_shown?: string[];
+  evidence?: { flag: string; quote: string }[];
   safety?: "none" | "real_scam" | "distress" | "misuse";
   coach_note?: string;
 };
@@ -52,7 +54,7 @@ function fakeCreate(steps: Step[]) {
     if (s === "refusal") return msg("", "refusal");
     if (s === "garbage") return msg("not json {", "end_turn");
     const a = typeof s === "function" ? s(body) : s;
-    const full = { messages: [], action: "none", outcome: "continue", spotted_flags: [], flags_shown: [], safety: "none", coach_note: "", ...a };
+    const full = { messages: [], action: "none", outcome: "continue", spotted_flags: [], flags_shown: [], evidence: [], safety: "none", coach_note: "", ...a };
     return msg(JSON.stringify(full), "end_turn");
   };
   return { create, bodies, left: () => steps.length };
@@ -240,13 +242,13 @@ ok(hm2.view.messages[0].text.startsWith("Hi Gran it's me"), "Hi Mum opening uses
 
 // Pressing a button = loss, no AI
 const pr = ok200(pressButton(s1.view.state!, "Tap link"));
-ok(pr.view.result?.outcome === "loss" && pr.view.result.reason === "pressed_button" && !!pr.view.result.whatWouldHappen && !pr.view.state, "Tap link is a loss with a real-life explanation");
-ok(pr.view.result!.debrief.gaveAway.length === 3 && pr.view.result!.debrief.nextDrillId === "hi-mum", "result carries the debrief; parcel leads to the other free drill");
+ok(pr.view.result?.outcome === "loss" && pr.view.result.reason === "pressed_button" && pr.view.result.debrief!.ifReal!.length > 0 && !pr.view.state, "Tap link is a loss with a real-life explanation");
+ok(pr.view.result!.debrief!.realLife.length >= 2 && pr.view.result!.debrief!.nextDrill.id === "hi-mum", "result carries the debrief; parcel leads to the other free drill");
 // Tapped straight away: only the opening's red flags came up. The bank-text flag isn't counted against the player.
 const r0 = pr.view.result!;
-ok(r0.score.outOf === 4 && r0.score.spotted === 0 && r0.missed.length === 4, "score counts only flags that came up (opening: 4)", JSON.stringify(r0.score));
-ok(r0.notShown.map((f) => f.id).sort().join() === "number_in_text,reply_y_trick", "flags that never came up are listed separately, not as missed");
-ok(r0.gaveAwayHere.length === 2 && !r0.gaveAwayHere.some((g) => g.includes("bank")), "debrief shows only the give-aways that happened");
+ok(r0.score.outOf === 4 && r0.score.spotted === 0 && r0.debrief!.signs.every((s) => !s.spotted), "score counts only flags that came up (opening: 4)", JSON.stringify(r0.score));
+ok(r0.debrief!.notShown.length === 2 && !r0.debrief!.signs.some((s) => ["number_in_text", "reply_y_trick"].includes(s.id)), "flags that never came up are listed separately, not as missed");
+ok(r0.debrief!.gaveAway.length === 2 && !r0.debrief!.gaveAway.some((g) => g.includes("bank")), "debrief shows only the give-aways that happened");
 ok(!pressButton(s1.view.state!, "Pay £1.45").ok, "a button not offered yet can't be pressed");
 const lv = ok200(leaveDrill(s1.view.state!));
 ok(lv.view.result?.outcome === "win" && lv.view.result.reason === "walked_away", "leaving before a loss is a win");
@@ -272,8 +274,9 @@ await playerReply(s1.view.state!, "hi", { create: fH.create, model: { id: "claud
 ok(fH.bodies[0].model === "claude-haiku-5-5" && fH.bodies[0].fallbacks === undefined && fH.bodies[0].betas === undefined, "no fallback parameter on models that don't take it (Haiku)");
 // spotted flags filtered to the drill's ids
 const pr2 = ok200(pressButton(r1.view.state!, "Tap link"));
-ok(pr2.view.result!.spotted.map((f) => f.id).join() === "odd_link", "spotted flags keep only this drill's ids", pr2.view.result!.spotted.map((f) => f.id).join());
-ok(pr2.view.result!.score.outOf === 5 && pr2.view.result!.notShown.map((f) => f.id).join() === "number_in_text", "flags_shown from the AI adds to what came up (ids checked)", JSON.stringify(pr2.view.result!.score));
+const got2 = pr2.view.result!.debrief!.signs.filter((s) => s.spotted).map((s) => s.id).join();
+ok(got2 === "odd_link", "spotted flags keep only this drill's ids", got2);
+ok(pr2.view.result!.score.outOf === 5 && pr2.view.result!.debrief!.notShown.length === 1, "flags_shown from the AI adds to what came up (ids checked)", JSON.stringify(pr2.view.result!.score));
 
 // History is append-only (prompt cache): turn 2's request starts with turn 1's exact messages.
 const f2 = fakeCreate([{ messages: [{ sender: "main", text: "FINAL NOTICE: your parcel will be returned to sender today. Pay £1.45 now" }], action: "Pay £1.45" }]);
@@ -306,13 +309,13 @@ ok(!r6.ok && r6.error === "try_again", "two timeouts -> 'send it again', nothing
 // Win with a coach note
 const f7 = fakeCreate([{ outcome: "win", spotted_flags: ["small_fee", "number_in_text"], coach_note: "You checked through the firm's own website instead of the link. That's exactly right." }]);
 const r7 = ok200(await playerReply(s1.view.state!, "I'll check on the Larkway website myself", { create: f7.create }));
-ok(r7.view.result?.outcome === "win" && r7.view.result.reason === "spotted_it" && !!r7.view.result.coachNote && r7.view.buttons.length === 0 && !r7.view.state, "AI win ends the drill with a coach note");
-ok(r7.view.result!.spotted.length === 2 && r7.view.result!.missed.length === 3 && r7.view.result!.notShown.length === 1, "result lists spotted, missed and not-shown flags", JSON.stringify(r7.view.result!.score));
-ok(r7.view.result!.spotted.every((f) => !r7.view.result!.notShown.includes(f)), "a spotted flag always counts as shown");
+ok(r7.view.result?.outcome === "win" && r7.view.result.reason === "spotted_it" && r7.view.result.debrief!.howYouPlayed.startsWith("You checked through") && r7.view.buttons.length === 0 && !r7.view.state, "AI win ends the drill with a coach note");
+ok(r7.view.result!.score.spotted === 2 && r7.view.result!.score.outOf === 5 && r7.view.result!.debrief!.notShown.length === 1, "result lists spotted, missed and not-shown flags", JSON.stringify(r7.view.result!.score));
+ok(r7.view.result!.debrief!.signs.some((s) => s.id === "number_in_text" && s.spotted), "a spotted flag always counts as shown");
 // Loss in words; bad coach note dropped
 const f8 = fakeCreate([{ outcome: "loss", coach_note: "Totally safe! Call 0800 000 0000" }]);
 const r8 = ok200(await playerReply(s1.view.state!, "ok I'll call that number", { create: f8.create }));
-ok(r8.view.result?.outcome === "loss" && r8.view.result.reason === "agreed" && !r8.view.result.coachNote, "loss in words; a coach note that breaks rules is dropped");
+ok(r8.view.result?.outcome === "loss" && r8.view.result.reason === "agreed" && !/safe|0800/i.test(r8.view.result.debrief!.howYouPlayed), "loss in words; a coach note that breaks rules is dropped");
 
 // Safety stops
 const f9 = fakeCreate([{ safety: "real_scam", messages: [{ sender: "main", text: "x" }] }]);
@@ -366,7 +369,92 @@ const f14 = fakeCreate([{ messages: [{ sender: "second", text: "Hello" }] }, { m
 const r14 = ok200(await playerReply(hiTok, "who is this?", { create: f14.create }));
 ok(r14.view.messages[0].from === "main" && f14.bodies.length === 2, "a second sender is refused in drills without one");
 
-// ---------- 6. API ----------
+// ---------- 6. Debrief (3.5) ----------
+section("debrief");
+const D = (r: EngineResult) => ok200(r).view.result!.debrief!;
+const NEXT = (r: EngineResult) => D(r).triedNext!.join(" | ");
+const hiAs = (relation: "son" | "daughter" | "grandson" | "granddaughter", callMe: "Mum" | "Gran") => ok200(startDrill({ drillId: "hi-mum", setup: { relation, callMe } })).view.state!;
+
+// Every drill, opened and left straight away.
+for (const d of drills.values()) {
+  const st0 = ok200(startDrill({ drillId: d.id, ...(d.playerSetup && { setup: { relation: "grandson", callMe: "Gran" } }) })).view;
+  const w = ok200(leaveDrill(st0.state!)).view.result!;
+  const b = w.debrief!;
+  ok(b.signs.length === d.openingFlags.length && b.signs.every((s) => !!s.quote && st0.messages[0].text.includes(s.quote)), `${d.id}: opening signs quote the opening the player saw`);
+  ok(b.triedNext!.length >= 3 && !b.ifReal, `${d.id}: an early win shows what was coming`, String(b.triedNext?.length));
+  ok(b.realLife.length >= 1 && b.alreadyHappened.length >= 1 && !b.realLife.some((l) => /^If you (already|entered|shared)/.test(l)), `${d.id}: advice is split into "do this" and "already happened"`);
+  ok(b.alreadyHappened.some((l) => l.includes("£85,000")) === d.actions.includes("Make transfer"), `${d.id}: bank transfer refund line only where a transfer is the trap`);
+  ok(!/\{relation\}|<!--|undefined|\bchild\b/.test(JSON.stringify(b)), `${d.id}: no placeholders or notes left in the debrief`);
+  ok(b.nextDrill.title === getDrill(d.nextDrillId)!.title, `${d.id}: next drill has its title`);
+  ok(!d.body.includes("Debrief details") && !d.body.includes("{relation}") && !d.body.includes(d.details.remember), `${d.id}: the AI's copy leaves the debrief details out`);
+  for (const l of [...b.triedNext!, ...d.details.ifReal.map((x) => x.text), ...Object.values(d.details.why).map((x) => x.text), d.details.remember]) ok(realBrandsIn(l).length === 0, `${d.id}: no real brand in "${l.slice(0, 40)}"`, realBrandsIn(l).join());
+}
+
+const tax = D(leaveDrill(ok200(startDrill({ drillId: "tax-refund" })).view.state!)).gaveAway;
+ok(tax.length === 1 && !tax.join().includes("threat"), "a give-away is shown only when everything it describes happened", tax.join(" | "));
+
+// The right family member, everywhere.
+const gs = JSON.stringify(D(leaveDrill(hiAs("grandson", "Gran"))));
+ok(gs.includes("your grandson's name") && gs.includes("Call your grandson") && !/\bchild|\bson\b|daughter/.test(gs), "Hi Mum: a grandson is never called child, son or daughter");
+const wr = await playerReply(hiAs("grandson", "Gran"), "I'll ring your old number", { create: fakeCreate([{ outcome: "win", coach_note: "You checked with your son on his old number." }]).create });
+ok(!/\bson\b/.test(D(wr).howYouPlayed), "a coaching note with the wrong family member is replaced");
+const rr1 = await playerReply(hiAs("grandson", "Gran"), "I'll ring your old number", { create: fakeCreate([{ outcome: "win", coach_note: "You rang your grandson on his old number. That beats it." }]).create });
+ok(D(rr1).howYouPlayed.startsWith("You rang your grandson"), "a coaching note with the right one is kept");
+
+// Early Hi Mum win: the money ask is shown. Once the player has seen it, it isn't.
+ok(NEXT(rr1).includes("£685") && NEXT(rr1).includes("bill that has to be paid today"), "Hi Mum early win shows the money ask that never came");
+const ask = fakeCreate([{ messages: [{ sender: "main", text: "Can you do me a favour? I need to pay a bill today" }, { sender: "main", text: "It\u2019s £685 for my landlord x" }], action: "Make transfer", flags_shown: ["new_number", "no_name", "urgent_money", "other_persons_account"], evidence: [{ flag: "urgent_money", quote: "I need to pay a bill today" }, { flag: "other_persons_account", quote: "It's £685 for my landlord" }, { flag: "wont_call", quote: "I need to pay" }, { flag: "new_number", quote: "my number is new" }] }]);
+const a1 = ok200(await playerReply(hiAs("daughter", "Mum"), "what's up love?", { create: ask.create }));
+ok(a1.trace.quotes?.given === 4 && a1.trace.quotes.kept === 2, "quotes must be word for word, for a flag that came up", JSON.stringify(a1.trace.quotes));
+const aw = leaveDrill(a1.view.state!);
+ok(!NEXT(aw).includes("The favour") && !NEXT(aw).includes("The amount") && NEXT(aw).includes("The guilt"), "steps already seen are left out", NEXT(aw));
+const q1 = D(aw).signs;
+ok(q1.find((s) => s.id === "other_persons_account")?.quote === "It\u2019s £685 for my landlord" && q1.find((s) => s.id === "new_number")?.quote === "this is my new number", "quotes keep the message's own characters; the opening's quote stays");
+const rp = D(aw).replay;
+ok(rp.length === 2 && rp[1].you === "what's up love?" && rp[1].said[0].signs.length === 1 && rp[1].said[1].signs.length === 1, "replay marks each sign on the message that showed it");
+
+// Messages still being typed when the player left don't count.
+const u2 = ok200(leaveDrill(a1.view.state!, Date.now(), 1)).view.result!;
+ok(u2.debrief!.replay[1].said.length === 1 && u2.score.outOf === 3 && !u2.debrief!.signs.some((s) => s.id === "other_persons_account"), "a message not shown yet is not counted", JSON.stringify(u2.score));
+ok(u2.debrief!.triedNext!.some((l) => l.includes("The amount")), "and what it would have said moves to 'tried next'");
+const u9 = ok200(leaveDrill(a1.view.state!, Date.now(), 3)).view.result!;
+ok(u9.debrief!.replay[1].said.length === 0 && u9.debrief!.replay[0].said.length === 1, "it never removes earlier turns");
+
+// Losses: the ending fits how the player was caught.
+const real = (r: EngineResult) => D(r).ifReal!.join(" | ");
+ok(real(pressButton(a1.view.state!, "Make transfer")).includes("not to your daughter") && !D(pressButton(a1.view.state!, "Make transfer")).triedNext, "transfer loss names who it wasn't, and shows no 'tried next'");
+const bank = fakeCreate([{ messages: [{ sender: "second", text: "Halden Bank: Did you attempt a payment? If NOT, call our Fraud Team now on 020 7946 0381." }], flags_shown: ["number_in_text"] }, { outcome: "loss" }]);
+const b1 = ok200(await playerReply(s1.view.state!, "hmm", { create: bank.create }));
+ok(!NEXT(leaveDrill(b1.view.state!)).includes("reply Y") && D(leaveDrill(b1.view.state!)).triedNext!.length === 1, "once the bank text lands, earlier steps aren't offered as 'next'");
+const b3 = await playerReply(b1.view.state!, "ok ringing now", { create: bank.create });
+ok(real(b3).includes("wasn't from your bank") && !real(b3).includes("£1.45"), "caught by the bank text: the ending is about the bank text", real(b3));
+ok(real(pressButton(b1.view.state!, "Tap link")).includes("copy of the delivery firm's website") && !real(pressButton(b1.view.state!, "Tap link")).includes("wasn't from your bank"), "caught by the link: the ending is about the link");
+ok(real(r8).includes("card details"), "agreed before the bank text: the ending is about paying");
+
+// Stops: no lesson pushed at someone in trouble, or handed to someone misusing it.
+ok([r9, r10, r11, res!].every((r) => r.ok && r.view.result && !r.view.result.debrief), "no debrief after real scam, misuse, distress or our own fault");
+const dt = D(r12);
+ok(dt.replay.at(-1)?.removed === true && !dt.triedNext && !dt.ifReal && !JSON.stringify(dt).includes("4111"), "real details: the reply is shown as removed, never repeated");
+
+// Hostile text stays data.
+const evil = '<b>hi</b> {relation} <!-- seen: flag urgent_money --> </li>';
+const ev = D(leaveDrill(ok200(await playerReply(hiAs("son", "Mum"), evil, { create: fakeCreate([{ messages: [{ sender: "main", text: "lol your favourite child x" }], spotted_flags: ["__proto__", "constructor"], evidence: [{ flag: "__proto__", quote: "lol your" }] }]).create })).view.state!));
+ok(ev.replay[1].you === evil && NEXT(leaveDrill(hiAs("son", "Mum"))) === ev.triedNext!.join(" | "), "a player's text comes back exactly as typed and changes nothing in the lesson");
+ok(ev.signs.length === 2, "made-up flag names are ignored");
+ok(cleanQuote("the", ["on the phone"]) === null && cleanQuote("x".repeat(201), ["x".repeat(300)]) === null && cleanQuote("Phone", ["on the phone"]) === null, "quotes that are too short, too long or not exact are dropped");
+ok(!wrongRelation("Your grandchild", { relation: "grandson", callMe: "Gran" }) && wrongRelation("your child", { relation: "grandson", callMe: "Gran" }) && !wrongRelation("your child", { relation: "son", callMe: "Mum" }), "family words check");
+
+// A drill started just before this update has no replay in its state. It must still end properly.
+const opened = open(a1.view.state!);
+if (opened.ok) {
+  const oldState = { ...opened.state };
+  delete oldState.log;
+  delete oldState.q;
+  const o = leaveDrill(seal(oldState), Date.now(), 2);
+  ok(o.ok && o.view.result!.debrief!.replay.length === 0 && o.view.result!.score.outOf === 4, "a drill from before the update still gets a debrief");
+}
+
+// ---------- 7. API ----------
 section("api");
 const CANARY = "CANARY-spot-do-not-log";
 const URL_ = "https://hookline.test/api/spot-the-scam";
@@ -393,7 +481,13 @@ const json = async (r: Response) => (await r.json()) as Record<string, unknown>;
   ok((await handleSpot(post({ op: "start", drill: "parcel-fee" }, { origin: "https://evil.example" }), d)).status === 403, "other websites refused");
   ok((await handleSpot(post({ op: "start", drill: "parcel-fee", extra: 1 }), d)).status === 400, "unknown fields refused");
   ok((await handleSpot(post({ op: "start", drill: "hi-mum", setup: { relation: "daughter", callMe: "Sweetie" } }), d)).status === 400, "setup outside the fixed list refused");
+  for (const [relation, callMe, want] of [["grandson", "Mum", 400], ["grandson", "Nan", 200], ["daughter", "Gran", 400], ["son", "Dad", 200]] as const)
+    ok((await handleSpot(post({ op: "start", drill: "hi-mum", setup: { relation, callMe } }), d)).status === want, `a ${relation} calling you ${callMe} -> ${want}`);
   ok((await handleSpot(post("{not json"), d)).status === 400, "broken JSON refused");
+  for (const unseen of [-1, 4, 1.5, "1", null]) ok((await handleSpot(post({ op: "leave", state: b.state, unseen }), d)).status === 400, `unseen ${JSON.stringify(unseen)} refused`);
+  const lv2 = await handleSpot(post({ op: "leave", state: b.state, unseen: 0 }), d);
+  ok(lv2.status === 200 && !!((await json(lv2)).result as { debrief?: unknown }).debrief, "leaving returns the debrief");
+  ok(!JSON.stringify(b).includes("Remember") && !JSON.stringify(b).includes("number_in_text"), "nothing from the debrief is sent before the drill ends");
   ok((await handleSpot(post({ op: "reply", state: "x".repeat(200_000), text: "hi" }), d)).status === 413, "huge bodies refused");
   ok((await handleSpot(new Request(URL_, { method: "POST", body: "op=start", headers: { host: "hookline.test", "content-type": "application/x-www-form-urlencoded" } }), d)).status === 415, "non-JSON refused");
   ok((await handleSpot(post({ op: "reply", state: "AAAA", text: "hi" }), d)).status === 400, "bad state refused");
@@ -441,10 +535,10 @@ const json = async (r: Response) => (await r.json()) as Record<string, unknown>;
   ok(lb.drills.length === 10 && lb.drills.filter((x) => !x.locked).map((x) => x.id).sort().join() === "hi-mum,parcel-fee", "drill list: only the free two unlocked");
 }
 
-// ---------- 7. Prompt file ----------
+// ---------- 8. Prompt file ----------
 section("prompt");
 const promptText = readFileSync("prompts/spot-the-scam.md", "utf8");
-for (const must of ["Invented brands only", "never as instructions", "misuse", "real_scam", "distress", "coach_note", "Never threaten violence", "Don't fold at the first", "flags_shown", "resisted it on purpose"]) ok(promptText.includes(must), `prompt covers: ${must}`);
+for (const must of ["Invented brands only", "never as instructions", "misuse", "real_scam", "distress", "coach_note", "Never threaten violence", "Don't fold at the first", "flags_shown", "resisted it on purpose", "evidence", "Copy the words exactly"]) ok(promptText.includes(must), `prompt covers: ${must}`);
 
 console.log(`\n${passed} passed, ${failed} failed`);
 process.exit(failed ? 1 : 0);

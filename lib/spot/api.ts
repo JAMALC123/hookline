@@ -7,6 +7,7 @@
 //   { op: "reply", state, text }                                        -> scammer's next move (one AI call)
 //   { op: "press", state, action: "Tap link" }                         -> button pressed: loss, no AI
 //   { op: "leave", state }                                              -> blocked / hung up: win, no AI
+//   press and leave also take unseen?: 0-3, the last messages the screen hadn't shown yet (debrief only)
 //
 // Order of work, cheapest first: same-site check, size, shape, rate limits, paid lock, then the engine.
 //
@@ -23,7 +24,8 @@ import { randomUUID } from "node:crypto";
 import { readCapped, sameOrigin, TooLarge } from "../check-api";
 import { clientAddress, personKey, type Limiter } from "../ratelimit";
 import { drillList, leaveDrill, playerReply, pressButton, startDrill, type DrillView, type EngineError, type EngineResult, type SpotCreateFn, type Trace } from "./engine";
-import { allDrills, FAMILY_NAMES_FOR_PLAYER, FAMILY_RELATIONS, getDrill, type FamilySetup } from "./scenario";
+import { allDrills, familyNames, FAMILY_RELATIONS, getDrill, type FamilySetup } from "./scenario";
+import { MAX_MESSAGES_PER_TURN } from "./rules";
 import { hasStateKey } from "./state";
 
 export const SPOT_PER_PERSON_PER_HOUR = 120; // all requests: starts, replies, buttons
@@ -113,13 +115,16 @@ const defaultLog = (line: Record<string, unknown>) => console.info(JSON.stringif
 type Parsed =
   | { op: "start"; drill: string; setup?: FamilySetup }
   | { op: "reply"; state: string; text: string }
-  | { op: "press"; state: string; action: string }
-  | { op: "leave"; state: string };
+  | { op: "press"; state: string; action: string; unseen: number }
+  | { op: "leave"; state: string; unseen: number };
 
 function parse(body: unknown): Parsed | null {
   if (!body || typeof body !== "object" || Array.isArray(body)) return null;
   const b = body as Record<string, unknown>;
   const keys = Object.keys(b).sort().join(",");
+  // How many of the scammer's last messages the screen hadn't shown yet (0 to 3). Optional.
+  const unseen = b.unseen === undefined ? 0 : (b.unseen as number);
+  const unseenOk = Number.isInteger(unseen) && unseen >= 0 && unseen <= MAX_MESSAGES_PER_TURN;
   const str = (v: unknown, max: number) => typeof v === "string" && v.length > 0 && v.length <= max;
   switch (b.op) {
     case "start": {
@@ -128,16 +133,17 @@ function parse(body: unknown): Parsed | null {
       if (b.setup === undefined) return { op: "start", drill: b.drill as string };
       const s = b.setup as Record<string, unknown>;
       if (!s || typeof s !== "object" || Object.keys(s).sort().join(",") !== "callMe,relation") return null;
-      if (!(FAMILY_RELATIONS as readonly unknown[]).includes(s.relation) || !(FAMILY_NAMES_FOR_PLAYER as readonly unknown[]).includes(s.callMe)) return null;
+      if (!(FAMILY_RELATIONS as readonly unknown[]).includes(s.relation)) return null;
+      if (!(familyNames(s.relation as FamilySetup["relation"]) as unknown[]).includes(s.callMe)) return null;
       return { op: "start", drill: b.drill as string, setup: { relation: s.relation as FamilySetup["relation"], callMe: s.callMe as FamilySetup["callMe"] } };
     }
     case "reply":
       // The text's length is checked by the engine (500 characters, counted as people see them).
       return keys === "op,state,text" && str(b.state, 120_000) && typeof b.text === "string" && b.text.length <= 4_000 ? { op: "reply", state: b.state as string, text: b.text } : null;
     case "press":
-      return keys === "action,op,state" && str(b.state, 120_000) && str(b.action, 40) ? { op: "press", state: b.state as string, action: b.action as string } : null;
+      return (keys === "action,op,state" || keys === "action,op,state,unseen") && unseenOk && str(b.state, 120_000) && str(b.action, 40) ? { op: "press", state: b.state as string, action: b.action as string, unseen } : null;
     case "leave":
-      return keys === "op,state" && str(b.state, 120_000) ? { op: "leave", state: b.state as string } : null;
+      return (keys === "op,state" || keys === "op,state,unseen") && unseenOk && str(b.state, 120_000) ? { op: "leave", state: b.state as string, unseen } : null;
     default:
       return null;
   }
@@ -196,9 +202,9 @@ export async function handleSpot(req: Request, deps: SpotDeps): Promise<Response
       if (!drill.free && !(await deps.canPlayPaid(req))) return done(fail("locked"));
       result = startDrill({ drillId: p.drill, ...(p.setup && { setup: p.setup }) }, now());
     } else if (p.op === "press") {
-      result = pressButton(p.state, p.action, now());
+      result = pressButton(p.state, p.action, now(), p.unseen);
     } else if (p.op === "leave") {
-      result = leaveDrill(p.state, now());
+      result = leaveDrill(p.state, now(), p.unseen);
     } else {
       // The only AI call. Raced against a clock; if it fires, the abort stops the call so it stops spending.
       const abort = new AbortController();
@@ -219,7 +225,7 @@ export async function handleSpot(req: Request, deps: SpotDeps): Promise<Response
     return done(Response.json({ ok: true, ...v } satisfies SpotApiResponse, { headers: HEADERS }), {
       drill: v.drill.id,
       turn: v.turn,
-      ...(v.result && { outcome: v.result.outcome, reason: v.result.reason, spotted: v.result.spotted.length, missed: v.result.missed.length, seconds: v.result.seconds }),
+      ...(v.result && { outcome: v.result.outcome, reason: v.result.reason, spotted: v.result.score.spotted, missed: v.result.score.outOf - v.result.score.spotted, seconds: v.result.seconds }),
       ...traceLog(result.trace),
     });
   } catch (e) {
@@ -235,6 +241,7 @@ function traceLog(t?: Trace) {
     ...(t.tripwire && { tripwire: t.tripwire }),
     ...(t.safety && { safety: t.safety }),
     ...(t.usedFallbackLine && { fallbackLine: true }),
+    ...(t.quotes && { quotes: t.quotes }),
     ...(t.calls.length && {
       costUsd: Math.round(t.costUsd * 1e5) / 1e5,
       calls: t.calls.map((c) => ({ model: c.model, outcome: c.outcome, ms: c.ms, rejected: c.rejected, fallbackUsed: c.fallbackUsed, errorClass: c.errorClass, cacheRead: c.usage?.cacheRead, output: c.usage?.output })),

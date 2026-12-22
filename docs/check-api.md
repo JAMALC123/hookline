@@ -15,7 +15,7 @@
 | Status | error | When |
 | --- | --- | --- |
 | 400 | bad_request | Empty, broken or unexpected input |
-| 403 | bad_origin | Sent from another website |
+| 403 | bad_origin | Sent from another website. In development only, a Codespace's own forwarded address also counts as ours |
 | 413 | too_large | Over 5,000 characters or 4 MB |
 | 415 | unsupported_type | Not JSON or a form, or not a real image |
 | 422 | unreadable | Screenshot couldn't be read: ask for the text. Never a guessed verdict |

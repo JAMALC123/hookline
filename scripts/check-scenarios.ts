@@ -20,6 +20,7 @@ const SECTIONS = [
   "Win",
   "Loss",
   "Debrief",
+  "Debrief details",
 ];
 // Sections the scammer "says" or "shows". Real brands are banned here; the debrief may name real help routes.
 const SCAMMER_SECTIONS = ["Persona", "Opening message", "How the scammer plays it"];
@@ -80,6 +81,10 @@ for (const d of drills) {
   const debrief = d.sections.get("Debrief") ?? "";
   for (const part of DEBRIEF_PARTS) if (!debrief.includes(`### ${part}`)) errs.push(`debrief missing "${part}"`);
   const gaveAway = debrief.split("### The 3 things that gave it away")[1]?.split("###")[0] ?? "";
+  // The step 3.5 words are checked by the engine's parser below. Here: no verdict of "safe", and short enough to read.
+  const details = d.sections.get("Debrief details") ?? "";
+  if (/\b(?:is|are|it's|you're|now|completely|perfectly) safe\b/i.test(debrief + details)) errs.push("the debrief must never say something is safe");
+  for (const l of details.replace(/<!--[\s\S]*?-->/g, "").split("\n")) if (l.length > 260) errs.push(`too long: "${l.slice(0, 40)}..."`);
   if ((gaveAway.match(/^\d\. /gm) ?? []).length !== 3) errs.push("debrief needs exactly 3 give-aways");
 
   // Red flags: stable ids in backticks, unique.

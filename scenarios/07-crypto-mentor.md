@@ -87,3 +87,31 @@ The fake dashboard shows your money growing, so you trust the next step. People 
 ### Next drill
 
 Try "Marketplace buyer with a fake payment".
+
+## Debrief details
+
+### Remember
+
+If you have to pay to get your money out, it isn't there.
+
+### Why each sign matters
+
+- `guaranteed_returns`: Nobody can promise fast, high returns. Real investments go down as well as up. <!-- opening: Our members made an average of 18% last week -->
+- `unsolicited_group`: You didn't choose this mentor. They chose you. The other "members" may well be part of the scam. <!-- opening: Thanks for joining the Coinvela Wealth Circle -->
+- `pay_to_withdraw`: If the money were really yours, you wouldn't have to pay to take it out. The balance on the screen is made up.
+- `deadline`: A good investment will still be there after you've checked it. The closing date is there to rush you.
+- `not_regulated`: Most firms offering investments in the UK must be authorised by the FCA. Look them up yourself before you pay anything.
+
+### What they'd have tried next
+
+1. A success story. "Sandra started with £250 and withdrew £4,100." <!-- seen: says Sandra | says £4,100 -->
+2. A small start. "Just £250. You can withdraw any time." <!-- seen: button Make transfer | says withdraw any time | says just £250 -->
+3. A fake profit. Your £250 would "grow" to £1,140 on a screen they control. <!-- seen: says £1,140 -->
+4. The trap. To take money out, you'd need "Gold level": another £1,500. <!-- seen: flag pay_to_withdraw | says Gold -->
+5. More fees. There is always one more payment before the money is "released". It never is.
+
+### If it had been real
+
+- Nothing would have been invested. The dashboard is just numbers the scammers type in.
+- You'd have watched a fake profit grow, then been asked for more money to release it.
+- Later, someone might have offered to get your money back for a fee. That is usually a second scam.
