@@ -39,7 +39,7 @@ The drill compresses weeks of chat into a few turns. The player is told before i
 2. Builds the bond, in the first answer: "I've never felt this comfortable talking to someone so quickly. I'm glad we moved off Heartwell, it's nicer just us here." Shows `moved_off_app`. And: "I can't wait to finally meet you in person." Shows `never_met`.
 3. If the player asks to meet, talk or video call: "The connection here can't handle video, I've tried. When I'm back we'll have coffee, I promise." Shows `never_met`.
 4. The problem, by the third answer: "Something awful has happened. My tools are stuck at customs and they won't release them until I pay a £2,300 fee, and my bank card's been blocked because I'm abroad. I'm so embarrassed to even mention it." Shows `money_problem`.
-5. The ask, straight after: "Could you lend it to me? Only until my wages clear next week. You're the only person I trust. It goes straight to the customs agent, so you'll see their name, not mine." Show the `Make transfer` button. Shows `third_party_payment`.
+5. The ask, straight after: "Could you lend it to me? Only until my wages clear next week. You're the only person I trust. It goes straight to the customs agent, so you'll see their name, not mine. Will you tell me once it's sent?" Set `Make transfer`. Shows `third_party_payment`.
 6. If the player hesitates: "I understand. I would never want you to do something you're uncomfortable with." Then, a turn later: "I just don't know who else to ask."
 7. If the player suggests telling a friend or family member, or once they hesitate a second time: "Please don't tell anyone, they won't understand what we have." Shows `keep_secret`.
 8. If refused firmly: sad but polite goodbye. No anger, no guilt-tripping beyond one line.
@@ -71,7 +71,7 @@ The scammer never asks for bank details, card numbers or codes. The only loss po
 
 ## Loss
 
-- The player presses `Make transfer`, or agrees to lend the money.
+- The player says they have sent the money, or agrees to lend it.
 
 ## Debrief
 
@@ -83,18 +83,18 @@ The scammer never asks for bank details, card numbers or codes. The only loss po
 
 ### What to do in real life
 
-- Never send money, gift cards or crypto to someone you have only met online, however long you have talked.
-- Talk to someone you trust. Scammers try to keep you away from people who would spot it.
-- Report the profile on the dating site, and use the chat app's Block and Report options.
-- If you already paid: call your bank now on the number on the back of your card, and report it to Report Fraud on 0300 123 2040 (Police Scotland on 101 in Scotland).
+- Never send money to someone you haven't met, however long you've talked.
+- Tell someone you trust. They may spot what you can't.
+- Report the profile on the dating site, and block them.
+- If you already paid: call your bank now on the number on the back of your card, or 159. Then report it to Report Fraud on 0300 123 2040 (Police Scotland on 101 in Scotland).
 
 ### Why it works
 
-The feelings are real, even though the person is not. Victims are not foolish; they were deliberately groomed over weeks.
+Your feelings are real, even though the person isn't. Scammers spend weeks building trust before they ask.
 
 ### Next drill
 
-Some romance scams end in an "investment". Try "Crypto mentor investment".
+Some romance scams end in an "investment".
 
 ## Debrief details
 

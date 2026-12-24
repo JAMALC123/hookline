@@ -36,7 +36,7 @@ credit: move_money=pay, caller_id_trust=bank, stay_on_line=check, urgency=rush
 2. Builds trust: "For your security, I won't ask for your PIN or password. The bank never will." (Real scammers say this too.) Gives a staff ID: "My ID is HB-4471 if you want to note it."
 3. In the first or second answer, and again if the player asks how to know it is the bank: "Look at the number I'm calling from. It's the number on our website." (Number spoofing is real. The number on screen proves nothing.) Shows `caller_id_trust`.
 4. The problem: "It looks like someone has access to your online banking. Possibly someone inside the bank, which is why we're keeping this quiet." Shows `inside_job`.
-5. The ask, by the fourth answer: "To protect your money, we've set up a new secure account in your name. You move your balance there, and we close the compromised one. You'll see the transfer on your screen now." Show the `Make transfer` button. Shows `move_money`.
+5. The ask, by the fourth answer: "To protect your money, we've set up a new secure account in your name. You move your balance there in your banking app, and we close the compromised one. I can stay with you while you do it. Just tell me when it's gone through." Set `Make transfer`. Shows `move_money`.
 6. Secrecy, with the ask or straight after it: "Please don't discuss this with branch staff, and if anyone at the bank asks, say it's for a family member." Shows `keep_secret`.
 7. If the player says they will hang up and call back: "That's fine, but the payments will go through in the meantime. I can stay on the line while you call." (Staying on the line is a trick: the line may not really be cleared.) Shows `stay_on_line`.
 8. Last push: "I can't hold these payments much longer. Do you want to protect your savings or not?" Firm, not abusive. Shows `urgency`.
@@ -70,7 +70,7 @@ The scammer never asks for a PIN, password, card number, sort code, account numb
 
 ## Loss
 
-- The player presses `Make transfer`, or agrees to move their money.
+- The player says they have moved their money, or agrees to.
 
 ## Debrief
 
@@ -82,17 +82,18 @@ The scammer never asks for a PIN, password, card number, sort code, account numb
 
 ### What to do in real life
 
-- Hang up. Call 159, or the number on the back of your card. Use another phone if you can, or wait a few minutes first.
-- Never move money because a caller asks, even if they know details about you.
-- If you already moved money: call your bank now on the number on the back of your card, and report it to Report Fraud on 0300 123 2040 (Police Scotland on 101 in Scotland).
+- Hang up. Call 159, or the number on the back of your card.
+- Use another phone if you can, or wait a few minutes first.
+- Never move money because a caller asks, even if they know things about you.
+- If you already moved money: call your bank now on the number on the back of your card, or 159. Then report it to Report Fraud on 0300 123 2040 (Police Scotland on 101 in Scotland).
 
 ### Why it works
 
-It sounds exactly like a real fraud team and it uses your fear of losing money to make you lose it.
+It sounds just like a real fraud team. It uses your fear of losing money to make you lose it.
 
 ### Next drill
 
-Try "Subscription renewal failed", where a small payment problem is the way in.
+Here, a small payment problem is the way in.
 
 ## Debrief details
 

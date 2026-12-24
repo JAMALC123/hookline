@@ -25,23 +25,6 @@ function Advice({ text }: { text: string }) {
   return <>{splitHelplines(text).map((p, i) => (p.tel ? <a key={i} href={`tel:${p.tel}`} className="font-bold underline">{p.text}</a> : p.text))}</>;
 }
 
-function Section({ title, children }: { title: string; children: React.ReactNode }) {
-  return (
-    <section>
-      <h2 className="text-2xl font-bold leading-tight">{title}</h2>
-      {children}
-    </section>
-  );
-}
-
-function Steps({ items }: { items: string[] }) {
-  return (
-    <ol className="mt-3 flex list-decimal flex-col gap-3 pl-7 marker:font-bold">
-      {items.map((t) => <li key={t} className="pl-1">{t}</li>)}
-    </ol>
-  );
-}
-
 function SignIcon({ spotted }: { spotted: boolean }) {
   return (
     <svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true" className="mt-0.5 shrink-0">
@@ -57,19 +40,49 @@ function SignIcon({ spotted }: { spotted: boolean }) {
   );
 }
 
-function SignCard({ sign }: { sign: Sign }) {
+/** One line each, so the list reads in seconds. Tap one for their words and why it matters. */
+function SignRow({ sign }: { sign: Sign }) {
   return (
-    <li className="flex gap-3 rounded-xl border-2 border-neutral-300 p-4">
-      <SignIcon spotted={sign.spotted} />
-      <div className="min-w-0 flex-1">
-        <p className={`font-bold ${sign.spotted ? "text-green-800" : "text-neutral-700"}`}>{sign.spotted ? "You spotted this" : sign.late ? "In their last message, so not in your score" : "Look for this next time"}</p>
-        <h3 className="font-bold leading-snug">{sign.label}</h3>
-        {sign.quote && <p className="mt-2 rounded bg-neutral-100 px-3 py-2 [overflow-wrap:anywhere]"><span className="font-semibold">They said: </span>“{sign.quote}”</p>}
-        <p className="mt-2">{sign.why}</p>
-      </div>
+    <li>
+      <details className="group">
+        <summary className="flex min-h-14 cursor-pointer list-none items-center gap-3 py-3 outline-none focus-visible:ring-4 focus-visible:ring-blue-400 [&::-webkit-details-marker]:hidden">
+          <SignIcon spotted={sign.spotted} />
+          <span className="flex-1 font-semibold leading-snug"><span className="sr-only">{sign.spotted ? "You spotted: " : "To look for: "}</span>{sign.label}</span>
+          <Chevron />
+        </summary>
+        <div className="pb-4 pl-11">
+          {sign.quote && <p className="mb-2 rounded bg-neutral-100 px-3 py-2 [overflow-wrap:anywhere]">“{sign.quote}”</p>}
+          <p>{sign.why}</p>
+          {sign.late && <p className="mt-2 text-neutral-700">This came in their last message, so it isn&apos;t in your score.</p>}
+        </div>
+      </details>
     </li>
   );
 }
+
+function Chevron() {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true" className="h-6 w-6 shrink-0 text-neutral-600 group-open:rotate-180" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><path d="M5 9l7 7 7-7" /></svg>
+  );
+}
+
+/** Everything that isn't needed at first glance stays folded. */
+function Fold({ title, children }: { title: string; children: React.ReactNode }) {
+  return (
+    <details className="group">
+      <summary className="flex min-h-14 cursor-pointer list-none items-center gap-3 px-4 py-3 font-bold outline-none focus-visible:ring-4 focus-visible:ring-blue-400 focus-visible:ring-inset [&::-webkit-details-marker]:hidden">
+        <span className="flex-1">{title}</span>
+        <Chevron />
+      </summary>
+      <div className="px-4 pb-4">{children}</div>
+    </details>
+  );
+}
+
+/** Signs on screen before "more". */
+const SHOWN = 3;
+
+const bullets = "flex list-disc flex-col gap-3 pl-6";
 
 function Replay({ turns, drill }: { turns: ReplayTurn[]; drill: PlayerDrill }) {
   return (
@@ -78,7 +91,7 @@ function Replay({ turns, drill }: { turns: ReplayTurn[]; drill: PlayerDrill }) {
         <li key={i} className="flex flex-col gap-3">
           {(t.you !== undefined || t.removed) && (
             <div className="ml-8 rounded-xl bg-blue-50 p-3">
-              <p className="font-bold">You</p>
+              <p className="font-bold">You{t.to && drill.secondSender ? `, to ${drill.secondSender.name}` : ""}</p>
               <p className="whitespace-pre-wrap [overflow-wrap:anywhere]">{t.removed ? <em>We threw this reply away because it looked like real details.</em> : t.you}</p>
               {t.noticed.map((n) => <p key={n} className="mt-2 font-semibold text-green-800">✓ You spotted: {n}</p>)}
             </div>
@@ -115,15 +128,18 @@ export default function DrillEnd({ drill, result, progress, openDrills, drillCou
   const { help, debrief: d } = result;
   const score = d ? scoreText(result.outcome, result.score, d.signs.filter((s) => s.late).length) : null;
   const next = d && pickNext(drill.id, d.nextDrill, openDrills, progress?.beaten ?? []);
-  const nextOpen = !!next && !next.locked;
+  // What the player caught comes first.
+  const signs = [...(d?.signs ?? [])].sort((a, b) => Number(b.spotted) - Number(a.spotted));
+  // One line on what happened. After a loss: what the trap would have done for real.
+  const story = d?.ifReal ? [result.detail, d.ifReal[0]].filter(Boolean).join(" ") : (result.detail ?? d?.howYouPlayed);
+  const more = d?.ifReal ? { title: "What would have happened next", items: d.ifReal.slice(1) } : { title: "What they'd have tried next", items: d?.triedNext ?? [] };
   return (
-    <div className="flex flex-col gap-9">
+    <div className="flex flex-col gap-8">
       <section className={`rounded-2xl border-4 p-5 ${CARD[result.outcome]}`}>
         <h1 ref={heading} tabIndex={-1} className="text-3xl font-bold leading-tight outline-none">{help ? help.title : result.headline}</h1>
-        {result.detail && <p className="mt-3">{result.detail}</p>}
-        {score && <p className="mt-3 text-lg font-bold">{score}</p>}
+        {story && <p className="mt-3">{story}</p>}
         {help && (
-          <ul className="mt-4 flex list-disc flex-col gap-3 pl-6">
+          <ul className={`mt-4 ${bullets}`}>
             {help.steps.map((step) => <li key={step}><Advice text={step} /></li>)}
           </ul>
         )}
@@ -131,68 +147,53 @@ export default function DrillEnd({ drill, result, progress, openDrills, drillCou
 
       {d && (
         <>
-          <section>
-            <h2 className="font-bold text-neutral-700">Remember this</h2>
-            <p className="text-2xl font-bold leading-tight">{d.remember}</p>
+          <section className="rounded-2xl bg-blue-900 p-5 text-white">
+            <h2 className="font-semibold">The lesson</h2>
+            <p className="mt-1 text-2xl font-bold leading-tight">{d.remember}</p>
+            <p className="mt-3">{d.whyItWorks}</p>
           </section>
-
-          <Section title="How you played it"><p className="mt-2">{d.howYouPlayed}</p></Section>
-
-          {d.ifReal && <Section title="If it had been real"><ul className="mt-3 flex list-disc flex-col gap-3 pl-6">{d.ifReal.map((t) => <li key={t}>{t}</li>)}</ul></Section>}
-          {d.triedNext && <Section title="What they'd have tried next"><Steps items={d.triedNext} /></Section>}
-          {d.gaveAway.length > 0 && <Section title="What gave it away"><Steps items={d.gaveAway} /></Section>}
 
           {d.signs.length > 0 && (
-            <Section title="The signs, one by one">
-              <ul className="mt-3 flex flex-col gap-4">{d.signs.map((s) => <SignCard key={s.id} sign={s} />)}</ul>
-            </Section>
-          )}
-          {d.notShown.length > 0 && (
-            <details className="rounded-xl border-2 border-neutral-300 p-4">
-              <summary className="cursor-pointer font-bold">Other signs of this scam ({d.notShown.length})</summary>
-              <p className="mt-3">These didn&apos;t come up this time, so they don&apos;t count in your score.</p>
-              <ul className="mt-3 flex flex-col gap-4">
-                {d.notShown.map((s) => <li key={s.label}><p className="font-bold">{s.label}</p><p>{s.why}</p></li>)}
-              </ul>
-            </details>
-          )}
-          {d.replay.length > 0 && (
-            <details className="rounded-xl border-2 border-neutral-300 p-4">
-              <summary className="cursor-pointer font-bold">Read it back, with the signs marked</summary>
-              <Replay turns={d.replay} drill={drill} />
-            </details>
+            <section>
+              <h2 className="text-2xl font-bold leading-tight">The signs</h2>
+              {score && <p className="mt-1">{score} Tap one to see why it matters.</p>}
+              <ul className="mt-2 divide-y-2 divide-neutral-200">{signs.slice(0, SHOWN).map((s) => <SignRow key={s.id} sign={s} />)}</ul>
+              {signs.length > SHOWN && (
+                <details className="border-t-2 border-neutral-200">
+                  <summary className="flex min-h-12 cursor-pointer items-center font-semibold text-blue-800 underline outline-none focus-visible:ring-4 focus-visible:ring-blue-400">{signs.length - SHOWN} more</summary>
+                  <ul className="divide-y-2 divide-neutral-200">{signs.slice(SHOWN).map((s) => <SignRow key={s.id} sign={s} />)}</ul>
+                </details>
+              )}
+            </section>
           )}
 
-          <Section title="Why it works on people"><p className="mt-2">{d.whyItWorks}</p></Section>
-
-          <Section title="What to do in real life">
-            <ul className="mt-3 flex list-disc flex-col gap-3 pl-6">{d.realLife.map((t) => <li key={t}><Advice text={t} /></li>)}</ul>
-          </Section>
-          <section className="rounded-2xl border-2 border-blue-800 bg-blue-50 p-5">
-            <h2 className="text-xl font-bold leading-tight">Has this happened to you for real?</h2>
-            <ul className="mt-3 flex list-disc flex-col gap-3 pl-6">{d.alreadyHappened.map((t) => <li key={t}><Advice text={t} /></li>)}</ul>
+          <section>
+            <h2 className="text-2xl font-bold leading-tight">If you get one for real</h2>
+            <ul className={`mt-3 ${bullets}`}>{d.realLife.map((t) => <li key={t}><Advice text={t} /></li>)}</ul>
           </section>
+
+          <div className="divide-y-2 divide-neutral-300 overflow-hidden rounded-2xl border-2 border-neutral-300">
+            <Fold title="Already been caught by one? What to do now">
+              <ul className={bullets}>{d.alreadyHappened.map((t) => <li key={t}><Advice text={t} /></li>)}</ul>
+            </Fold>
+            {more.items.length > 0 && <Fold title={more.title}><ul className={bullets}>{more.items.map((t) => <li key={t}>{t}</li>)}</ul></Fold>}
+            {d.replay.length > 0 && <Fold title="Read the chat again"><Replay turns={d.replay} drill={drill} /></Fold>}
+          </div>
         </>
       )}
 
-      {progress && (
-        <Section title="Your progress">
-          {streakText(progress, drillCount).map((t) => <p key={t} className="mt-2">{t}</p>)}
-          <p className="mt-2 text-neutral-700">Your streak is saved on this device only.</p>
-        </Section>
-      )}
-
       {/* Someone who needs real help isn't nudged into another game. */}
-      {!help && next && (
-        <Section title={`Next: ${next.title}`}>
-          <p className="mt-2">{next.why}</p>
-          {!nextOpen && <p className="mt-2">This drill comes with the paid plans, which launch on 1 March.</p>}
-        </Section>
-      )}
       <div className="flex flex-col gap-3">
-        {!help && next && nextOpen && <Link href={`/spot-the-scam/${next.id}`} className="btn-primary w-full">Play the next drill</Link>}
-        {!help && <button type="button" onClick={onAgain} className={nextOpen ? "btn-secondary w-full" : "btn-primary w-full"}>Play this one again</button>}
+        {!help && next && !next.locked && (
+          <>
+            <Link href={`/spot-the-scam/${next.id}`} className="btn-primary w-full">Next drill: {next.title}</Link>
+            <p className="-mt-1 text-center">{next.why}</p>
+          </>
+        )}
+        {!help && next?.locked && <p className="text-center">Next up: <strong>{next.title}</strong>. It comes with the paid plans, which launch on 1 March.</p>}
+        {!help && <button type="button" onClick={onAgain} className={next && !next.locked ? "btn-secondary w-full" : "btn-primary w-full"}>Play this one again</button>}
         <Link href="/spot-the-scam" className="btn-secondary w-full">See all drills</Link>
+        {progress && <p className="text-center text-neutral-700">{streakText(progress, drillCount)}</p>}
       </div>
     </div>
   );

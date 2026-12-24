@@ -5,7 +5,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { canPlayPaid } from "@/lib/spot/access";
-import { allDrills, familyNames, FAMILY_RELATIONS, getDrill } from "@/lib/spot/scenario";
+import { allDrills, getDrill } from "@/lib/spot/scenario";
 import DrillPlayer from "../drill-player";
 import Shell from "../shell";
 
@@ -56,7 +56,6 @@ async function DrillContent({ params }: Pick<PageProps<"/spot-the-scam/[drill]">
       }}
       openDrills={[...allDrills().values()].filter((d) => d.free || canPlayPaid()).map((d) => ({ id: d.id, title: d.title }))}
       drillCount={allDrills().size}
-      {...(drill.playerSetup === "family" && { family: FAMILY_RELATIONS.map((relation) => ({ relation, names: familyNames(relation) })) })}
     />
   );
 }

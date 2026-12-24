@@ -4,7 +4,7 @@ import { MAX_REPLY_CHARS } from "../lib/spot/engine";
 import { allDrills } from "../lib/spot/scenario";
 import { addPlay, dayOf, parseProgress, recordPlay, type Store } from "../lib/spot/progress";
 import type { DrillResult } from "../lib/spot/engine";
-import { canRetry, markQuotes, pickNext, scoreText, streakText, CHANNEL_LABEL, OFFLINE, REPLY_MAX, splitHelplines, splitLinks, TEASER, typingMs } from "../lib/spot/ui";
+import { ACTIONS, EMOJI, canRetry, markQuotes, pickNext, scoreText, streakText, CHANNEL_LABEL, OFFLINE, REPLY_MAX, splitHelplines, splitLinks, TEASER, typingMs } from "../lib/spot/ui";
 
 let failed = 0;
 let passed = 0;
@@ -48,7 +48,7 @@ check("no quotes, no marks, nothing lost", marks("Hi <b>Mum</b>", ["", "nope"]) 
 check("an early win isn't scored as a fail", scoreText("win", { spotted: 0, outOf: 4 }) === "4 signs came up. You didn't need to name them to win.");
 check("no score when nothing came up", scoreText("win", { spotted: 0, outOf: 0 }) === null);
 check("signs in their last message: the score says what it counts", scoreText("win", { spotted: 4, outOf: 4 }, 1) === "You spotted all 4 signs that came up before your last reply.");
-check("a winner isn't shown a poor mark", scoreText("win", { spotted: 3, outOf: 6 }) === "You caught 3 signs, and that was enough. 3 more came up: see below." && scoreText("win", { spotted: 1, outOf: 2 }) === "You caught 1 sign, and that was enough. One more came up: see below.");
+check("a winner isn't shown a poor mark", scoreText("win", { spotted: 3, outOf: 6 }) === "You caught 3 signs, and that was enough." && scoreText("win", { spotted: 1, outOf: 2 }) === "You caught 1 sign, and that was enough.");
 check("part and full scores", scoreText("loss", { spotted: 2, outOf: 5 }) === "You spotted 2 of the 5 signs that came up." && scoreText("win", { spotted: 3, outOf: 3 }) === "You spotted all 3 signs that came up.");
 
 const free = [{ id: "hi-mum", title: "H" }, { id: "parcel-fee", title: "P" }];
@@ -79,7 +79,24 @@ recordPlay(res("win", "spotted_it"), "hi-mum", mem);
 check("only a date, counts and drill ids are saved", box.size === 1 && same(Object.keys(JSON.parse([...box.values()][0])).sort(), ["beaten", "best", "days", "last"]) && ![...box.values()][0].includes("CANARY"));
 const broken: Store = { getItem: () => { throw new Error("blocked"); }, setItem: () => { throw new Error("blocked"); } };
 check("blocked storage never breaks the ending", recordPlay(res("win", "spotted_it"), "hi-mum", broken)?.days === 1);
-check("streak words", streakText({ days: 3, best: 5, beaten: ["a"] }, 10).join(" ") === "3 days in a row. Your best is 5. You've beaten 1 of 10 drills.");
+const quick = new Map<string, string>();
+const quickPlay = recordPlay({ ...res("win", "walked_away"), turns: 0 }, "hi-mum", { getItem: (k) => quick.get(k) ?? null, setItem: (k, v) => void quick.set(k, v) });
+check("blocking before a single reply doesn't tick the drill off", quickPlay?.days === 1 && quickPlay.beaten.length === 0);
+check("streak words", streakText({ days: 3, beaten: ["a"] }, 10) === "3 days in a row · 1 of 10 drills beaten");
+
+// 6b. The screens feel like a phone: no clock, no box for the link, no "you can just block them".
+const read = (f: string) => readFileSync(`app/spot-the-scam/${f}`, "utf8");
+check("nobody is hurried", !/out of time|secondsLeft|endsAt/.test(read("phone.tsx") + read("drill-player.tsx")));
+check("the link has no box of its own", /onOpenLink\(p\.text\)/.test(read("phone.tsx")) && !/Tap link/.test(read("phone.tsx")));
+check("the start screen asks for nothing", !/type="radio"|<select|<input/.test(read("before-you-start.tsx")));
+check("every drill has its own emoji", new Set(drills.map((d) => EMOJI[d.id])).size === drills.length && drills.every((d) => EMOJI[d.id]));
+check("no game buttons in the chat", !/ActionButton|ACTIONS|moves/.test(read("phone.tsx")));
+check("every action has words for the player", drills.every((d) => d.actions.every((a) => ACTIONS[a])));
+check("the start screen doesn't give the way out", !/block|hang up/i.test(read("before-you-start.tsx")) && /Never type real card numbers/.test(read("before-you-start.tsx")));
+for (const d of drills) {
+  const words = (s: string) => s.split(/\s+/).length;
+  check(`${d.id}: short enough to read`, words(d.details.remember) <= 13 && words(d.debrief.whyItWorks) <= 26 && d.debrief.realLife.length <= 4 && d.debrief.realLife.filter((l) => !/^If you (already|entered|shared)/.test(l)).every((l) => words(l) <= 20) && words(d.debrief.nextDrill) <= 12, [d.debrief.whyItWorks, ...d.debrief.realLife].map((l) => words(l)).join());
+}
 
 // 7. The screens' source: no injected HTML, nothing kept in the browser, no real links from AI text, never "safe".
 const DIR = "app/spot-the-scam";

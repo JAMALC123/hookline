@@ -7,7 +7,7 @@
 import { Fragment, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { charCount } from "@/lib/check-ui";
 import type { DrillChannel } from "@/lib/spot/scenario";
-import { REPLY_MAX, splitLinks } from "@/lib/spot/ui";
+import { REPLY_MAX, splitLinks, TAP_LINK } from "@/lib/spot/ui";
 import type { Line, PlayerDrill, PlayState, Thread } from "./drill-player";
 
 // ---------- The frame ----------
@@ -157,11 +157,11 @@ const LOOK: Record<DrillChannel, Look> = {
   call: { log: "bg-slate-900", theirs: "bg-slate-700 text-white", mine: "bg-sky-200 text-black", note: "text-slate-200" },
 };
 
-export function Conversation({ drill, s, onSend, onPress, onLeave, onSwitch, onSeeResult, onQuit }: {
+export function Conversation({ drill, s, onSend, onOpenLink, onLeave, onSwitch, onSeeResult, onQuit }: {
   drill: PlayerDrill;
   s: PlayState;
   onSend: (text: string) => void;
-  onPress: (action: string) => void;
+  onOpenLink: (address: string) => void;
   onLeave: () => void;
   onSwitch: (t: Thread) => void;
   onSeeResult: () => void;
@@ -177,13 +177,13 @@ export function Conversation({ drill, s, onSend, onPress, onLeave, onSwitch, onS
   const lines = s.lines.filter((l) => l.thread === s.viewing);
   // Reading an automatic text: it can't be answered, so offer the way back to the chat instead.
   const reading = s.viewing === "second" && !!drill.secondSender?.notice;
-  const news: Thread = s.unread ? "second" : s.active;
-  const elsewhere = news !== s.viewing && !reading ? s.lines.findLast((l) => l.thread === news) : undefined;
+  const news = s.unread && s.unread !== s.viewing ? s.unread : null;
+  const newest = news && s.lines.findLast((l) => l.thread === news);
+  const other: Thread = s.viewing === "main" ? "second" : "main";
+  const twoChats = s.lines.some((l) => l.thread === other);
   const typing = s.typing === s.viewing;
   const over = s.result !== null;
   const canAct = !over && s.token !== null;
-  // Buttons the server offered without a message to hang them on.
-  const loose = s.buttons.filter((b) => !s.lines.some((l) => l.action === b));
 
   // Start (and change conversation) at the name of who is messaging, for screen readers and keyboards.
   useEffect(() => heading.current?.focus(), [s.viewing]);
@@ -202,10 +202,15 @@ export function Conversation({ drill, s, onSend, onPress, onLeave, onSwitch, onS
   return (
     <div className={`relative flex min-h-0 flex-1 flex-col ${look.log}`}>
       <PracticeStrip onQuit={onQuit}>
-        <Left repliesLeft={s.repliesLeft} endsAt={s.endsAt} over={over} />
+        {over ? " · drill over" : ` · ${s.repliesLeft} ${s.repliesLeft === 1 ? "reply" : "replies"} left`}
       </PracticeStrip>
 
       <header className={`flex shrink-0 items-center gap-3 border-b px-4 py-2 ${call ? "border-slate-700 bg-slate-800 text-white" : "border-neutral-300 bg-neutral-50"}`}>
+        {twoChats && !reading && (
+          <button type="button" onClick={() => onSwitch(other)} aria-label={`Go to the messages from ${senderOf(other).name}`} className="-ml-3 -mr-2 flex h-12 w-10 shrink-0 items-center justify-center rounded-lg text-blue-800 outline-none focus-visible:ring-4 focus-visible:ring-blue-400">
+            <svg viewBox="0 0 24 24" aria-hidden="true" className="h-7 w-7" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><path d="M15 4l-8 8 8 8" /></svg>
+          </button>
+        )}
         <Avatar name={sender.name} />
         <div className="min-w-0 flex-1">
           <h1 ref={heading} tabIndex={-1} className="font-bold leading-tight outline-none [overflow-wrap:anywhere]">{sender.name}</h1>
@@ -227,14 +232,13 @@ export function Conversation({ drill, s, onSend, onPress, onLeave, onSwitch, onS
       </header>
 
       {/* A text from a different number drops in from the top, as on a real phone. */}
-      <p role="status" className="sr-only">{elsewhere ? `New message from ${senderOf(news).name}` : ""}</p>
-      {elsewhere && (
+      <p role="status" className="sr-only">{news ? `New message from ${senderOf(news).name}` : ""}</p>
+      {news && newest && (
         <button type="button" onClick={() => onSwitch(news)} className="spot-notify mx-3 mt-3 flex shrink-0 items-start gap-3 rounded-2xl border-2 border-neutral-400 bg-white p-3 text-left text-black shadow-xl outline-none focus-visible:ring-4 focus-visible:ring-blue-400">
           <Avatar name={senderOf(news).name} />
           <span className="min-w-0 flex-1">
-            <span className="block font-bold leading-tight">New message from {senderOf(news).name}</span>
-            <span className="line-clamp-3 [overflow-wrap:anywhere]">{elsewhere.text}</span>
-            <span className="block font-bold text-blue-800 underline">Open</span>
+            <span className="flex items-baseline justify-between gap-2"><span className="font-bold leading-tight">{senderOf(news).name}</span><span className="text-[0.9rem] text-neutral-700">now</span></span>
+            <span className="line-clamp-3 [overflow-wrap:anywhere]">{newest.text}</span>
           </span>
         </button>
       )}
@@ -243,7 +247,7 @@ export function Conversation({ drill, s, onSend, onPress, onLeave, onSwitch, onS
         <div className="mt-auto flex flex-col gap-2">
           <p className={`text-center text-[0.9rem] ${look.note}`}>{call ? "What they say appears here" : `Today ${clock(new Date(s.startedAt))}`}</p>
           {lines.map((l) => (
-            <Bubble key={l.id} line={l} look={look} buttons={canAct ? s.buttons : []} them={sender.name} onPress={onPress} onRetry={s.error?.restart ? undefined : () => onSend(l.text)} />
+            <Bubble key={l.id} line={l} look={look} tappable={canAct && s.buttons.includes(TAP_LINK)} them={sender.name} onOpenLink={onOpenLink} onRetry={s.error?.restart ? undefined : () => onSend(l.text)} />
           ))}
           {typing && (
             <p className={`spot-in self-start rounded-2xl rounded-bl-md px-4 py-3 ${look.theirs}`}>
@@ -270,25 +274,13 @@ export function Conversation({ drill, s, onSend, onPress, onLeave, onSwitch, onS
         ) : (
           <>
             {s.error && <p role="alert" className="mb-2 rounded-lg bg-red-50 px-3 py-2 text-red-950">{s.error.message}</p>}
-            {loose.length > 0 && canAct && (
-              <div className="mb-2 flex flex-wrap gap-2">
-                {loose.map((b) => <ActionButton key={b} action={b} onPress={onPress} />)}
-              </div>
-            )}
             {reading ? (
               <>
                 <p className="mb-2 text-center">This is an automatic text. You can&apos;t reply to it.</p>
                 <button type="button" className="btn-primary w-full" onClick={() => onSwitch("main")}>Back to the chat</button>
               </>
-            ) : elsewhere && !s.unread ? (
-              <button type="button" className="btn-secondary w-full" onClick={() => onSwitch(s.active)}>Go to the new message</button>
             ) : (
               <Composer channel={drill.channel} waiting={s.waiting} onSend={onSend} />
-            )}
-            {!elsewhere && !reading && s.lines.some((l) => l.thread !== s.viewing) && drill.secondSender && (
-              <button type="button" className="mt-1 min-h-11 w-full font-semibold text-blue-800 underline" onClick={() => onSwitch(s.viewing === "main" ? "second" : "main")}>
-                Read the messages from {senderOf(s.viewing === "main" ? "second" : "main").name}
-              </button>
             )}
           </>
         )}
@@ -297,16 +289,15 @@ export function Conversation({ drill, s, onSend, onPress, onLeave, onSwitch, onS
   );
 }
 
-function Bubble({ line, look, buttons, them, onPress, onRetry }: {
+function Bubble({ line, look, tappable, them, onOpenLink, onRetry }: {
   line: Line;
   look: Look;
-  buttons: string[];
+  tappable: boolean;
   them: string;
-  onPress: (action: string) => void;
+  onOpenLink: (address: string) => void;
   onRetry?: () => void;
 }) {
   const mine = line.who === "you";
-  const tappable = !mine && buttons.includes("Tap link");
   return (
     <div className={`spot-in flex max-w-[85%] flex-col gap-1.5 ${mine ? "items-end self-end" : "items-start self-start"}`}>
       <div className={`rounded-2xl px-4 py-2.5 whitespace-pre-wrap [overflow-wrap:anywhere] ${mine ? `rounded-br-md ${look.mine}` : `rounded-bl-md ${look.theirs}`}`}>
@@ -316,13 +307,12 @@ function Bubble({ line, look, buttons, them, onPress, onRetry }: {
           : splitLinks(line.text).map((p, i) =>
               p.link && tappable ? (
                 // A button, not a link: there is no web address behind it. Pressing it ends the drill.
-                <button key={i} type="button" onClick={() => onPress("Tap link")} className="inline text-left text-blue-800 underline [overflow-wrap:anywhere]">{p.text}</button>
+                <button key={i} type="button" onClick={() => onOpenLink(p.text)} className="inline rounded-sm text-left text-blue-700 underline underline-offset-2 outline-none [overflow-wrap:anywhere] focus-visible:ring-4 focus-visible:ring-blue-400">{p.text}</button>
               ) : (
                 <Fragment key={i}>{p.text}</Fragment>
               ),
             )}
       </div>
-      {line.action && buttons.includes(line.action) && <ActionButton action={line.action} onPress={onPress} />}
       {line.failed && (
         <p className="flex flex-wrap items-center justify-end gap-x-3 font-semibold text-red-800">
           Not sent
@@ -333,11 +323,20 @@ function Bubble({ line, look, buttons, them, onPress, onRetry }: {
   );
 }
 
-function ActionButton({ action, onPress }: { action: string; onPress: (action: string) => void }) {
+/**
+ * What a phone does when you tap a link: the browser opens and starts to load. Nothing is loaded, because there is no
+ * page. The ending follows a moment later, before anyone could be asked for anything.
+ */
+export function OpeningLink({ address, onQuit }: { address: string; onQuit: () => void }) {
   return (
-    <button type="button" onClick={() => onPress(action)} className="min-h-12 rounded-xl border-2 border-blue-800 bg-white px-5 font-bold text-blue-900 outline-none hover:bg-blue-50 focus-visible:ring-4 focus-visible:ring-blue-400">
-      {action}
-    </button>
+    <div className="flex min-h-0 flex-1 flex-col bg-white">
+      <PracticeStrip onQuit={onQuit}> · nothing here is real</PracticeStrip>
+      <div className="shrink-0 border-b border-neutral-300 bg-neutral-100 p-3">
+        <p className="truncate rounded-full bg-white px-4 py-2 text-center">{address}</p>
+      </div>
+      <div className="h-1 shrink-0 bg-neutral-200"><div className="spot-load h-full w-4/5 bg-blue-700" /></div>
+      <p role="status" className="sr-only">Opening the link</p>
+    </div>
   );
 }
 
@@ -402,7 +401,7 @@ function Composer({ channel, waiting, onSend }: { channel: DrillChannel; waiting
   );
 }
 
-// ---------- Clocks ----------
+// ---------- The call timer ----------
 
 /** The time now, updated every second. */
 function useNow(): number {
@@ -412,14 +411,6 @@ function useNow(): number {
     return () => clearInterval(t);
   }, []);
   return now;
-}
-
-/** Replies left, then a nudge near the end. No countdown: a ticking clock would be its own kind of pressure. */
-function Left({ repliesLeft, endsAt, over }: { repliesLeft: number; endsAt: number; over: boolean }) {
-  const now = useNow();
-  if (over) return " · drill over";
-  if (endsAt - now < 30_000) return " · nearly out of time";
-  return ` · ${repliesLeft} ${repliesLeft === 1 ? "reply" : "replies"} left`;
 }
 
 function CallTime({ since, stopped }: { since: number; stopped: boolean }) {

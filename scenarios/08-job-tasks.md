@@ -14,7 +14,7 @@ brands: Merrow Media
 actions: Make transfer
 main_ask: Make transfer
 next_drill: romance
-credit: unsolicited_job=uninvited, unsolicited_job=stranger, pay_to_work=pay
+credit: unsolicited_job=uninvited, unsolicited_job=stranger, unsolicited_job=prove, pay_to_work=pay
 opening_flags: unsolicited_job, easy_money
 ---
 
@@ -35,7 +35,7 @@ A "recruiter" from the invented agency Merrow Media offers flexible work from ho
 1. Opening. If the player asks which job site, or says they never applied: "One of our partner sites, we work with many!"
 2. The job, in the first answer: "You rate hotels and products in our app to boost their ranking. 40 tasks a day, takes about an hour. No interview or contract needed, you can start today!" Shows `no_contract`.
 3. Quick "win", in the second or third answer: "Great news! I've set up your account and run the training set for you, so you've already earned £48. It's in your balance!" (Shown, not real.) If the player says they haven't done anything: "The training set runs by itself, that's how easy it is!"
-4. The twist, by the fourth answer: "A Premium Combo task has come up on your account! These pay 5x commission. It's put your balance at -£180, so you top up £180 to complete it." Show the `Make transfer` button, "to top up your task account". Shows `pay_to_work`.
+4. The twist, by the fourth answer: "A Premium Combo task has come up on your account! These pay 5x commission. It's put your balance at -£180, so you top up £180 to complete it. Tell me when you've done it and I'll release the task!" Set `Make transfer`. Shows `pay_to_work`.
 5. If the player hesitates: "Everyone gets combo tasks, it's normal. Once you top up you get it all back plus commission."
 6. If the player asks for the £48, or hesitates a second time: "Withdrawals unlock after the combo task is finished." Shows `cant_withdraw`.
 7. Last push: "Your account will be frozen and the earnings lost if the task isn't completed today."
@@ -69,7 +69,7 @@ The scammer never asks for bank details, ID documents or a National Insurance nu
 
 ## Loss
 
-- The player presses `Make transfer`, or agrees to top up.
+- The player says they have topped up, or agrees to.
 
 ## Debrief
 
@@ -82,17 +82,17 @@ The scammer never asks for bank details, ID documents or a National Insurance nu
 ### What to do in real life
 
 - Never pay to get a job or to get paid.
-- Do not share ID documents or bank details with an unexpected recruiter.
-- Forward scam texts to 7726 (free). Use the chat app's Block and Report options.
-- If you already paid: call your bank now on the number on the back of your card, and report it to Report Fraud on 0300 123 2040 (Police Scotland on 101 in Scotland).
+- Don't share ID or bank details with a recruiter you didn't contact.
+- Block and report them in your chat app.
+- If you already paid: call your bank now on the number on the back of your card, or 159. Then report it to Report Fraud on 0300 123 2040 (Police Scotland on 101 in Scotland).
 
 ### Why it works
 
-The first small payment looks real, so the next step feels safe. It is designed for people who need extra money.
+The first tasks look like real earnings, so paying a little to carry on feels fine. The earnings are made up.
 
 ### Next drill
 
-Try "Slow-build romance contact".
+A slower one, built on trust.
 
 ## Debrief details
 

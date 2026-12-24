@@ -15,6 +15,20 @@ export const CHANNEL_LABEL: Record<DrillChannel, string> = {
 
 export const DIFFICULTY_LABEL = { easy: "Easy", medium: "Medium", hard: "Hard" } as const;
 
+/** A picture for each drill, so people can find it at a glance. Ordinary emoji, never a company's logo. */
+export const EMOJI: Record<string, string> = {
+  "hi-mum": "🙋‍♀️",
+  "parcel-fee": "📦",
+  "tax-refund": "💷",
+  "safe-account": "🏦",
+  "subscription-failed": "📺",
+  romance: "💌",
+  "crypto-mentor": "📈",
+  "job-tasks": "💼",
+  "marketplace-buyer": "🛋️",
+  "energy-refund": "💡",
+};
+
 /** One line for the menu. Says what lands on your phone, never what gives it away (the drill's summary does). */
 export const TEASER: Record<string, string> = {
   "parcel-fee": "A text says your parcel couldn't be delivered.",
@@ -30,6 +44,23 @@ export const TEASER: Record<string, string> = {
 };
 
 // ---------- Links inside the scammer's messages ----------
+
+/** The action for tapping the link itself. The screen draws no button for it: the link in the message is the way in. */
+export const TAP_LINK = "Tap link";
+
+/**
+ * How the ending describes each way of being caught. None of them has a button: the link is tapped in the message,
+ * and paying or sharing a code is something the player says they've done, as they would to a real scammer.
+ */
+export const ACTIONS: Record<string, string> = {
+  [TAP_LINK]: "You tapped the link.",
+  "Make transfer": "You sent the money.",
+  "Make payment": "You paid the fee.",
+  "Send code": "You gave them the code.",
+};
+
+/** How long the practice browser shows after a link is tapped, before the ending. */
+export const LINK_OPENS_MS = 1_500;
 
 export type TextPart = { text: string; link: boolean };
 
@@ -79,9 +110,9 @@ export function scoreText(outcome: "win" | "loss" | "unfinished" | "stopped", sc
   const came = late ? "came up before your last reply" : "came up";
   if (spotted === outOf) return outOf === 1 ? `You spotted the only sign that ${came}.` : `You spotted all ${outOf} signs that ${came}.`;
   if (!spotted && outcome === "win") return `${outOf === 1 ? "One sign" : `${outOf} signs`} ${came}. You didn't need to name ${outOf === 1 ? "it" : "them"} to win.`;
-  // A winner reads "3 of 6" as a poor mark. They won: say what they caught, and that there was more to catch.
-  if (outcome === "win") return `You caught ${spotted === 1 ? "1 sign" : `${spotted} signs`}, and that was enough. ${outOf - spotted === 1 ? "One more" : `${outOf - spotted} more`} ${came}: see below.`;
-  if (!spotted) return `${outOf === 1 ? "One sign" : `${outOf} signs`} ${came}. Here's what to look for next time.`;
+  // A winner reads "3 of 6" as a poor mark. They won: say what they caught. The list below shows the rest.
+  if (outcome === "win") return `You caught ${spotted === 1 ? "1 sign" : `${spotted} signs`}, and that was enough.`;
+  if (!spotted) return `${outOf === 1 ? "One sign" : `${outOf} signs`} ${came}.`;
   return `You spotted ${spotted} of the ${outOf} signs that ${came}.`;
 }
 
@@ -97,13 +128,13 @@ export function pickNext(
 ): { id: string; title: string; why: string; locked: boolean } {
   if (open.some((d) => d.id === next.id)) return { ...next, locked: false };
   const other = open.find((d) => d.id !== current && !beaten.includes(d.id));
-  return other ? { ...other, why: `${TEASER[other.id] ?? ""} You haven't beaten this one yet, and it's free.`.trim(), locked: false } : { ...next, locked: true };
+  return other ? { ...other, why: `${TEASER[other.id] ?? ""} It's free.`.trim(), locked: false } : { ...next, locked: true };
 }
 
 /** The streak in words. */
-export function streakText(p: { days: number; best: number; beaten: string[] }, drills: number): string[] {
-  const days = p.days === 1 ? "Day 1 of your streak. Play again tomorrow to keep it going." : `${p.days} days in a row.${p.best > p.days ? ` Your best is ${p.best}.` : " That's your best yet."}`;
-  return [days, `You've beaten ${p.beaten.length} of ${drills} drills.`];
+export function streakText(p: { days: number; beaten: string[] }, drills: number): string {
+  const days = p.days === 1 ? "Day 1 of your streak" : `${p.days} days in a row`;
+  return `${days} · ${p.beaten.length} of ${drills} drills beaten`;
 }
 
 // ---------- Pace ----------

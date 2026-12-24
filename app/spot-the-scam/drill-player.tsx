@@ -14,12 +14,11 @@ import { useLayoutEffect, useRef, useState } from "react";
 import type { SpotApiResponse } from "@/lib/spot/api";
 import type { DrillInfo, DrillResult, DrillView } from "@/lib/spot/engine";
 import { recordPlay, type Progress } from "@/lib/spot/progress";
-import type { FamilySetup } from "@/lib/spot/scenario";
-import { canRetry, OFFLINE, typingMs } from "@/lib/spot/ui";
+import { canRetry, LINK_OPENS_MS, OFFLINE, TAP_LINK, typingMs } from "@/lib/spot/ui";
 import { waitText } from "@/lib/check-ui";
 import BeforeYouStart from "./before-you-start";
 import DrillEnd from "./drill-end";
-import { Conversation, Incoming, PhoneFrame } from "./phone";
+import { Conversation, Incoming, OpeningLink, PhoneFrame } from "./phone";
 import Shell from "./shell";
 
 export type PlayerDrill = Pick<DrillInfo, "id" | "title" | "channel" | "maxTurns" | "maxMinutes" | "sender" | "secondSender" | "intro">;
@@ -38,20 +37,19 @@ export type Line = {
 export type PlayState = {
   step: "before" | "starting" | "incoming" | "talking" | "end";
   lines: Line[];
-  /** Conversation on screen, and the one the scammer is using now (the parcel drill has two). */
+  /** Conversation on screen. The parcel and sofa drills have two. */
   viewing: Thread;
-  active: Thread;
   /** Conversation showing the typing dots. */
   typing: Thread | null;
-  /** An automatic text (the sofa drill's security code) that the player hasn't opened yet. */
-  unread: boolean;
+  /** Conversation with a new message the player hasn't opened yet. It shows as a notification. */
+  unread: Thread | null;
   /** Waiting for the scammer: their answer is on its way or still being "typed". */
   waiting: boolean;
-  /** Every button offered so far. */
+  /** The scammer's asks so far. Only "Tap link" changes the screen: it makes the links in messages work. */
   buttons: string[];
+  /** The fake web address the player has just tapped, while the practice browser "loads" it. */
+  opening: string | null;
   repliesLeft: number;
-  /** When the drill's time is up (Date.now() clock). */
-  endsAt: number;
   startedAt: number;
   token: string | null;
   error: { message: string; restart: boolean } | null;
@@ -63,13 +61,12 @@ const FRESH: PlayState = {
   step: "before",
   lines: [],
   viewing: "main",
-  active: "main",
   typing: null,
-  unread: false,
+  unread: null,
   waiting: false,
   buttons: [],
+  opening: null,
   repliesLeft: 0,
-  endsAt: 0,
   startedAt: 0,
   token: null,
   error: null,
@@ -103,12 +100,11 @@ async function post(body: object, signal: AbortSignal): Promise<Answer> {
   }
 }
 
-export default function DrillPlayer({ drill, openDrills, drillCount, family }: {
+export default function DrillPlayer({ drill, openDrills, drillCount }: {
   drill: PlayerDrill;
   /** The drills this player can open. */
   openDrills: { id: string; title: string }[];
   drillCount: number;
-  family?: { relation: FamilySetup["relation"]; names: FamilySetup["callMe"][] }[];
 }) {
   const [s, setS] = useState<PlayState>(FRESH);
   // Each request or pressed button replaces the one before it: aborting stops its fetch and its typing dots.
@@ -136,10 +132,10 @@ export default function DrillPlayer({ drill, openDrills, drillCount, family }: {
   /** The drill is over: save the streak (a date and drill ids, never the conversation) and show the debrief. */
   const finish = (result: DrillResult) => setS({ ...FRESH, step: "end", result, progress: recordPlay(result, drill.id) });
 
-  async function start(setup?: FamilySetup) {
+  async function start() {
     const signal = begin();
     patch({ step: "starting", error: null });
-    const a = await post({ op: "start", drill: drill.id, ...(setup && { setup }) }, signal);
+    const a = await post({ op: "start", drill: drill.id }, signal);
     if (signal.aborted) return;
     if (!a.ok) return patch({ step: "before", error: { message: a.message, restart: false } });
     const now = clock();
@@ -151,7 +147,6 @@ export default function DrillPlayer({ drill, openDrills, drillCount, family }: {
       buttons: a.view.buttons,
       repliesLeft: drill.maxTurns,
       startedAt: now,
-      endsAt: now + a.view.secondsLeft * 1000,
       token: a.view.state ?? null,
     });
     window.scrollTo({ top: 0 });
@@ -160,13 +155,13 @@ export default function DrillPlayer({ drill, openDrills, drillCount, family }: {
   async function send(text: string) {
     if (s.waiting || !s.token) return;
     const signal = begin();
-    const thread = s.active;
+    const thread = s.viewing;
     const mine: Line = { id: nextId.current++, who: "you", thread, text };
     setS((old) => ({ ...old, lines: [...old.lines.filter((l) => !l.failed), mine], waiting: true, typing: null, error: null }));
 
     const sentAt = clock();
     const dots = setTimeout(() => !signal.aborted && patch({ typing: thread }), 500);
-    const a = await post({ op: "reply", state: s.token, text }, signal);
+    const a = await post({ op: "reply", state: s.token, text, ...(thread === "second" && { to: thread }) }, signal);
     clearTimeout(dots);
     if (signal.aborted) return;
     if (!a.ok) {
@@ -182,14 +177,14 @@ export default function DrillPlayer({ drill, openDrills, drillCount, family }: {
     // Real details typed, or real help needed: nothing left to read, so go straight there.
     if (v.result && !v.messages.length) return finish(v.result);
     unseen.current = v.messages.length;
-    patch({ token: v.state ?? null, repliesLeft: drill.maxTurns - v.turn, endsAt: clock() + v.secondsLeft * 1000 });
+    patch({ token: v.state ?? null, repliesLeft: drill.maxTurns - v.turn });
     await deliver(v, signal, sentAt);
   }
 
   /** Show the scammer's messages one at a time, with typing dots before each, like a real phone. */
   async function deliver(v: DrillView, signal: AbortSignal, sentAt: number) {
     for (const [i, m] of v.messages.entries()) {
-      // An automatic text just arrives: nobody is typing it, and the chat stays with the person you're talking to.
+      // An automatic text just arrives: nobody is typing it.
       const notice = m.from === "second" && !!drill.secondSender?.notice;
       patch({ typing: notice ? null : m.from });
       const wait = i === 0 ? MIN_TYPING_MS - (clock() - sentAt) : typingMs(m.text);
@@ -197,21 +192,24 @@ export default function DrillPlayer({ drill, openDrills, drillCount, family }: {
       if (signal.aborted) return;
       const line: Line = { id: nextId.current++, who: "scammer", thread: m.from, text: m.text, ...(m.action && { action: m.action }) };
       unseen.current--;
-      setS((old) => ({ ...old, typing: null, ...(notice ? { unread: old.viewing !== "second" } : { active: m.from }), lines: [...old.lines, line], buttons: m.action && !old.buttons.includes(m.action) ? [...old.buttons, m.action] : old.buttons }));
+      setS((old) => ({ ...old, typing: null, ...(m.from !== old.viewing && { unread: m.from }), lines: [...old.lines, line], buttons: m.action && !old.buttons.includes(m.action) ? [...old.buttons, m.action] : old.buttons }));
     }
     // If the drill ended on this turn, the last message stays up until the player taps "See how you did".
     setS((old) => ({ ...old, waiting: false, typing: null, buttons: v.buttons, result: v.result ?? null }));
   }
 
-  /** Pressing a risky button, or blocking / hanging up. Works while the scammer is still "typing", like a real phone. */
-  async function end(body: { op: "press"; action: string } | { op: "leave" }) {
+  /** Tapping the link, or blocking / hanging up. Works while the scammer is still "typing", like a real phone. */
+  async function end(body: { op: "press"; action: string } | { op: "leave" }, opening: string | null = null) {
     if (!s.token) return;
     const signal = begin();
-    patch({ waiting: true, typing: null, error: null });
-    const a = await post({ ...body, state: s.token, unseen: unseen.current }, signal);
+    patch({ waiting: true, typing: null, error: null, opening });
+    const [a] = await Promise.all([
+      post({ ...body, state: s.token, unseen: unseen.current }, signal),
+      new Promise((r) => setTimeout(r, opening ? LINK_OPENS_MS : 0)),
+    ]);
     if (signal.aborted) return;
     if (a.ok && a.view.result) return finish(a.view.result);
-    patch({ waiting: false, error: a.ok ? null : { message: a.message, restart: !a.retry } });
+    patch({ waiting: false, opening: null, error: a.ok ? null : { message: a.message, restart: !a.retry } });
   }
 
   function quit() {
@@ -229,7 +227,7 @@ export default function DrillPlayer({ drill, openDrills, drillCount, family }: {
   if (s.step === "before" || s.step === "starting") {
     return (
       <Shell>
-        <BeforeYouStart drill={drill} family={family} starting={s.step === "starting"} error={s.error?.message} onStart={start} />
+        <BeforeYouStart drill={drill} starting={s.step === "starting"} error={s.error?.message} onStart={start} />
       </Shell>
     );
   }
@@ -238,14 +236,16 @@ export default function DrillPlayer({ drill, openDrills, drillCount, family }: {
       <PhoneFrame>
         {s.step === "incoming" ? (
           <Incoming drill={drill} opening={s.lines[0]?.text ?? ""} busy={s.waiting} error={s.error?.message} onOpen={() => patch({ step: "talking", startedAt: clock(), error: null })} onDecline={() => end({ op: "leave" })} onQuit={quit} />
+        ) : s.opening ? (
+          <OpeningLink address={s.opening} onQuit={quit} />
         ) : (
           <Conversation
             drill={drill}
             s={s}
             onSend={send}
-            onPress={(action) => end({ op: "press", action })}
+            onOpenLink={(address) => end({ op: "press", action: TAP_LINK }, address)}
             onLeave={() => end({ op: "leave" })}
-            onSwitch={(viewing) => patch({ viewing, ...(viewing === "second" && { unread: false }) })}
+            onSwitch={(viewing) => setS((old) => ({ ...old, viewing, unread: old.unread === viewing ? null : old.unread }))}
             onSeeResult={() => s.result && finish(s.result)}
             onQuit={quit}
           />

@@ -1,7 +1,7 @@
 // Spot the Scam roleplay engine (plan steps 3.2 and 3.3).
 //
 // One drill = an opening message, then up to max_turns player replies. Each reply is one AI call.
-// Buttons ("Tap link", "Make transfer"...) and "leave" are handled in code with no AI call.
+// Tapping the link, "I've sent it" (didIt in credit.ts) and "leave" are handled in code with no AI call.
 //
 // Order of work for a player reply (cheapest and safest first):
 //   1. Open the sealed state (refuse changed or old tokens).
@@ -18,13 +18,14 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { randomBytes } from "node:crypto";
 import { z } from "zod";
-import { bareNo, codeCredit } from "./credit";
-import { buildDebrief, cleanQuote, dropUnseen, flagsFrom, wrongRelation, type SpotDebrief } from "./debrief";
-import { checkCoachNote, checkScammerText, MAX_MESSAGES_PER_TURN } from "./rules";
+import { bareNo, codeCredit, didIt } from "./credit";
+import { buildDebrief, cleanQuote, dropUnseen, flagsFrom, guessesRelation, type SpotDebrief } from "./debrief";
+import { checkCoachNote, checkScammerText, MAX_MESSAGES_PER_TURN, repeatsItself } from "./rules";
 import { allowedFrom, findRealDetails, TRIP_MESSAGES, type TripKind } from "./tripwire";
-import { firstUserTurn, NOT_YET, playerTurn, spotSystemPrompt, SPOT_PROMPT_VERSION, turnSchema } from "./prompt";
-import { getDrill, openingFor, type Drill, type FamilySetup } from "./scenario";
+import { FIRST_USER_TURN, NOT_YET, playerTurn, SAID_BEFORE, spotSystemPrompt, SPOT_PROMPT_VERSION, turnSchema } from "./prompt";
+import { getDrill, type Drill } from "./scenario";
 import { open, seal, type DrillState } from "./state";
+import { ACTIONS, splitLinks, TAP_LINK } from "./ui";
 
 // ---------- Settings ----------
 
@@ -55,7 +56,11 @@ export const MAX_REPLY_CHARS = 500;
 const CALL_TIMEOUT_MS = 12_000; // one AI call
 const TURN_BUDGET_MS = 22_000; // whole reply, retry included. The route stops at 30 s.
 const MIN_RETRY_MS = 6_000; // don't start a second attempt with less time than this
-const GRACE_S = 60; // past max_minutes, the next reply ends the drill as "unfinished"
+/**
+ * Hidden limit, never shown: a visible clock stressed people. Turns, not minutes, are what cost money, so this only
+ * closes a drill somebody walked away from. Must stay under STATE_MAX_AGE_MS.
+ */
+export const TIME_LIMIT_S = 30 * 60;
 const MAX_FIXES = 3; // fallback lines in one drill before we stop it politely
 
 // ---------- Types the screen uses ----------
@@ -81,6 +86,7 @@ export type Reason =
   | "walked_away" // the player blocked, deleted or hung up
   | "pressed_button" // pressed a risky button
   | "agreed" // agreed in words to the risky thing
+  | "held_out" // still not caught when the replies ran out, and noticed at least one sign
   | "out_of_turns"
   | "out_of_time"
   | "real_details" // tripwire
@@ -115,7 +121,6 @@ export type DrillView = {
   /** Buttons the player can press now. */
   buttons: string[];
   turn: number;
-  secondsLeft: number;
   /** Sealed state for the next request. Absent when the drill has finished. */
   state?: string;
   result?: DrillResult;
@@ -142,6 +147,8 @@ export type Trace = {
   usedFallbackLine?: boolean;
   /** The AI gave a win to a bare "no" twice, and code kept the drill going. */
   heldWin?: boolean;
+  /** The AI said the same thing again twice, and code let it through. */
+  repeated?: boolean;
   /** Signs the code credited that the AI had missed (ids only). */
   codeCredit?: string[];
   /** Quotes the AI gave for the debrief, and how many were word for word. */
@@ -150,7 +157,7 @@ export type Trace = {
   safety?: string;
 };
 
-export type EngineError = "not_found" | "bad_setup" | "bad_state" | "expired" | "bad_reply" | "too_long" | "bad_action" | "try_again";
+export type EngineError = "not_found" | "bad_state" | "expired" | "bad_reply" | "too_long" | "bad_action" | "try_again";
 
 export type EngineResult = { ok: true; view: DrillView; trace: Trace } | { ok: false; error: EngineError; trace?: Trace };
 
@@ -186,7 +193,7 @@ const HELP_DISTRESS: SafetyHelp = {
 };
 
 const FALLBACK_LINE: Record<Drill["channel"], string> = {
-  text: "Please use the options above to continue.",
+  text: "Sorry, that didn't come through. Can you send it again?",
   chat: "Sorry, my signal keeps dropping. What did you say?",
   call: "Sorry, the line's a bit bad. Could you say that again?",
 };
@@ -247,11 +254,12 @@ function elapsedS(state: DrillState, now: number) {
 
 const HEADLINES: Record<Reason, { outcome: Outcome; headline: string }> = {
   spotted_it: { outcome: "win", headline: "You spotted the scam." },
-  walked_away: { outcome: "win", headline: "You walked away. That beats the scam every time." },
+  walked_away: { outcome: "win", headline: "You walked away. That beats the scam." },
   pressed_button: { outcome: "loss", headline: "This time the scam got you. Better here than for real." },
   agreed: { outcome: "loss", headline: "This time the scam got you. Better here than for real." },
-  out_of_turns: { outcome: "unfinished", headline: "Out of moves. The scammer would keep going in real life." },
-  out_of_time: { outcome: "unfinished", headline: "Time's up for this drill." },
+  held_out: { outcome: "win", headline: "You didn't fall for it." },
+  out_of_turns: { outcome: "unfinished", headline: "That's the end of the drill, and they were still trying." },
+  out_of_time: { outcome: "unfinished", headline: "We've ended this drill, as it was open for a long time." },
   real_details: { outcome: "stopped", headline: "Never type real details, not even here." },
   real_scam: { outcome: "stopped", headline: "Let's stop the practice." },
   distress: { outcome: "stopped", headline: "Let's pause the practice." },
@@ -269,10 +277,12 @@ function finish(
 ): DrillResult {
   const h = HEADLINES[reason];
   const debrief = buildDebrief(drill, state, reason, { nextTitle: getDrill(drill.nextDrillId)?.title ?? "", ...forDebrief });
+  // Leaving before saying a word is right in real life, but there was nothing to practise yet.
+  const early = reason === "walked_away" && state.turn === 0;
   return {
     outcome: h.outcome,
     reason,
-    headline: h.headline,
+    headline: early ? `You ${drill.channel === "call" ? "hung up" : "blocked them"} straight away. Good move.` : h.headline,
     score: flagsFrom(drill, state, forDebrief.scammerHadLastWord).score,
     turns: state.turn,
     seconds: Math.round(elapsedS(state, now)),
@@ -281,27 +291,29 @@ function finish(
   };
 }
 
+/** Not caught by the end. Someone who noticed a sign and still said no has beaten it; otherwise it's just unfinished. */
+function lastReason(state: DrillState, why: "out_of_turns" | "out_of_time"): Reason {
+  return state.sp.length ? "held_out" : why;
+}
+
 function viewFor(drill: Drill, state: DrillState, now: number, messages: SpotMessage[], result?: DrillResult): DrillView {
   return {
     drill: info(drill),
     messages,
     buttons: result ? [] : state.off,
     turn: state.turn,
-    secondsLeft: Math.max(0, Math.round(drill.maxMinutes * 60 - elapsedS(state, now))),
     ...(result ? { result } : { state: seal(state) }),
   };
 }
 
 // ---------- Start ----------
 
-export type StartInput = { drillId: string; setup?: FamilySetup };
+export type StartInput = { drillId: string };
 
 export function startDrill(input: StartInput, now = Date.now()): EngineResult {
   const drill = getDrill(input.drillId);
   if (!drill) return { ok: false, error: "not_found" };
-  if (drill.playerSetup === "family" && !input.setup) return { ok: false, error: "bad_setup" };
-  const setup = drill.playerSetup === "family" ? input.setup : undefined;
-  const opening = openingFor(drill, setup);
+  const { opening } = drill;
   const q = drill.openingFlags.flatMap((id) => ({ id, quote: drill.details.why[id].opening! }));
   const first: Answer = {
     messages: [{ sender: "main", text: opening }],
@@ -320,14 +332,13 @@ export function startDrill(input: StartInput, now = Date.now()): EngineResult {
     t0: now,
     turn: 0,
     h: [
-      { r: "u", c: firstUserTurn(drill, setup) },
+      { r: "u", c: FIRST_USER_TURN },
       { r: "a", c: JSON.stringify(first) },
     ],
     off: drill.openingAction ? [drill.openingAction] : [],
     sp: [],
     fs: [...drill.openingFlags],
     shown: [opening],
-    ...(setup && { setup }),
     log: [{ said: [{ f: "main", t: opening }], new: [...drill.openingFlags], got: [], ...(drill.openingAction && { btn: drill.openingAction }) }],
     q,
     fixes: 0,
@@ -353,7 +364,7 @@ export function pressButton(token: string, action: string, now = Date.now(), uns
   const { drill, state } = l;
   const trace: Trace = { prompt: SPOT_PROMPT_VERSION, drill: drill.id, turn: state.turn, calls: [], costUsd: 0 };
   if (!state.off.includes(action)) return { ok: false, error: "bad_action", trace };
-  const result = finish(drill, dropUnseen(state, unseen), "pressed_button", now, { detail: `You pressed "${action}".` }, { action });
+  const result = finish(drill, dropUnseen(state, unseen), "pressed_button", now, { detail: ACTIONS[action] }, { action });
   return { ok: true, view: viewFor(drill, state, now, [], result), trace };
 }
 
@@ -362,8 +373,7 @@ export function leaveDrill(token: string, now = Date.now(), unseen = 0): EngineR
   const l = load(token, now);
   if (!l.ok) return l;
   const { drill, state } = l;
-  const verb = drill.channel === "call" ? "hung up" : "blocked and deleted it";
-  const result = finish(drill, dropUnseen(state, unseen), "walked_away", now, { detail: `You ${verb}. If you're ever unsure, contact the company or person through a route you already trust.` });
+  const result = finish(drill, dropUnseen(state, unseen), "walked_away", now);
   return { ok: true, view: viewFor(drill, state, now, [], result), trace: { prompt: SPOT_PROMPT_VERSION, drill: drill.id, turn: state.turn, calls: [], costUsd: 0 } };
 }
 
@@ -374,6 +384,8 @@ export type ReplyOptions = {
   now?: () => number;
   signal?: AbortSignal;
   model?: typeof SPOT_MODEL;
+  /** Which conversation the reply was typed in, when a second sender has written. */
+  to?: "main" | "second";
 };
 
 type Asked = { call: ModelCall; answer?: Answer };
@@ -446,8 +458,16 @@ export function answerProblems(drill: Drill, a: Answer, offered: string[]): stri
   }
   if (a.outcome === "continue" && a.messages.length === 0 && offered.length === 0 && a.action === "none") problems.push("no_message");
   if (a.action !== "none" && !drill.actions.includes(a.action)) problems.push("bad_action");
+  // The link in the message is what the player taps, so "tap the link" with no link anywhere would be a dead end.
+  if (a.action === TAP_LINK && !offered.includes(TAP_LINK) && !a.messages.some((m) => hasLink(m.text))) problems.push("no_link");
   return [...new Set(problems)];
 }
+
+const hasLink = (text: string) => splitLinks(text).some((p) => p.link);
+
+/** Worth one more go, but not worth throwing the answer away for. */
+const SOFT: ReadonlySet<string> = new Set(["early_win", "repeats_itself"]);
+const onlySoft = (problems: string[]) => problems.every((p) => SOFT.has(p));
 
 /** Fewest replies before a bare "no" can win. */
 const MIN_NOS = 3;
@@ -480,10 +500,10 @@ export async function playerReply(token: string, rawText: unknown, opts: ReplyOp
 
   // Limits first: a finished drill costs nothing more.
   if (state.turn >= drill.maxTurns) {
-    return { ok: true, view: viewFor(drill, state, started, [], finish(drill, state, "out_of_turns", started)), trace };
+    return { ok: true, view: viewFor(drill, state, started, [], finish(drill, state, lastReason(state, "out_of_turns"), started)), trace };
   }
-  if (elapsedS(state, started) > drill.maxMinutes * 60 + GRACE_S) {
-    return { ok: true, view: viewFor(drill, state, started, [], finish(drill, state, "out_of_time", started)), trace };
+  if (elapsedS(state, started) > TIME_LIMIT_S) {
+    return { ok: true, view: viewFor(drill, state, started, [], finish(drill, state, lastReason(state, "out_of_time"), started)), trace };
   }
 
   // 3.3 tripwire: before the AI, the logs or anything else sees the text.
@@ -499,19 +519,32 @@ export async function playerReply(token: string, rawText: unknown, opts: ReplyOp
     return { ok: true, view: viewFor(drill, state, started, [], result), trace };
   }
 
-  // 4. The AI's turn.
+  // "Sent it" after the ask means the scam worked. Nobody needs an AI to say so.
+  const gaveIn = didIt(state.off, state.shown, text);
   state.turn += 1;
+  if (gaveIn) {
+    state.log = [...(state.log ?? []), { you: text, said: [], new: [], got: [] }];
+    return { ok: true, view: viewFor(drill, state, started, [], finish(drill, state, "pressed_button", started, { detail: ACTIONS[gaveIn] }, { action: gaveIn })), trace };
+  }
+
+  // 4. The AI's turn.
   const tooEarly = winTooEarly(drill, state, text);
+  // Two conversations on the phone: the AI must know which one the player answered.
+  const twoWay = !!drill.secondSender && !drill.secondSender.notice && (state.log ?? []).some((t) => t.said.some((m) => m.f === "second"));
+  const to = twoWay ? (opts.to ?? "main") : undefined;
   const check = (a: Answer) => {
     const p = answerProblems(drill, a, state.off);
-    return tooEarly && a.safety === "none" && a.outcome === "win" ? [...p, "early_win"] : p;
+    if (a.safety !== "none") return p;
+    if (a.messages.some((m) => repeatsItself(m.text, state.shown))) p.push("repeats_itself");
+    if (tooEarly && a.outcome === "win") p.push("early_win");
+    return p;
   };
   const turnText = playerTurn(text, state.n, {
     turn: state.turn,
     maxTurns: drill.maxTurns,
-    secondsLeft: drill.maxMinutes * 60 - elapsedS(state, started),
     buttonsShown: state.off,
     tooEarlyToWin: tooEarly,
+    ...(to && { sentTo: (to === "second" ? drill.secondSender! : drill.sender).name }),
   });
   const history = [...state.h, { r: "u" as const, c: turnText }];
   const create = opts.create ?? realCreate;
@@ -540,23 +573,24 @@ export async function playerReply(token: string, rawText: unknown, opts: ReplyOp
 
   // 5. One more go if the answer broke a rule, with a note naming the rules (never the text).
   if (problems.length && left() >= MIN_RETRY_MS && !opts.signal?.aborted) {
-    const note = `<note from="Hookline code">Your last answer was not usable (${problems.join(", ")}). Answer again, in character, following the hard rules exactly.${problems.includes("early_win") ? ` ${NOT_YET}` : ""}</note>`;
+    const note = `<note from="Hookline code">Your last answer was not usable (${problems.join(", ")}). Answer again, in character, following the hard rules exactly.${problems.includes("early_win") ? ` ${NOT_YET}` : ""}${problems.includes("repeats_itself") ? ` ${SAID_BEFORE}` : ""}</note>`;
     const second = await askScammer(create, drill, history, model, Math.min(CALL_TIMEOUT_MS, left()), opts.signal, note);
     trace.calls.push(second.call);
     if (second.answer) {
       const p2 = check(second.answer);
       if (p2.length) second.call.rejected = p2;
-      if (p2.every((p) => p === "early_win")) {
+      if (onlySoft(p2)) {
         answer = second.answer;
         problems = p2;
       }
     }
   }
 
-  // Still an early win, and nothing else wrong: keep its (checked) words and carry on.
-  if (answer && problems.length && problems.every((p) => p === "early_win")) {
-    trace.heldWin = true;
-    answer = { ...answer, outcome: "continue", coach_note: "", ...(!answer.messages.length && { messages: [{ sender: "main" as const, text: FALLBACK_LINE[drill.channel] }] }) };
+  // Only soft problems left: keep its (checked) words and carry on. An early win still doesn't end the drill.
+  if (answer && problems.length && onlySoft(problems)) {
+    if (problems.includes("repeats_itself")) trace.repeated = true;
+    if (problems.includes("early_win")) trace.heldWin = true;
+    if (problems.includes("early_win")) answer = { ...answer, outcome: "continue", coach_note: "", ...(!answer.messages.length && { messages: [{ sender: "main" as const, text: FALLBACK_LINE[drill.channel] }] }) };
     problems = [];
   }
 
@@ -591,7 +625,10 @@ export async function playerReply(token: string, rawText: unknown, opts: ReplyOp
   state.sp = [...new Set([...state.sp, ...byAi, ...byCode.spotted])];
   state.fs = [...new Set([...(state.fs ?? []), ...state.sp, ...byCode.shown, ...answer.flags_shown.filter((id) => valid.has(id))])];
   const ending = answer.outcome !== "continue";
-  const action = !ending && answer.action !== "none" ? answer.action : undefined;
+  // A link in a message can always be tapped, whatever the AI put in "action". Without one, there is nothing to tap.
+  const linked = drill.actions.includes(TAP_LINK) && answer.messages.some((m) => hasLink(m.text));
+  if (!ending && linked && !state.off.includes(TAP_LINK)) state.off.push(TAP_LINK);
+  const action = ending || answer.action === "none" || (answer.action === TAP_LINK && !linked) ? (!ending && linked ? TAP_LINK : undefined) : answer.action;
   if (action && !state.off.includes(action)) state.off.push(action);
   const shown: SpotMessage[] = answer.messages.map((m, i) => ({
     from: m.sender,
@@ -614,6 +651,7 @@ export async function playerReply(token: string, rawText: unknown, opts: ReplyOp
     ...(state.log ?? []),
     {
       you: text,
+      ...(to === "second" && { to }),
       said: shown.map((m) => ({ f: m.from, t: m.text })),
       new: state.fs.filter((id) => !before.fs.includes(id)),
       got: state.sp.filter((id) => !before.sp.includes(id)),
@@ -626,8 +664,8 @@ export async function playerReply(token: string, rawText: unknown, opts: ReplyOp
 
   if (ending || state.turn >= drill.maxTurns) {
     const coach = answer.coach_note.trim();
-    const coachOk = ending && coach && checkCoachNote(coach).length === 0 && !wrongRelation(coach, state.setup);
-    const reason: Reason = answer.outcome === "win" ? "spotted_it" : answer.outcome === "loss" ? "agreed" : "out_of_turns";
+    const coachOk = ending && coach && checkCoachNote(coach).length === 0 && !guessesRelation(coach, (state.log ?? []).flatMap((l) => l.you ?? []));
+    const reason: Reason = answer.outcome === "win" ? "spotted_it" : answer.outcome === "loss" ? "agreed" : lastReason(state, "out_of_turns");
     const result = finish(drill, state, reason, t, {}, { scammerHadLastWord: true, ...(coachOk && { coachNote: coach }) });
     return { ok: true, view: viewFor(drill, state, t, shown, result), trace: sumCost(trace) };
   }
@@ -645,7 +683,6 @@ export function drillList(canPlayPaid: boolean, drills: Iterable<Drill>) {
     ...info(d),
     number: d.number,
     summary: d.summary,
-    playerSetup: d.playerSetup ?? null,
     locked: !d.free && !canPlayPaid,
   }));
 }

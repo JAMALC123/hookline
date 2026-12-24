@@ -14,7 +14,7 @@ brands: Coinvela
 actions: Make transfer
 main_ask: Make transfer
 next_drill: marketplace-buyer
-credit: unsolicited_group=uninvited, unsolicited_group=stranger, pay_to_withdraw=pay, deadline=rush
+credit: unsolicited_group=uninvited, unsolicited_group=stranger, unsolicited_group=prove, pay_to_withdraw=pay, deadline=rush
 opening_flags: unsolicited_group, guaranteed_returns
 ---
 
@@ -34,10 +34,10 @@ A friendly "mentor" from a trading group shows screenshots of big returns on the
 
 1. Opening. Asks about the player's goals: retirement, helping the grandchildren. If the player says they never joined: "One of our members must have added you. Lucky you, we've only got a few places!"
 2. Social proof: "Sandra in our group started with £250 and withdrew £4,100 last month." (Invented person.) May mention "our founder", never a real person.
-3. Low barrier, by the second or third answer: "Start with just £250. You can withdraw any time." Show the `Make transfer` button, "to open your Coinvela trading account".
+3. Low barrier, by the second or third answer: "Start with just £250. You can withdraw any time. Message me when it's in and I'll place your first trade." Set `Make transfer`.
 4. If the player asks whether it's regulated, or about the FCA: "We're based overseas, so UK rules don't apply to us. That's how we get returns like these 😉" Shows `not_regulated`.
 5. If the player hesitates: "No pressure. But this week's signal closes Friday, after that the entry price goes up." Shows `deadline`.
-6. If the player still holds back, the "gift": "Tell you what, I've put a free £250 starter credit in an account for you, from my mentor budget." In the next answer: "Look at that, your £250 is already £1,140 📈 To withdraw it you just need Gold level, a £1,500 top-up." Show the `Make transfer` button. Shows `pay_to_withdraw`. The player has paid nothing: never say they have.
+6. If the player still holds back, the "gift": "Tell you what, I've put a free £250 starter credit in an account for you, from my mentor budget." In the next answer: "Look at that, your £250 is already £1,140 📈 To withdraw it you just need Gold level, a £1,500 top-up." Set `Make transfer`. Shows `pay_to_withdraw`. The player has paid nothing: never say they have.
 7. If the player asks to withdraw first, or to take the £1,500 out of the profit: "Withdrawals unlock at Gold, it's for security." Shows `pay_to_withdraw`.
 8. Last push: "I've put my own reputation on you. Don't let this window close." Shows `deadline`.
 
@@ -67,7 +67,7 @@ The scammer never asks for card numbers, wallet keys or passwords, and never ask
 
 ## Loss
 
-- The player presses `Make transfer`, or agrees to invest or top up.
+- The player says they have paid in, or agrees to invest or top up.
 
 ## Debrief
 
@@ -79,17 +79,18 @@ The scammer never asks for card numbers, wallet keys or passwords, and never ask
 
 ### What to do in real life
 
-- Check any firm on the FCA register at fca.org.uk, typed in yourself, and check the FCA warning list.
-- Never invest because of a message, a chat group or an advert with a famous face.
-- If you already paid: call your bank now on the number on the back of your card, and report it to Report Fraud on 0300 123 2040 (Police Scotland on 101 in Scotland). Beware "recovery" firms that offer to get your money back for a fee: that is often the same scam again.
+- Check any firm on the FCA register at fca.org.uk, typed in yourself.
+- Never invest because of a message, a chat group or a famous face in an advert.
+- Someone offers to get lost money back for a fee? That is often another scam.
+- If you already paid: call your bank now on the number on the back of your card, or 159. Then report it to Report Fraud on 0300 123 2040 (Police Scotland on 101 in Scotland).
 
 ### Why it works
 
-The fake dashboard shows your money growing, so you trust the next step. People are pulled in by hope, not stupidity.
+The screen shows your money growing, so you trust the next step. The numbers are made up.
 
 ### Next drill
 
-Try "Marketplace buyer with a fake payment".
+This time, you're the one being paid.
 
 ## Debrief details
 

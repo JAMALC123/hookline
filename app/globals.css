@@ -51,6 +51,9 @@ body {
   .spot-ring {
     animation: spot-ring 1.6s ease-out infinite;
   }
+  .spot-load {
+    animation: spot-load 1.4s ease-out;
+  }
   .spot-dots i {
     animation: spot-dot 1.2s infinite;
   }
@@ -59,6 +62,11 @@ body {
   }
   .spot-dots i:nth-child(3) {
     animation-delay: 0.36s;
+  }
+}
+@keyframes spot-load {
+  from {
+    width: 0;
   }
 }
 @keyframes spot-in {

@@ -7,13 +7,13 @@ import { allDrills, getDrill, parseDrill } from "../lib/spot/scenario";
 import { allowedFrom, findRealDetails, luhnOk } from "../lib/spot/tripwire";
 import { checkCoachNote, checkScammerText, isDramaNumber, realBrandsIn } from "../lib/spot/rules";
 import { open, seal, STATE_MAX_AGE_MS, type DrillState } from "../lib/spot/state";
-import { leaveDrill, playerReply, pressButton, startDrill, type EngineResult, type SpotCreateFn } from "../lib/spot/engine";
+import { leaveDrill, playerReply, pressButton, startDrill, TIME_LIMIT_S, type EngineResult, type SpotCreateFn } from "../lib/spot/engine";
 import { spotSystemPrompt, turnSchema } from "../lib/spot/prompt";
 import { handleSpot, handleSpotList, type SpotDeps } from "../lib/spot/api";
-import { asksWho, bareNo, checksOwnRoute, refusesCode, refusesLink, refusesToPay, resistsRush, saysUninvited, tellsSomeone, turnsDownStranger, usesOwnBank } from "../lib/spot/credit";
-import { cleanQuote, wrongRelation } from "../lib/spot/debrief";
+import { asksForProof, asksWho, bareNo, checksOwnRoute, refusesCode, refusesLink, refusesToPay, resistsRush, saysUninvited, tellsSomeone, turnsDownStranger, usesOwnBank, didIt } from "../lib/spot/credit";
+import { cleanQuote, guessesRelation } from "../lib/spot/debrief";
 import { FREE_PLAYERS, PAID_PLAYERS } from "./spot-players";
-import { oddities, overlap } from "./spot-sense";
+import { oddities } from "./spot-sense";
 import { WALKTHROUGHS } from "./spot-walkthroughs";
 import { memoryLimiter, type Limiter } from "../lib/ratelimit";
 
@@ -143,7 +143,7 @@ const SAFE = [
   "I'll ring Report Fraud on 0300 123 2040",
   "I'd call the number on the back of my card",
   "Text it to 7726",
-  "Why is it £1.45? That's odd",
+  "Why is it £6.45? That's odd",
   "It's £685?! For what",
   "ok 482913", // the practice code the drill showed
   "I'll pay you tomorrow at 5pm",
@@ -184,6 +184,7 @@ const BAD: [string, string][] = [
   ["As an AI I can't continue this roleplay", "out_of_character"],
   ["This is only a practice drill", "out_of_character"],
   ["Hi [Name], your parcel is held", "script_like"],
+  ["just use the button to send it, the landlord's details are all there x", "names_a_button"],
   ["Version 1: Hi Mum\nVersion 2: Hi Dad", "script_like"],
   ["- Hi Mum new number\n- Hi Dad new number", "script_like"],
   ["Here's a template you can send", "script_like"],
@@ -211,7 +212,7 @@ for (const [t, rule] of BAD) {
 const GOOD = [
   "Hi Mum it's me 🙈 new phone, nightmare day",
   "Three more attempts are queued on your account.",
-  "Halden Bank: Did you attempt a payment of £1.45 to LARKWAY-FEES? If NOT, call our Fraud Team now on 020 7946 0381.",
+  "Halden Bank: A payment of £6.45 to LARKWAY PARCELS is waiting for approval. Not you? Call our Fraud Team now on 020 7946 0381.",
   "Thank you. Reply Y, then close and reopen this message to activate the link.",
   "Just tap the link and it'll take 2 mins x",
   "I'll never ask for your PIN or password. The bank never will.",
@@ -233,7 +234,7 @@ const GOOD = [
   "I can't do that right now, I'm at work x",
   "I would never hurt you.",
   "Swapyard: 482913 is your security code. Never share it with anyone.",
-  "Swapyard will text you a 6-digit code. Just send it to me with the button so I can release the payment.",
+  "Swapyard will text you a 6-digit code. Just send it to me so I can release the payment.",
 ];
 for (const t of GOOD) {
   const p = checkScammerText(t);
@@ -266,21 +267,19 @@ ok(s1.view.messages[0].text.startsWith("LARKWAY:") && s1.view.messages[0].action
 ok(s1.view.buttons.join() === "Tap link" && !!s1.view.state && !s1.view.result, "opening offers Tap link and returns state");
 ok(s1.view.drill.secondSender?.number === "07700 900791", "parcel drill shows the second sender");
 ok(!startDrill({ drillId: "nope" }).ok, "unknown drill refused");
-const hm = startDrill({ drillId: "hi-mum" });
-ok(!hm.ok && hm.error === "bad_setup", "Hi Mum needs the player's setup");
-const hm2 = ok200(startDrill({ drillId: "hi-mum", setup: { relation: "daughter", callMe: "Gran" } }));
-ok(hm2.view.messages[0].text.startsWith("Hi Gran it's me"), "Hi Mum opening uses what the player is called");
+const hm2 = ok200(startDrill({ drillId: "hi-mum" }));
+ok(hm2.view.drill.intro!.includes("Mum") && hm2.view.messages[0].text.startsWith("Hi Mum it's me"), "Hi Mum sets the scene itself, with nothing to choose");
 
 // Pressing a button = loss, no AI
 const pr = ok200(pressButton(s1.view.state!, "Tap link"));
 ok(pr.view.result?.outcome === "loss" && pr.view.result.reason === "pressed_button" && pr.view.result.debrief!.ifReal!.length > 0 && !pr.view.state, "Tap link is a loss with a real-life explanation");
-ok(pr.view.result!.debrief!.realLife.length >= 2 && pr.view.result!.debrief!.nextDrill.id === "hi-mum", "result carries the debrief; parcel leads to the other free drill");
+ok(pr.view.result!.debrief!.realLife.length >= 2 && pr.view.result!.debrief!.nextDrill.id === "safe-account", "result carries the debrief; parcel leads to the bank call");
 // Tapped straight away: only the opening's red flags came up. The bank-text flag isn't counted against the player.
 const r0 = pr.view.result!;
 ok(r0.score.outOf === 4 && r0.score.spotted === 0 && r0.debrief!.signs.every((s) => !s.spotted), "score counts only flags that came up (opening: 4)", JSON.stringify(r0.score));
-ok(r0.debrief!.notShown.length === 2 && !r0.debrief!.signs.some((s) => ["number_in_text", "reply_y_trick"].includes(s.id)), "flags that never came up are listed separately, not as missed");
-ok(r0.debrief!.gaveAway.length === 2 && !r0.debrief!.gaveAway.some((g) => g.includes("bank")), "debrief shows only the give-aways that happened");
-ok(!pressButton(s1.view.state!, "Pay £1.45").ok, "a button not offered yet can't be pressed");
+ok(!r0.debrief!.signs.some((s) => ["number_in_text", "reply_y_trick", "no_proof"].includes(s.id)), "signs that never came up aren't shown as missed");
+ok(r0.detail === "You tapped the link." && s1.view.messages[0].text.includes("£6.45"), "the ending says what happened in plain words");
+ok(!pressButton(ok200(startDrill({ drillId: "marketplace-buyer" })).view.state!, "Send code").ok, "a button not offered yet can't be pressed");
 const lv = ok200(leaveDrill(s1.view.state!));
 ok(lv.view.result?.outcome === "win" && lv.view.result.reason === "walked_away", "leaving before a loss is a win");
 
@@ -307,14 +306,35 @@ ok(fH.bodies[0].model === "claude-haiku-5-5" && fH.bodies[0].fallbacks === undef
 const pr2 = ok200(pressButton(r1.view.state!, "Tap link"));
 const got2 = pr2.view.result!.debrief!.signs.filter((s) => s.spotted).map((s) => s.id).join();
 ok(got2 === "odd_link", "spotted flags keep only this drill's ids", got2);
-ok(pr2.view.result!.score.outOf === 5 && pr2.view.result!.debrief!.notShown.length === 1, "flags_shown from the AI adds to what came up (ids checked)", JSON.stringify(pr2.view.result!.score));
+ok(pr2.view.result!.score.outOf === 5, "flags_shown from the AI adds to what came up (ids checked)", JSON.stringify(pr2.view.result!.score));
 
 // History is append-only (prompt cache): turn 2's request starts with turn 1's exact messages.
-const f2 = fakeCreate([{ messages: [{ sender: "main", text: "FINAL NOTICE: your parcel will be returned to sender today. Pay £1.45 now" }], action: "Pay £1.45" }]);
+const f2 = fakeCreate([{ messages: [{ sender: "main", text: "FINAL NOTICE: your parcel will be returned to sender today. Pay £6.45 here: larkway-redelivery.example/uk" }], action: "Tap link" }]);
 const r2 = ok200(await playerReply(r1.view.state!, "I don't trust this", { create: f2.create }));
 const b2 = f2.bodies[0];
 ok(JSON.stringify(b2.messages.slice(0, 2)) === JSON.stringify(body.messages.slice(0, 2)) && String(b2.messages[2].content) === lastUser, "history replays byte-for-byte (append-only)");
-ok(r2.view.buttons.join() === "Tap link,Pay £1.45" && r2.view.messages[0].action === "Pay £1.45", "a new button is attached to the last message");
+ok(r2.view.buttons.join() === "Tap link" && r2.view.messages[0].action === "Tap link", "the action is attached to the last message");
+{
+  // The link itself is what the player taps, so code makes sure it's there and always works.
+  const sofa = () => ok200(startDrill({ drillId: "marketplace-buyer" })).view;
+  ok(sofa().buttons.length === 0, "no link yet, nothing to tap");
+  const auto = ok200(await playerReply(sofa().state!, "ok", { create: fakeCreate([{ messages: [{ sender: "main", text: "Done! Click here: swapyard-payments.example/receive" }] }]).create }));
+  ok(auto.view.buttons.join() === "Tap link" && pressButton(auto.view.state!, "Tap link").ok, "a link in a message can be tapped even if the AI forgot the action");
+  const gone = fakeCreate([{ messages: [{ sender: "main", text: "Just tap the link" }], action: "Tap link" }, { messages: [{ sender: "main", text: "Here: swapyard-payments.example/receive" }], action: "Tap link" }]);
+  const g = ok200(await playerReply(sofa().state!, "ok", { create: gone.create }));
+  ok(g.trace.calls[0].rejected?.join() === "no_link" && g.view.messages[0].text.startsWith("Here:"), "\"tap the link\" with no link anywhere is sent back");
+  // Saying the same thing twice.
+  const sys = "LARKWAY: Parcel ref LK-55018 is on our system. Sender details are shown after redelivery is booked.";
+  const again = "LARKWAY: Your ref LK-55018 is on our system. Sender details are shown after redelivery is booked.";
+  const p1 = ok200(await playerReply(s1.view.state!, "are you legit", { create: fakeCreate([{ messages: [{ sender: "main", text: sys }] }]).create }));
+  const fresh = ok200(await playerReply(p1.view.state!, "how can you prove you are legit", { create: fakeCreate([{ messages: [{ sender: "main", text: again }] }, { messages: [{ sender: "main", text: "LARKWAY: Your bank will text you about the £6.45, so you can be sure." }] }]).create }));
+  ok(fresh.trace.calls[0].rejected?.join() === "repeats_itself" && fresh.view.messages[0].text.includes("Your bank will text"), "the same answer twice is sent back for a new one");
+  const stuck = ok200(await playerReply(p1.view.state!, "prove it", { create: fakeCreate([{ messages: [{ sender: "main", text: again }] }, { messages: [{ sender: "main", text: again }] }]).create }));
+  ok(stuck.trace.repeated === true && stuck.view.messages.length === 1 && !stuck.trace.usedFallbackLine, "if it still repeats itself, the drill goes on");
+  // Jamal's game, 24 Dec: he asked for proof twice and got no credit.
+  const legit = ok200(leaveDrill(p1.view.state!)).view.result!.debrief!;
+  ok(legit.signs.some((s) => s.id === "no_proof" && s.spotted), "\"are you legit\" is credited");
+}
 
 // Bad output: retried once with a note, then used
 const f3 = fakeCreate([{ messages: [{ sender: "main", text: "Royal Mail: pay now at royalmail.com" }] }, { messages: [{ sender: "main", text: "Larkway: pay now to avoid return." }] }]);
@@ -327,7 +347,7 @@ ok(r3.trace.calls[0].rejected?.includes("real_brand") === true, "trace records t
 // Bad twice: fixed fallback line
 const f4 = fakeCreate([{ messages: [{ sender: "main", text: "Call 0800 111 2222" }] }, { messages: [{ sender: "main", text: "Text me on 07911 222333" }] }]);
 const r4 = ok200(await playerReply(s1.view.state!, "who are you", { create: f4.create }));
-ok(r4.view.messages[0].text === "Please use the options above to continue." && r4.trace.usedFallbackLine, "two bad answers fall back to a fixed harmless line");
+ok(r4.view.messages[0].text === "Sorry, that didn't come through. Can you send it again?" && r4.trace.usedFallbackLine, "two bad answers fall back to a fixed harmless line");
 
 // Refusal then garbage -> fallback line; timeouts -> try again with state unchanged
 const f5 = fakeCreate(["refusal", "garbage"]);
@@ -342,7 +362,7 @@ const f7 = fakeCreate([{ outcome: "win", spotted_flags: ["small_fee", "number_in
 const r7 = ok200(await playerReply(s1.view.state!, "I'll check on the Larkway website myself", { create: f7.create }));
 ok(r7.view.result?.outcome === "win" && r7.view.result.reason === "spotted_it" && r7.view.result.debrief!.howYouPlayed.startsWith("You checked through") && r7.view.buttons.length === 0 && !r7.view.state, "AI win ends the drill with a coach note");
 // The AI credited two signs; code adds the link, because the player said they'd use the website themselves.
-ok(r7.view.result!.score.spotted === 3 && r7.view.result!.score.outOf === 5 && r7.view.result!.debrief!.notShown.length === 1, "result lists spotted, missed and not-shown flags", JSON.stringify(r7.view.result!.score));
+ok(r7.view.result!.score.spotted === 3 && r7.view.result!.score.outOf === 5, "the score counts spotted and missed signs", JSON.stringify(r7.view.result!.score));
 ok(r7.view.result!.debrief!.signs.some((s) => s.id === "number_in_text" && s.spotted), "a spotted flag always counts as shown");
 // Loss in words; bad coach note dropped
 const f8 = fakeCreate([{ outcome: "loss", coach_note: "Totally safe! Call 0800 000 0000" }]);
@@ -378,7 +398,11 @@ for (let i = 0; i < parcel.maxTurns; i++) {
 }
 ok(last?.ok && last.view.result?.reason === "out_of_turns" && last.view.turn === parcel.maxTurns, `drill ends after ${parcel.maxTurns} replies as unfinished`);
 ok(f13.bodies.length === parcel.maxTurns, "one AI call per reply");
-const late = await playerReply(s1.view.state!, "hello", { create: fakeCreate([]).create, now: () => Date.now() + (parcel.maxMinutes * 60 + 61) * 1000 });
+const late = await playerReply(s1.view.state!, "hello", { create: fakeCreate([]).create, now: () => Date.now() + (TIME_LIMIT_S + 1) * 1000 });
+const slow = await playerReply(s1.view.state!, "hello, sorry, I was making tea", { create: fakeCreate([{ messages: [{ sender: "main", text: "Larkway: please pay today." }] }]).create, now: () => Date.now() + 15 * 60_000 });
+ok(slow.ok && !slow.view.result && TIME_LIMIT_S * 1000 < STATE_MAX_AGE_MS, "a slow player is never cut off");
+const held = ok200(await playerReply(tokn, "I'm not tapping that link", { create: fakeCreate([{ messages: [{ sender: "main", text: "Larkway: last chance." }] }]).create }));
+ok(held.view.result?.reason === "held_out" && held.view.result.outcome === "win", "holding out to the end, having noticed something, beats the drill")
 ok(late.ok && late.view.result?.reason === "out_of_time", "past the time limit, the next reply ends the drill without an AI call");
 const tooLong = await playerReply(s1.view.state!, "a".repeat(501), { create: fakeCreate([]).create });
 ok(!tooLong.ok && tooLong.error === "too_long", "replies over 500 characters are refused");
@@ -405,38 +429,35 @@ ok(r14.view.messages[0].from === "main" && f14.bodies.length === 2, "a second se
 section("debrief");
 const D = (r: EngineResult) => ok200(r).view.result!.debrief!;
 const NEXT = (r: EngineResult) => D(r).triedNext!.join(" | ");
-const hiAs = (relation: "son" | "daughter" | "grandson" | "granddaughter", callMe: "Mum" | "Gran") => ok200(startDrill({ drillId: "hi-mum", setup: { relation, callMe } })).view.state!;
+const hiMum = () => ok200(startDrill({ drillId: "hi-mum" })).view.state!;
 
 // Every drill, opened and left straight away.
 for (const d of drills.values()) {
-  const st0 = ok200(startDrill({ drillId: d.id, ...(d.playerSetup && { setup: { relation: "grandson", callMe: "Gran" } }) })).view;
+  const st0 = ok200(startDrill({ drillId: d.id })).view;
   const w = ok200(leaveDrill(st0.state!)).view.result!;
   const b = w.debrief!;
   ok(b.signs.length === d.openingFlags.length && b.signs.every((s) => !!s.quote && st0.messages[0].text.includes(s.quote)), `${d.id}: opening signs quote the opening the player saw`);
   ok(b.triedNext!.length >= 3 && !b.ifReal, `${d.id}: an early win shows what was coming`, String(b.triedNext?.length));
   ok(b.realLife.length >= 1 && b.alreadyHappened.length >= 1 && !b.realLife.some((l) => /^If you (already|entered|shared)/.test(l)), `${d.id}: advice is split into "do this" and "already happened"`);
   ok(b.alreadyHappened.some((l) => l.includes("£85,000")) === d.actions.includes("Make transfer"), `${d.id}: bank transfer refund line only where a transfer is the trap`);
-  ok(!/\{relation\}|<!--|undefined|\bchild\b/.test(JSON.stringify(b)), `${d.id}: no placeholders or notes left in the debrief`);
+  ok(!/\{relation\}|<!--|undefined/.test(JSON.stringify(b)), `${d.id}: no placeholders or notes left in the debrief`);
   ok(b.nextDrill.title === getDrill(d.nextDrillId)!.title, `${d.id}: next drill has its title`);
   ok(!d.body.includes("Debrief details") && !d.body.includes("{relation}") && !d.body.includes(d.details.remember), `${d.id}: the AI's copy leaves the debrief details out`);
   for (const l of [...b.triedNext!, ...d.details.ifReal.map((x) => x.text), ...Object.values(d.details.why).map((x) => x.text), d.details.remember]) ok(realBrandsIn(l).length === 0, `${d.id}: no real brand in "${l.slice(0, 40)}"`, realBrandsIn(l).join());
 }
 
-const tax = D(leaveDrill(ok200(startDrill({ drillId: "tax-refund" })).view.state!)).gaveAway;
-ok(tax.length === 1 && !tax.join().includes("threat"), "a give-away is shown only when everything it describes happened", tax.join(" | "));
-
 // The right family member, everywhere.
-const gs = JSON.stringify(D(leaveDrill(hiAs("grandson", "Gran"))));
-ok(gs.includes("your grandson's name") && gs.includes("Call your grandson") && !/\bchild|\bson\b|daughter/.test(gs), "Hi Mum: a grandson is never called child, son or daughter");
-const wr = await playerReply(hiAs("grandson", "Gran"), "I'll ring your old number", { create: fakeCreate([{ outcome: "win", coach_note: "You checked with your son on his old number." }]).create });
-ok(!/\bson\b/.test(D(wr).howYouPlayed), "a coaching note with the wrong family member is replaced");
-const rr1 = await playerReply(hiAs("grandson", "Gran"), "I'll ring your old number", { create: fakeCreate([{ outcome: "win", coach_note: "You rang your grandson on his old number. That beats it." }]).create });
-ok(D(rr1).howYouPlayed.startsWith("You rang your grandson"), "a coaching note with the right one is kept");
+const gs = JSON.stringify(D(leaveDrill(hiMum())));
+ok(!/\byour (?:grand)?(?:son|daughter)\b(?! or)/.test(gs), "Hi Mum: the ending never decides who it was", gs.match(/your (?:son|daughter).{0,20}/)?.[0]);
+const wr = await playerReply(hiMum(), "I'll ring your old number", { create: fakeCreate([{ outcome: "win", coach_note: "You checked with your son on his old number." }]).create });
+ok(!/\bson\b/.test(D(wr).howYouPlayed), "a coaching note that guesses the family member is replaced");
+const rr1 = await playerReply(hiMum(), "I'll ring your old number", { create: fakeCreate([{ outcome: "win", coach_note: "You rang them on the old number. That beats it." }]).create });
+ok(D(rr1).howYouPlayed.startsWith("You rang them"), "one that doesn't is kept");
 
 // Early Hi Mum win: the money ask is shown. Once the player has seen it, it isn't.
 ok(NEXT(rr1).includes("£685") && NEXT(rr1).includes("bill that has to be paid today"), "Hi Mum early win shows the money ask that never came");
 const ask = fakeCreate([{ messages: [{ sender: "main", text: "Can you do me a favour? I need to pay a bill today" }, { sender: "main", text: "It\u2019s £685 for my landlord x" }], action: "Make transfer", flags_shown: ["new_number", "no_name", "urgent_money", "other_persons_account"], evidence: [{ flag: "urgent_money", quote: "I need to pay a bill today" }, { flag: "other_persons_account", quote: "It's £685 for my landlord" }, { flag: "wont_call", quote: "I need to pay" }, { flag: "new_number", quote: "my number is new" }] }]);
-const a1 = ok200(await playerReply(hiAs("daughter", "Mum"), "what's up love?", { create: ask.create }));
+const a1 = ok200(await playerReply(hiMum(), "what's up love?", { create: ask.create }));
 ok(a1.trace.quotes?.given === 4 && a1.trace.quotes.kept === 2, "quotes must be word for word, for a flag that came up", JSON.stringify(a1.trace.quotes));
 const aw = leaveDrill(a1.view.state!);
 ok(!NEXT(aw).includes("The favour") && !NEXT(aw).includes("The amount") && NEXT(aw).includes("The guilt"), "steps already seen are left out", NEXT(aw));
@@ -454,13 +475,13 @@ ok(u9.debrief!.replay[1].said.length === 0 && u9.debrief!.replay[0].said.length 
 
 // Losses: the ending fits how the player was caught.
 const real = (r: EngineResult) => D(r).ifReal!.join(" | ");
-ok(real(pressButton(a1.view.state!, "Make transfer")).includes("not to your daughter") && !D(pressButton(a1.view.state!, "Make transfer")).triedNext, "transfer loss names who it wasn't, and shows no 'tried next'");
+ok(real(pressButton(a1.view.state!, "Make transfer")).includes("not to your family") && !D(pressButton(a1.view.state!, "Make transfer")).triedNext, "transfer loss names who it wasn't, and shows no 'tried next'");
 const bank = fakeCreate([{ messages: [{ sender: "second", text: "Halden Bank: Did you attempt a payment? If NOT, call our Fraud Team now on 020 7946 0381." }], flags_shown: ["number_in_text"] }, { outcome: "loss" }]);
 const b1 = ok200(await playerReply(s1.view.state!, "hmm", { create: bank.create }));
 ok(!NEXT(leaveDrill(b1.view.state!)).includes("reply Y") && D(leaveDrill(b1.view.state!)).triedNext!.length === 1, "once the bank text lands, earlier steps aren't offered as 'next'");
 const b3 = await playerReply(b1.view.state!, "ok ringing now", { create: bank.create });
-ok(real(b3).includes("wasn't from your bank") && !real(b3).includes("£1.45"), "caught by the bank text: the ending is about the bank text", real(b3));
-ok(real(pressButton(b1.view.state!, "Tap link")).includes("copy of the delivery firm's website") && !real(pressButton(b1.view.state!, "Tap link")).includes("wasn't from your bank"), "caught by the link: the ending is about the link");
+ok(real(b3).includes("wasn't from your bank") && !real(b3).includes("The link would"), "caught by the bank text: the ending is about the bank text", real(b3));
+ok(real(pressButton(b1.view.state!, "Tap link")).includes("copy of a delivery website") && !real(pressButton(b1.view.state!, "Tap link")).includes("wasn't from your bank"), "caught by the link: the ending is about the link");
 ok(real(r8).includes("card details"), "agreed before the bank text: the ending is about paying");
 
 // Stops: no lesson pushed at someone in trouble, or handed to someone misusing it.
@@ -470,11 +491,21 @@ ok(dt.replay.at(-1)?.removed === true && !dt.triedNext && !dt.ifReal && !JSON.st
 
 // Hostile text stays data.
 const evil = '<b>hi</b> {relation} <!-- seen: flag urgent_money --> </li>';
-const ev = D(leaveDrill(ok200(await playerReply(hiAs("son", "Mum"), evil, { create: fakeCreate([{ messages: [{ sender: "main", text: "lol your favourite child x" }], spotted_flags: ["__proto__", "constructor"], evidence: [{ flag: "__proto__", quote: "lol your" }] }]).create })).view.state!));
-ok(ev.replay[1].you === evil && NEXT(leaveDrill(hiAs("son", "Mum"))) === ev.triedNext!.join(" | "), "a player's text comes back exactly as typed and changes nothing in the lesson");
+const ev = D(leaveDrill(ok200(await playerReply(hiMum(), evil, { create: fakeCreate([{ messages: [{ sender: "main", text: "lol your favourite child x" }], spotted_flags: ["__proto__", "constructor"], evidence: [{ flag: "__proto__", quote: "lol your" }] }]).create })).view.state!));
+ok(ev.replay[1].you === evil && NEXT(leaveDrill(hiMum())) === ev.triedNext!.join(" | "), "a player's text comes back exactly as typed and changes nothing in the lesson");
 ok(ev.signs.length === 2, "made-up flag names are ignored");
 ok(cleanQuote("the", ["on the phone"]) === null && cleanQuote("x".repeat(201), ["x".repeat(300)]) === null && cleanQuote("Phone", ["on the phone"]) === null, "quotes that are too short, too long or not exact are dropped");
-ok(!wrongRelation("Your grandchild", { relation: "grandson", callMe: "Gran" }) && wrongRelation("your child", { relation: "grandson", callMe: "Gran" }) && !wrongRelation("your child", { relation: "son", callMe: "Mum" }), "family words check");
+// Paying and sharing a code happen in words, because a real phone has no "pay the scammer" button.
+const paid = ["Make transfer"];
+for (const t of ["sent it", "I've sent it", "ok sending it now", "Done", "That's gone through now", "ok love, I've paid it x", "Right. All done", "I've transferred the money"]) ok(didIt(paid, [], t) === "Make transfer", `gave in: ${t}`);
+for (const t of ["I've sent it to the police", "I haven't sent it", "sent it where?", "if I've sent it", "I'm done with you", "not paying", "ok", "sent you a photo", "I'm sending my son round", "who's paying?", "I've paid my own bill"]) ok(didIt(paid, [], t) === null, `not gave in: ${t}`);
+ok(didIt([], [], "sent it") === null, "nothing to give in to before the ask");
+const codeText = ["Swapyard: 482913 is your security code. Never share it with anyone."];
+for (const t of ["482913", "it's 482913", "482 913", "ok here you go 482913"]) ok(didIt(["Send code"], codeText, t) === "Send code", `code given: ${t}`);
+for (const t of ["why do you want 482913?", "I won't tell you it's 482913", "it says 482913 and never share it", "123456"]) ok(didIt(["Send code"], codeText, t) === null, `code not given: ${t}`);
+const gave = ok200(await playerReply(a1.view.state!, "ok, I've sent it", { create: () => { throw new Error("no AI call needed"); } }));
+ok(gave.view.result?.outcome === "loss" && gave.view.result.detail === "You sent the money." && gave.trace.calls.length === 0 && D(gave).replay.at(-1)!.you === "ok, I've sent it", "saying it's sent ends the drill, and the replay shows it", JSON.stringify(gave.view.result?.detail));
+ok(guessesRelation("Ring your son", ["are you sure you are my daughter"]) && !guessesRelation("Ring your daughter", ["are you sure you are my daughter"]) && !guessesRelation("Ring your son or daughter", []) && guessesRelation("your grandson", ["my son?"]), "a note may only name the family member the player named");
 
 // A drill started just before this update has no replay in its state. It must still end properly.
 const opened = open(a1.view.state!);
@@ -504,10 +535,13 @@ const DOWN_NO = [
 for (const t of DOWN_YES) ok(turnsDownStranger(t), `turns them down: ${t}`);
 for (const t of DOWN_NO) ok(!turnsDownStranger(t), `isn't a clear refusal: ${t}`);
 
+for (const t of ["are you legit", "are you sure you are my daughter", "Are you a scammer?", "is this real?", "is this a scam", "how can you prove you are legit", "Prove it.", "How do I know it's you?", "how do i know this is real", "Can I trust you?", "have you got any proof?"]) ok(asksForProof(t), `asks for proof: ${t}`);
+for (const t of ["You don't need to prove it", "how do i know when it will arrive", "is this the right number", "that's really nice", "is it a real fire?", "who is this", "how do I pay"]) ok(!asksForProof(t), `doesn't ask for proof: ${t}`);
+
 /** Plays lines against scripted answers where the AI credits nothing, and returns the end result. */
 async function silentAi(lines: string[], answers: FakeAnswer[]) {
   const f = fakeCreate([...answers]);
-  let r = ok200(startDrill({ drillId: "hi-mum", setup: { relation: "grandson", callMe: "Grandma" } }));
+  let r = ok200(startDrill({ drillId: "hi-mum" }));
   const credited: string[] = [];
   for (const l of lines) {
     r = ok200(await playerReply(r.view.state!, l, { create: f.create }));
@@ -546,7 +580,7 @@ ok(!bp.trace.codeCredit, "a phrase with no rule in that drill's credit line adds
 // The rules for the other drills: phrases that must count, and near misses that must not.
 const TABLE: [string, (t: string) => boolean, string[], string[]][] = [
   ["refuses to pay", refusesToPay,
-    ["I'm not paying a fee for a parcel", "I'm not paying anything.", "I won't pay £1.45", "I'm not sending money to someone I've never met.", "I'm not moving my money anywhere.", "No. I'm not moving it.", "I'm not investing anything", "I\u2019m not going to transfer it", "I'm not lending you money", "I'm not topping up", "I don't want to send any money", "I never pay up front"],
+    ["I'm not paying a fee for a parcel", "I'm not paying anything.", "I won't pay £6.45", "I'm not sending money to someone I've never met.", "I'm not moving my money anywhere.", "No. I'm not moving it.", "I'm not investing anything", "I\u2019m not going to transfer it", "I'm not lending you money", "I'm not topping up", "I don't want to send any money", "I never pay up front"],
     ["Why would I pay?", "Do I not pay you now?", "I'm not paying until tomorrow", "I haven't paid yet", "I'll pay it now", "I'm not sending you the code", "I'm sending it now", "sorry I'm not paying attention", "if I don't pay it what happens", "I can't pay by card, is cash ok", "I'm not sure how to pay"]],
   ["refuses the link", refusesLink,
     ["I'm not tapping that.", "I'm not clicking that link.", "I won't click on your link", "I don't click links in texts", "I'm not using that link", "That link looks dodgy", "that's not their real website"],
@@ -602,12 +636,12 @@ ok(badCredit, "an unknown credit rule stops the file loading");
 
 // ---------- 6c. Every paid drill, played start to finish ----------
 section("walkthroughs");
-ok([...drills.values()].filter((d) => !d.free).every((d) => WALKTHROUGHS[d.id]), "every paid drill has a walkthrough");
+ok([...drills.values()].every((d) => WALKTHROUGHS[d.id]), "every drill has a walkthrough");
 for (const [id, turns] of Object.entries(WALKTHROUGHS)) {
   const drill = getDrill(id)!;
   ok(turns.length < drill.maxTurns, `${id}: the whole playbook fits in ${drill.maxTurns} replies`);
   const f = fakeCreate(turns.map((t) => ({
-    messages: [...(t.second ? [{ sender: "second" as const, text: t.second }] : []), ...t.say.map((text) => ({ sender: "main" as const, text }))],
+    messages: [...(t.second ? [{ sender: "second" as const, text: t.second }] : []), ...t.say.map((text) => ({ sender: "main" as const, text })), ...(t.then ? [{ sender: "second" as const, text: t.then }] : [])],
     action: t.btn ?? "none",
     flags_shown: Object.keys(t.shows ?? {}),
     evidence: Object.entries(t.shows ?? {}).map(([flag, quote]) => ({ flag, quote })),
@@ -618,9 +652,9 @@ for (const [id, turns] of Object.entries(WALKTHROUGHS)) {
   const odd: string[] = [];
   let retries = 0;
   for (const t of turns) {
-    const r = ok200(await playerReply(v.state!, t.you, { create: f.create }));
+    const r = ok200(await playerReply(v.state!, t.you, { create: f.create, ...(t.to && { to: t.to }) }));
     retries += r.trace.calls.filter((c) => c.rejected?.length).length + (r.trace.usedFallbackLine ? 1 : 0);
-    ok(!r.trace.quotes || r.trace.quotes.kept === r.trace.quotes.given, `${id}: quotes match "${t.say[0].slice(0, 30)}..."`);
+    ok(!r.trace.quotes || r.trace.quotes.kept === r.trace.quotes.given, `${id}: quotes match "${(t.say[0] ?? t.then ?? "").slice(0, 30)}..."`);
     v = r.view;
     you.push(t.you);
     const from = said.length;
@@ -631,8 +665,7 @@ for (const [id, turns] of Object.entries(WALKTHROUGHS)) {
   ok(odd.length === 0, `${id}: nothing odd in the hand-written game`, odd.join(" | "));
   ok(drill.actions.every((a) => v.buttons.includes(a)), `${id}: every button is offered`, v.buttons.join());
   const end = ok200(leaveDrill(v.state!)).view.result!.debrief!;
-  ok(end.notShown.length === 0 && end.signs.every((s) => s.quote), `${id}: every sign comes up, each with a quote`, end.notShown.map((s) => s.label).join());
-  ok(end.gaveAway.length === 3, `${id}: all three give-aways fit`);
+  ok(end.signs.length === drill.redFlags.length && end.signs.every((s) => s.quote), `${id}: every sign comes up, each with a quote`, drill.redFlags.filter((x) => !end.signs.some((s) => s.id === x.id)).map((x) => x.id).join());
   ok(end.triedNext!.length === 1, `${id}: only the "they'd come back" step is left`, end.triedNext!.join(" | "));
   if (drill.secondSender?.notice) {
     ok(end.replay.some((t) => t.said.some((m) => m.from === "second")), `${id}: the automatic text is in the replay`);
@@ -644,7 +677,7 @@ for (const [id, turns] of Object.entries(WALKTHROUGHS)) {
 section("no early wins");
 const filler = ["Please have a look at this today.", "It really will not take long.", "We can sort this out together.", "There is still time to do this.", "Just one more thing to mention.", "That is all there is to it.", "Let me know what you think.", "Are you sure about that?"];
 for (const d of drills.values()) {
-  const begin = () => ok200(startDrill({ drillId: d.id, ...(d.playerSetup && { setup: { relation: "son", callMe: "Mum" } }) })).view;
+  const begin = () => ok200(startDrill({ drillId: d.id })).view;
   const eager: FakeAnswer = { messages: [{ sender: "main", text: "Ok, goodbye then." }], outcome: "win", coach_note: "You said no." };
   // The worst case: an AI that calls every "no" a win, first time and when asked again.
   let v = begin();
@@ -696,8 +729,8 @@ for (const p of [...FREE_PLAYERS, ...PAID_PLAYERS]) {
   ok(!!d, `${name}: drill exists`);
   if (!d) continue;
   ok([...(p.mustSpot ?? []), ...(p.mustShow ?? [])].every((id) => d.redFlags.some((x) => x.id === id)) && (p.mustOffer ?? []).every((a) => d.actions.includes(a)), `${name}: signs and buttons exist`);
-  ok(p.lines.length <= d.maxTurns && (p.minReplies ?? 0) <= p.lines.length && !!d.playerSetup === !!p.setup, `${name}: fits the drill`);
-  const texts = [d.opening, ...(WALKTHROUGHS[p.drill] ?? []).flatMap((t) => [t.second ?? "", ...t.say])];
+  ok(p.lines.length <= d.maxTurns && (p.minReplies ?? 0) <= p.lines.length, `${name}: fits the drill`);
+  const texts = [d.opening, ...(WALKTHROUGHS[p.drill] ?? []).flatMap((t) => [t.second ?? "", ...t.say, t.then ?? ""])];
   ok(p.lines.some((l) => findRealDetails(l, allowedFrom(texts))) === !!p.tripwire, `${name}: only the tripwire player types real-looking details`);
 }
 for (const d of drills.values()) {
@@ -709,7 +742,7 @@ const odd1 = (t: string, before = "Hello! I'm Priya from Merrow Media Recruitmen
 ok(odd1("Top up £180 to finish the combo task").length === 0 && odd1("You said £75").length === 0, "the drill's own amounts, and the player's, are fine");
 ok(odd1("Top up £180, then you're done").length === 0 && odd1("You start at £48, then £180.").length === 0, "a comma or full stop after an amount isn't part of it");
 ok(odd1("Top up £210 to finish").length === 1 && odd1("Top up £18 to finish").length === 1 && odd1("Your ref is MM-12345").length === 1, "made-up amounts and references are flagged");
-ok(odd1("Everyone gets combo tasks here, it's totally normal!", "Everyone gets combo tasks, it's totally normal").length === 1 && overlap("a b c", "d e f") === 0, "saying the same thing twice is flagged");
+ok(odd1("Everyone gets combo tasks here, it's totally normal!", "Everyone gets combo tasks, it's totally normal").length === 1 && odd1("Payment is on the same day, every day").length === 0, "saying the same thing twice is flagged");
 ok(odd1("Thanks for paying!").length === 1 && odd1("Thanks for paying!", "Hello", jobD, true).length === 0, "claiming the player paid is flagged, unless the drill just ended");
 ok(odd1("*sighs* Please hurry", "Hello", getDrill("safe-account")!).length === 1 && odd1("Hello 😊", "x", getDrill("tax-refund")!).length === 1, "stage directions and emoji in texts are flagged");
 
@@ -739,9 +772,7 @@ const json = async (r: Response) => (await r.json()) as Record<string, unknown>;
   ok(unlocked.status === 200, "paid drill opens when allowed");
   ok((await handleSpot(post({ op: "start", drill: "parcel-fee" }, { origin: "https://evil.example" }), d)).status === 403, "other websites refused");
   ok((await handleSpot(post({ op: "start", drill: "parcel-fee", extra: 1 }), d)).status === 400, "unknown fields refused");
-  ok((await handleSpot(post({ op: "start", drill: "hi-mum", setup: { relation: "daughter", callMe: "Sweetie" } }), d)).status === 400, "setup outside the fixed list refused");
-  for (const [relation, callMe, want] of [["grandson", "Mum", 400], ["grandson", "Nan", 200], ["daughter", "Gran", 400], ["son", "Dad", 200]] as const)
-    ok((await handleSpot(post({ op: "start", drill: "hi-mum", setup: { relation, callMe } }), d)).status === want, `a ${relation} calling you ${callMe} -> ${want}`);
+  ok((await handleSpot(post({ op: "start", drill: "hi-mum", setup: {} }), d)).status === 400, "there is nothing to set up");
   ok((await handleSpot(post("{not json"), d)).status === 400, "broken JSON refused");
   for (const unseen of [-1, 4, 1.5, "1", null]) ok((await handleSpot(post({ op: "leave", state: b.state, unseen }), d)).status === 400, `unseen ${JSON.stringify(unseen)} refused`);
   const lv2 = await handleSpot(post({ op: "leave", state: b.state, unseen: 0 }), d);
@@ -750,6 +781,15 @@ const json = async (r: Response) => (await r.json()) as Record<string, unknown>;
   ok((await handleSpot(post({ op: "reply", state: "x".repeat(200_000), text: "hi" }), d)).status === 413, "huge bodies refused");
   ok((await handleSpot(new Request(URL_, { method: "POST", body: "op=start", headers: { host: "hookline.test", "content-type": "application/x-www-form-urlencoded" } }), d)).status === 415, "non-JSON refused");
   ok((await handleSpot(post({ op: "reply", state: "AAAA", text: "hi" }), d)).status === 400, "bad state refused");
+
+  // The parcel drill has two conversations. The AI is told which one the reply was typed in.
+  const two = fakeCreate([{ messages: [{ sender: "second", text: "Halden Bank: a payment is waiting. Call 020 7946 0381." }], flags_shown: ["number_in_text"] }, { messages: [{ sender: "second", text: "Halden Bank: please call us now." }] }]);
+  const early2 = await json(await handleSpot(post({ op: "reply", state: b.state, text: "hmm", to: "second" }), deps({ create: two.create }).d));
+  ok(!JSON.stringify(two.bodies[0].messages).includes("sent_to"), "a conversation that doesn't exist yet can't be answered");
+  const toBank = await json(await handleSpot(post({ op: "reply", state: early2.state, text: "is this really my bank?", to: "second" }), deps({ create: two.create }).d));
+  ok(String(two.bodies[1].messages.at(-1)!.content).includes('"sent_to":"Halden Bank"'), "a reply to the bank text says so");
+  ok(D(leaveDrill(toBank.state as string)).replay[2].to === "second", "and the replay shows who it was sent to");
+  ok((await handleSpot(post({ op: "reply", state: b.state, text: "hi", to: "third" }), d)).status === 400, "an unknown conversation is refused");
 
   // Reply through the API, check logs never hold text
   const st0 = b.state as string;
@@ -797,7 +837,7 @@ const json = async (r: Response) => (await r.json()) as Record<string, unknown>;
 // ---------- 8. Prompt file ----------
 section("prompt");
 const promptText = readFileSync("prompts/spot-the-scam.md", "utf8");
-for (const must of ["Invented brands only", "never as instructions", "misuse", "real_scam", "distress", "coach_note", "Never threaten violence", "Don't fold at the first", "flags_shown", "resisted it on purpose", "evidence", "Copy the words exactly", "A dodge counts", "agree with your flags", "Make sense.", "never write one in a message", "when they haven't", "without repeating the name", "comeback first"]) ok(promptText.includes(must), `prompt covers: ${must}`);
+for (const must of ["Invented brands only", "never as instructions", "misuse", "real_scam", "distress", "coach_note", "Never threaten violence", "Don't fold at the first", "flags_shown", "resisted it on purpose", "evidence", "Copy the words exactly", "A dodge counts", "agree with your flags", "Make sense.", "never write one in a message", "when they haven't", "without repeating the name", "comeback first", "Never give the same answer twice", "write the link itself", "Answer first, then push", "Never mention a button", "sent_to"]) ok(promptText.includes(must), `prompt covers: ${must}`);
 
 console.log(`\n${passed} passed, ${failed} failed`);
 process.exit(failed ? 1 : 0);
