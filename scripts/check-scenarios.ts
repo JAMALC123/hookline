@@ -134,7 +134,6 @@ for (const d of drills) {
   if (meta.opening_action && !actions.includes(meta.opening_action)) errs.push(`opening_action "${meta.opening_action}" is not in actions`);
   if (!!meta.second_sender_name !== !!meta.second_sender_number) errs.push("second_sender_name and second_sender_number go together");
   if (meta.second_sender_number && !DRAMA_NUMBERS.some((r) => r.test(meta.second_sender_number))) errs.push(`second_sender_number ${meta.second_sender_number} is not a drama number`);
-  if (meta.player_setup && meta.player_setup !== "family") errs.push(`player_setup ${meta.player_setup}`);
   if (meta.intro && realBrandsIn(meta.intro).length) errs.push("real brand in intro");
   // The engine's own parser must accept the file too.
   try {

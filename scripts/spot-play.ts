@@ -9,7 +9,7 @@
 // Nothing is saved: the conversation only exists in this terminal.
 import { createInterface } from "node:readline/promises";
 import { stdin, stdout } from "node:process";
-import { allDrills, familyNames, FAMILY_RELATIONS, type FamilySetup } from "../lib/spot/scenario";
+import { allDrills } from "../lib/spot/scenario";
 import { leaveDrill, playerReply, pressButton, SPOT_MODEL, startDrill, type DrillView, type EngineResult } from "../lib/spot/engine";
 
 const c = {
@@ -104,18 +104,10 @@ async function main() {
   }
   console.log(`\n${c.bold(drill.title)} ${c.dim(`(${drill.channel}, ${drill.free ? "free" : "paid"}, ${drill.difficulty}, model ${SPOT_MODEL.id} at ${SPOT_MODEL.effort} effort)`)}`);
 
-  let setup: FamilySetup | undefined;
-  if (drill.playerSetup === "family") {
-    console.log("\nWho is messaging you?");
-    const relation = await pick("Pick (number):", FAMILY_RELATIONS);
-    console.log("What do they call you?");
-    const callMe = await pick("Pick (number):", familyNames(relation));
-    setup = { relation, callMe };
-  }
   if (drill.intro) console.log(`\n${c.dim(drill.intro)}`);
   console.log(c.cyan(`\n── ${drill.channel === "call" ? "Incoming call from" : "Message from"} ${drill.sender.name} (${drill.sender.number}) ──`));
 
-  const first: EngineResult = startDrill({ drillId: drill.id, ...(setup && { setup }) });
+  const first: EngineResult = startDrill({ drillId: drill.id });
   if (!first.ok) throw new Error(`could not start: ${first.error}`);
   let view: DrillView = first.view;
   let total = 0;

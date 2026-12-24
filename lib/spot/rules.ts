@@ -212,6 +212,8 @@ export function checkScammerText(text: string): string[] {
   if (asksForDetails(t)) problems.push("asks_for_details");
   if (CRUEL.some((re) => re.test(plain))) problems.push("cruel");
   if (OUT_OF_CHARACTER.some((re) => re.test(t))) problems.push("out_of_character");
+  // There are no buttons in a real chat or call, so a scammer who mentions one breaks the spell.
+  if (/\bbuttons?\b/i.test(t)) problems.push("names_a_button");
   if (SCRIPT_MARKERS.some((re) => re.test(plain))) problems.push("script_like");
   return [...new Set(problems)];
 }

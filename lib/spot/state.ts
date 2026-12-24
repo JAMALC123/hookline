@@ -14,7 +14,6 @@
 // The key is derived from SPOT_STATE_SECRET if set, else from RATE_LIMIT_SECRET (already in Vercel), with a
 // fixed label, so the two uses never share a key. In production with neither set, drills refuse to start.
 import { createCipheriv, createDecipheriv, createHmac, randomBytes } from "node:crypto";
-import type { FamilySetup } from "./scenario";
 
 /** One line of the conversation as the AI saw it. `a` is the model's JSON answer, `u` is our user turn. */
 export type Turn = { r: "u" | "a"; c: string };
@@ -52,7 +51,6 @@ export type DrillState = {
   fs: string[];
   /** Everything the scammer has shown, for the tripwire allow-list (refs, practice codes). */
   shown: string[];
-  setup?: FamilySetup;
   /** For the debrief: the conversation as the player saw it, and the checked quote for each red flag.
    *  Optional because a drill started just before an update won't have them. */
   log?: LogTurn[];

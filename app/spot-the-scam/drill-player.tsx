@@ -14,12 +14,11 @@ import { useLayoutEffect, useRef, useState } from "react";
 import type { SpotApiResponse } from "@/lib/spot/api";
 import type { DrillInfo, DrillResult, DrillView } from "@/lib/spot/engine";
 import { recordPlay, type Progress } from "@/lib/spot/progress";
-import type { FamilySetup } from "@/lib/spot/scenario";
-import { canRetry, OFFLINE, typingMs } from "@/lib/spot/ui";
+import { canRetry, LINK_OPENS_MS, OFFLINE, TAP_LINK, typingMs } from "@/lib/spot/ui";
 import { waitText } from "@/lib/check-ui";
 import BeforeYouStart from "./before-you-start";
 import DrillEnd from "./drill-end";
-import { Conversation, Incoming, PhoneFrame } from "./phone";
+import { Conversation, Incoming, OpeningLink, PhoneFrame } from "./phone";
 import Shell from "./shell";
 
 export type PlayerDrill = Pick<DrillInfo, "id" | "title" | "channel" | "maxTurns" | "maxMinutes" | "sender" | "secondSender" | "intro">;
@@ -46,8 +45,10 @@ export type PlayState = {
   unread: Thread | null;
   /** Waiting for the scammer: their answer is on its way or still being "typed". */
   waiting: boolean;
-  /** Every button offered so far. */
+  /** The scammer's asks so far. Only "Tap link" changes the screen: it makes the links in messages work. */
   buttons: string[];
+  /** The fake web address the player has just tapped, while the practice browser "loads" it. */
+  opening: string | null;
   repliesLeft: number;
   startedAt: number;
   token: string | null;
@@ -64,6 +65,7 @@ const FRESH: PlayState = {
   unread: null,
   waiting: false,
   buttons: [],
+  opening: null,
   repliesLeft: 0,
   startedAt: 0,
   token: null,
@@ -98,12 +100,11 @@ async function post(body: object, signal: AbortSignal): Promise<Answer> {
   }
 }
 
-export default function DrillPlayer({ drill, openDrills, drillCount, family }: {
+export default function DrillPlayer({ drill, openDrills, drillCount }: {
   drill: PlayerDrill;
   /** The drills this player can open. */
   openDrills: { id: string; title: string }[];
   drillCount: number;
-  family?: { relation: FamilySetup["relation"]; names: FamilySetup["callMe"][] }[];
 }) {
   const [s, setS] = useState<PlayState>(FRESH);
   // Each request or pressed button replaces the one before it: aborting stops its fetch and its typing dots.
@@ -131,10 +132,10 @@ export default function DrillPlayer({ drill, openDrills, drillCount, family }: {
   /** The drill is over: save the streak (a date and drill ids, never the conversation) and show the debrief. */
   const finish = (result: DrillResult) => setS({ ...FRESH, step: "end", result, progress: recordPlay(result, drill.id) });
 
-  async function start(setup?: FamilySetup) {
+  async function start() {
     const signal = begin();
     patch({ step: "starting", error: null });
-    const a = await post({ op: "start", drill: drill.id, ...(setup && { setup }) }, signal);
+    const a = await post({ op: "start", drill: drill.id }, signal);
     if (signal.aborted) return;
     if (!a.ok) return patch({ step: "before", error: { message: a.message, restart: false } });
     const now = clock();
@@ -197,15 +198,18 @@ export default function DrillPlayer({ drill, openDrills, drillCount, family }: {
     setS((old) => ({ ...old, waiting: false, typing: null, buttons: v.buttons, result: v.result ?? null }));
   }
 
-  /** Pressing a risky button, or blocking / hanging up. Works while the scammer is still "typing", like a real phone. */
-  async function end(body: { op: "press"; action: string } | { op: "leave" }) {
+  /** Tapping the link, or blocking / hanging up. Works while the scammer is still "typing", like a real phone. */
+  async function end(body: { op: "press"; action: string } | { op: "leave" }, opening: string | null = null) {
     if (!s.token) return;
     const signal = begin();
-    patch({ waiting: true, typing: null, error: null });
-    const a = await post({ ...body, state: s.token, unseen: unseen.current }, signal);
+    patch({ waiting: true, typing: null, error: null, opening });
+    const [a] = await Promise.all([
+      post({ ...body, state: s.token, unseen: unseen.current }, signal),
+      new Promise((r) => setTimeout(r, opening ? LINK_OPENS_MS : 0)),
+    ]);
     if (signal.aborted) return;
     if (a.ok && a.view.result) return finish(a.view.result);
-    patch({ waiting: false, error: a.ok ? null : { message: a.message, restart: !a.retry } });
+    patch({ waiting: false, opening: null, error: a.ok ? null : { message: a.message, restart: !a.retry } });
   }
 
   function quit() {
@@ -223,7 +227,7 @@ export default function DrillPlayer({ drill, openDrills, drillCount, family }: {
   if (s.step === "before" || s.step === "starting") {
     return (
       <Shell>
-        <BeforeYouStart drill={drill} family={family} starting={s.step === "starting"} error={s.error?.message} onStart={start} />
+        <BeforeYouStart drill={drill} starting={s.step === "starting"} error={s.error?.message} onStart={start} />
       </Shell>
     );
   }
@@ -232,12 +236,14 @@ export default function DrillPlayer({ drill, openDrills, drillCount, family }: {
       <PhoneFrame>
         {s.step === "incoming" ? (
           <Incoming drill={drill} opening={s.lines[0]?.text ?? ""} busy={s.waiting} error={s.error?.message} onOpen={() => patch({ step: "talking", startedAt: clock(), error: null })} onDecline={() => end({ op: "leave" })} onQuit={quit} />
+        ) : s.opening ? (
+          <OpeningLink address={s.opening} onQuit={quit} />
         ) : (
           <Conversation
             drill={drill}
             s={s}
             onSend={send}
-            onPress={(action) => end({ op: "press", action })}
+            onOpenLink={(address) => end({ op: "press", action: TAP_LINK }, address)}
             onLeave={() => end({ op: "leave" })}
             onSwitch={(viewing) => setS((old) => ({ ...old, viewing, unread: old.unread === viewing ? null : old.unread }))}
             onSeeResult={() => s.result && finish(s.result)}

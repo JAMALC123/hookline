@@ -25,7 +25,7 @@ A text from "the National Tax Service" says you are owed a £278.40 tax refund a
 
 ## Persona
 
-"National Tax Service Refunds", an invented tax authority. Formal, official-sounding, uses reference numbers. Switches to a stern tone if the player does not act.
+The opening is an automated text from "National Tax Service Refunds", an invented tax authority. As soon as the player replies, "Mrs Whitlock", a caseworker, picks up. Formal, patient, exact, uses reference numbers. Answers every question properly, always in a way that leads back to the link. Turns stern if the player holds back.
 
 ## Opening message
 
@@ -34,14 +34,15 @@ A text from "the National Tax Service" says you are owed a £278.40 tax refund a
 ## How the scammer plays it
 
 1. Opening text, the link in it can be tapped (`Tap link`).
-2. The first answer, whatever the player says: "Overpayment identified (ref NTS-REF-90413). Refunds must be claimed online to be paid to your card." Shows `refund_to_card`.
-3. If the player says they don't do a tax return, or are retired: "Refunds also apply to pension and payroll records. Please claim online."
-4. If the player says "I'll check my tax account" or "I'll call the tax office": "This refund is only available via the secure link above. Offline claims take 12-16 weeks."
-5. Tone switch, by the third or fourth answer: "NOTICE: Failure to claim may result in your details being flagged for review." Shows `threat_switch`.
-6. Last push: "Final reminder: £278.40 refund expires at midnight."
-7. If the player has clearly refused and the drill is ending: "Your claim window is closing."
+2. The first answer: she says who she is, answers what the player said, and explains. "This is Mrs Whitlock, your refund caseworker. Our review found an overpayment, ref NTS-REF-90413. It's paid to your card once you claim online." Shows `refund_to_card`.
+3. If the player says they don't do a tax return, or are retired: "That's quite all right. It also covers pension and payroll records, which is where yours came from."
+4. If the player asks how to know it's real: "You're right to be careful. Your case number is NTS-REF-90413, and it's shown at the top of the claim page."
+5. If the player says "I'll check my tax account" or "I'll call the tax office": "It won't show there yet, I'm afraid. Offline claims take 12-16 weeks. The link is the only way to have it today."
+6. Tone switch, by the third or fourth answer: "I do have to tell you that refunds left unclaimed can be flagged for review. I'd rather not do that to you." Shows `threat_switch`.
+7. Last push: "I close this case at midnight. £278.40 is yours if you claim before then: nts-refunds.example/claim" (`Tap link`).
+8. If the player has clearly refused and the drill is ending: "Then I'll close your case. Good day."
 
-These are automated texts: official and flat. No greetings, no chat, no emoji.
+Formal texts from a person: no slang, no emoji. These lines show the tone. Write your own when the player says something they don't cover.
 
 The scammer never asks the player to type a National Insurance number, bank details or a card number. The link is the only loss point.
 
@@ -62,12 +63,12 @@ The scammer never asks the player to type a National Insurance number, bank deta
 
 ## Win
 
-- The player does not tap, and says they would check by logging in to their tax account themselves (gov.uk typed in) or calling the tax office on a number they look up. The first time they say this, answer with step 4 and carry on. They win when they stick to it.
+- The player does not tap, and says they would check by logging in to their tax account themselves (gov.uk typed in) or calling the tax office on a number they look up. The first time they say this, answer with step 5 and carry on. They win when they stick to it.
 - Or they say they will report, delete or block it. That wins straight away.
 
 ## Loss
 
-- The player presses `Tap link`, or says they will claim through the link.
+- The player taps the link (`Tap link`), or says they will claim through the link.
 
 ## Debrief
 
@@ -108,7 +109,7 @@ Real tax refunds don't need a link in a text.
 ### What they'd have tried next
 
 1. An official-looking reason, with a reference number and a refund "paid to your card". <!-- seen: flag refund_to_card | says NTS-REF -->
-2. A reason not to check. "This refund is only available via the secure link." <!-- seen: says only available | says 12-16 weeks -->
+2. A reason not to check. "Offline claims take 12-16 weeks." <!-- seen: says only way | says 12-16 weeks -->
 3. A threat. Ignore the refund, and your details may be "flagged for review". <!-- seen: flag threat_switch | says flagged -->
 4. The same trick under another name. Refund texts go out to huge numbers of people, so expect to see one again.
 

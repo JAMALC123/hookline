@@ -10,7 +10,7 @@
 // - Signs that never came up are left out, and never counted against the player.
 // - Player and scammer lines go back only to the browser that played the drill. They are never logged or stored.
 import type { DrillResult, Reason } from "./engine";
-import type { Drill, FamilySetup, RedFlagSpec } from "./scenario";
+import type { Drill, RedFlagSpec } from "./scenario";
 import type { DrillState, LogTurn } from "./state";
 
 export type Sign = {
@@ -68,17 +68,11 @@ const ALREADY = /^If you (?:already|entered|shared)\b/;
 
 // ---------- Family words ----------
 
-/** Fill in who the player chose ("grandson"). The AI's copy and drills without a choice say "child". */
-export function fillRelation(text: string, setup?: FamilySetup): string {
-  return text.replaceAll("{relation}", setup?.relation ?? "child");
-}
-
-/** Does a coaching note name a different family member from the one the player picked? */
-export function wrongRelation(note: string, setup?: FamilySetup): boolean {
-  if (!setup) return false;
-  const named = note.toLowerCase().match(/\b(?:grandson|granddaughter|grandchild|son|daughter|child)\b/g) ?? [];
-  const fine = new Set<string>([setup.relation, setup.relation.startsWith("grand") ? "grandchild" : "child"]);
-  return named.some((w) => !fine.has(w));
+/** The player never says who "it's me" is, so a coaching note mustn't decide. Fine if the player used the word. */
+export function guessesRelation(note: string, playerLines: string[]): boolean {
+  const said = playerLines.join(" ").toLowerCase();
+  const named = note.toLowerCase().replace(/\b(?:grand)?(?:son or (?:grand)?daughter|daughter or (?:grand)?son)\b/g, "").match(/\b(?:grandson|granddaughter|son|daughter)\b/g) ?? [];
+  return named.some((w) => !new RegExp(`\\b${w}\\b`).test(said));
 }
 
 // ---------- Quotes ----------
@@ -221,23 +215,22 @@ export function flagsFrom(drill: Drill, state: DrillState, scammerHadLastWord = 
 
 export function buildDebrief(drill: Drill, state: DrillState, reason: Reason, extra: { nextTitle: string; action?: string; coachNote?: string; scammerHadLastWord?: boolean }): SpotDebrief | undefined {
   if (NO_DEBRIEF.has(reason)) return undefined;
-  const say = (s: string) => fillRelation(s, state.setup);
   const { cameUp, late } = flagsFrom(drill, state, extra.scammerHadLastWord);
   const quotes = new Map((state.q ?? []).map((e) => [e.id, e.quote]));
-  const label = (f: RedFlagSpec) => say(f.label.charAt(0).toUpperCase() + f.label.slice(1));
-  const why = (f: RedFlagSpec) => say(drill.details.why[f.id].text);
+  const label = (f: RedFlagSpec) => f.label.charAt(0).toUpperCase() + f.label.slice(1);
+  const why = (f: RedFlagSpec) => drill.details.why[f.id].text;
   const lost = reason === "pressed_button" || reason === "agreed";
-  const real = drill.debrief.realLife.map(say);
+  const real = drill.debrief.realLife;
   return {
-    remember: say(drill.details.remember),
+    remember: drill.details.remember,
     howYouPlayed: extra.coachNote ?? howYouPlayed(drill, state, reason),
     signs: cameUp.map((f) => ({ id: f.id, label: label(f), why: why(f), spotted: state.sp.includes(f.id), ...(late.has(f.id) && { late: true as const }), ...(quotes.has(f.id) && { quote: quotes.get(f.id) }) })),
-    ...(lost && { ifReal: ifReal(drill, state, reason, extra.action).map(say) }),
-    ...(!lost && reason !== "real_details" && { triedNext: drill.details.triedNext.filter((s) => !seenStep(s.seen, drill, state)).map((s) => say(s.text)) }),
+    ...(lost && { ifReal: ifReal(drill, state, reason, extra.action) }),
+    ...(!lost && reason !== "real_details" && { triedNext: drill.details.triedNext.filter((s) => !seenStep(s.seen, drill, state)).map((s) => s.text) }),
     replay: replay(state, new Map(drill.redFlags.map((f) => [f.id, label(f)])), reason === "real_details"),
     realLife: real.filter((l) => !ALREADY.test(l)),
     alreadyHappened: [...real.filter((l) => ALREADY.test(l)), ...(drill.actions.includes("Make transfer") ? [TRANSFER_REFUND] : [])],
-    whyItWorks: say(drill.debrief.whyItWorks),
-    nextDrill: { id: drill.nextDrillId, title: extra.nextTitle, why: say(drill.debrief.nextDrill) },
+    whyItWorks: drill.debrief.whyItWorks,
+    nextDrill: { id: drill.nextDrillId, title: extra.nextTitle, why: drill.debrief.nextDrill },
   };
 }

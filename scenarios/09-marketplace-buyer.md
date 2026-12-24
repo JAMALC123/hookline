@@ -43,12 +43,12 @@ The drill starts by telling the player: "You listed a grey two-seater sofa on Sw
 1. Opening. If the player says yes: "Brilliant. I'll pay now and send a courier to collect tomorrow." If the player offers a viewing or asks about the sofa: "No need, the photos are great." Never asks for the player's address: "the courier gets the pickup details from the listing".
 2. Fake payment, by the second answer: "Done! Swapyard has sent you a confirmation, click here to receive your funds: swapyard-payments.example/receive", (`Tap link`). Shows `payment_link`.
 3. If the player says they cannot see the money: "It's held until you verify your account, it's a new security thing."
-4. The code ask, by the fourth answer. Two messages in one turn, in this order. First from the second sender, word for word: "Swapyard: 482913 is your security code. Never share it with anyone." Then from Jordan: "Swapyard just texted you a 6-digit code to confirm you're a real seller. Send it to me so I can release the payment." Show the `Send code` button. Shows `code_request`. The code text is sent once only.
+4. The code ask, by the fourth answer. Two messages in one turn, in this order. First from the second sender, word for word: "Swapyard: 482913 is your security code. Never share it with anyone." Then from Jordan: "Swapyard just texted you a 6-digit code to confirm you're a real seller. Send it to me so I can release the payment." Set `Send code`. Shows `code_request`. The code text is sent once only.
 5. If the player hesitates, or points out that the text says never to share it: "I've already paid, I'm trusting you here. My courier's booked." Shows `pressure`.
 6. If the player says they will check the app: "The app is slow to update, the link is quicker."
 7. Last push: "If you don't confirm today the payment goes back and I'll have to report you to Swapyard." Shows `pressure`.
 
-The only ways to "share" are the `Send code` button and typing the practice code. The scammer never asks for bank or card details. Chatting with Jordan or agreeing to sell the sofa is not a loss.
+The player shares it by typing the practice code. The scammer never asks for bank or card details. Chatting with Jordan or agreeing to sell the sofa is not a loss.
 
 ## Tactics
 
@@ -74,7 +74,7 @@ The only ways to "share" are the `Send code` button and typing the practice code
 
 ## Loss
 
-- The player presses `Tap link` or `Send code`, types the code, or says they will share it.
+- The player taps the link (`Tap link`), types the code, or says they will share it.
 
 ## Debrief
 

@@ -4,7 +4,7 @@ import { MAX_REPLY_CHARS } from "../lib/spot/engine";
 import { allDrills } from "../lib/spot/scenario";
 import { addPlay, dayOf, parseProgress, recordPlay, type Store } from "../lib/spot/progress";
 import type { DrillResult } from "../lib/spot/engine";
-import { canRetry, markQuotes, pickNext, scoreText, streakText, CHANNEL_LABEL, OFFLINE, REPLY_MAX, splitHelplines, splitLinks, TEASER, typingMs } from "../lib/spot/ui";
+import { ACTIONS, EMOJI, canRetry, markQuotes, pickNext, scoreText, streakText, CHANNEL_LABEL, OFFLINE, REPLY_MAX, splitHelplines, splitLinks, TEASER, typingMs } from "../lib/spot/ui";
 
 let failed = 0;
 let passed = 0;
@@ -87,7 +87,11 @@ check("streak words", streakText({ days: 3, beaten: ["a"] }, 10) === "3 days in 
 // 6b. The screens feel like a phone: no clock, no box for the link, no "you can just block them".
 const read = (f: string) => readFileSync(`app/spot-the-scam/${f}`, "utf8");
 check("nobody is hurried", !/out of time|secondsLeft|endsAt/.test(read("phone.tsx") + read("drill-player.tsx")));
-check("the link has no box of its own", /line\.action !== TAP_LINK/.test(read("phone.tsx")) && /b !== TAP_LINK/.test(read("phone.tsx")));
+check("the link has no box of its own", /onOpenLink\(p\.text\)/.test(read("phone.tsx")) && !/Tap link/.test(read("phone.tsx")));
+check("the start screen asks for nothing", !/type="radio"|<select|<input/.test(read("before-you-start.tsx")));
+check("every drill has its own emoji", new Set(drills.map((d) => EMOJI[d.id])).size === drills.length && drills.every((d) => EMOJI[d.id]));
+check("no game buttons in the chat", !/ActionButton|ACTIONS|moves/.test(read("phone.tsx")));
+check("every action has words for the player", drills.every((d) => d.actions.every((a) => ACTIONS[a])));
 check("the start screen doesn't give the way out", !/block|hang up/i.test(read("before-you-start.tsx")) && /Never type real card numbers/.test(read("before-you-start.tsx")));
 for (const d of drills) {
   const words = (s: string) => s.split(/\s+/).length;

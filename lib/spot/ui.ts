@@ -15,6 +15,20 @@ export const CHANNEL_LABEL: Record<DrillChannel, string> = {
 
 export const DIFFICULTY_LABEL = { easy: "Easy", medium: "Medium", hard: "Hard" } as const;
 
+/** A picture for each drill, so people can find it at a glance. Ordinary emoji, never a company's logo. */
+export const EMOJI: Record<string, string> = {
+  "hi-mum": "🙋‍♀️",
+  "parcel-fee": "📦",
+  "tax-refund": "💷",
+  "safe-account": "🏦",
+  "subscription-failed": "📺",
+  romance: "💌",
+  "crypto-mentor": "📈",
+  "job-tasks": "💼",
+  "marketplace-buyer": "🛋️",
+  "energy-refund": "💡",
+};
+
 /** One line for the menu. Says what lands on your phone, never what gives it away (the drill's summary does). */
 export const TEASER: Record<string, string> = {
   "parcel-fee": "A text says your parcel couldn't be delivered.",
@@ -33,6 +47,20 @@ export const TEASER: Record<string, string> = {
 
 /** The action for tapping the link itself. The screen draws no button for it: the link in the message is the way in. */
 export const TAP_LINK = "Tap link";
+
+/**
+ * How the ending describes each way of being caught. None of them has a button: the link is tapped in the message,
+ * and paying or sharing a code is something the player says they've done, as they would to a real scammer.
+ */
+export const ACTIONS: Record<string, string> = {
+  [TAP_LINK]: "You tapped the link.",
+  "Make transfer": "You sent the money.",
+  "Make payment": "You paid the fee.",
+  "Send code": "You gave them the code.",
+};
+
+/** How long the practice browser shows after a link is tapped, before the ending. */
+export const LINK_OPENS_MS = 1_500;
 
 export type TextPart = { text: string; link: boolean };
 

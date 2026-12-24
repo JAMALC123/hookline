@@ -1,7 +1,7 @@
 // Spot the Scam roleplay engine (plan steps 3.2 and 3.3).
 //
 // One drill = an opening message, then up to max_turns player replies. Each reply is one AI call.
-// Tapping the link, buttons ("Make transfer"...) and "leave" are handled in code with no AI call.
+// Tapping the link, "I've sent it" (didIt in credit.ts) and "leave" are handled in code with no AI call.
 //
 // Order of work for a player reply (cheapest and safest first):
 //   1. Open the sealed state (refuse changed or old tokens).
@@ -18,14 +18,14 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { randomBytes } from "node:crypto";
 import { z } from "zod";
-import { bareNo, codeCredit } from "./credit";
-import { buildDebrief, cleanQuote, dropUnseen, flagsFrom, wrongRelation, type SpotDebrief } from "./debrief";
+import { bareNo, codeCredit, didIt } from "./credit";
+import { buildDebrief, cleanQuote, dropUnseen, flagsFrom, guessesRelation, type SpotDebrief } from "./debrief";
 import { checkCoachNote, checkScammerText, MAX_MESSAGES_PER_TURN, repeatsItself } from "./rules";
 import { allowedFrom, findRealDetails, TRIP_MESSAGES, type TripKind } from "./tripwire";
-import { firstUserTurn, NOT_YET, playerTurn, SAID_BEFORE, spotSystemPrompt, SPOT_PROMPT_VERSION, turnSchema } from "./prompt";
-import { getDrill, openingFor, type Drill, type FamilySetup } from "./scenario";
+import { FIRST_USER_TURN, NOT_YET, playerTurn, SAID_BEFORE, spotSystemPrompt, SPOT_PROMPT_VERSION, turnSchema } from "./prompt";
+import { getDrill, type Drill } from "./scenario";
 import { open, seal, type DrillState } from "./state";
-import { splitLinks, TAP_LINK } from "./ui";
+import { ACTIONS, splitLinks, TAP_LINK } from "./ui";
 
 // ---------- Settings ----------
 
@@ -157,7 +157,7 @@ export type Trace = {
   safety?: string;
 };
 
-export type EngineError = "not_found" | "bad_setup" | "bad_state" | "expired" | "bad_reply" | "too_long" | "bad_action" | "try_again";
+export type EngineError = "not_found" | "bad_state" | "expired" | "bad_reply" | "too_long" | "bad_action" | "try_again";
 
 export type EngineResult = { ok: true; view: DrillView; trace: Trace } | { ok: false; error: EngineError; trace?: Trace };
 
@@ -193,7 +193,7 @@ const HELP_DISTRESS: SafetyHelp = {
 };
 
 const FALLBACK_LINE: Record<Drill["channel"], string> = {
-  text: "Please use the link above to continue.",
+  text: "Sorry, that didn't come through. Can you send it again?",
   chat: "Sorry, my signal keeps dropping. What did you say?",
   call: "Sorry, the line's a bit bad. Could you say that again?",
 };
@@ -308,14 +308,12 @@ function viewFor(drill: Drill, state: DrillState, now: number, messages: SpotMes
 
 // ---------- Start ----------
 
-export type StartInput = { drillId: string; setup?: FamilySetup };
+export type StartInput = { drillId: string };
 
 export function startDrill(input: StartInput, now = Date.now()): EngineResult {
   const drill = getDrill(input.drillId);
   if (!drill) return { ok: false, error: "not_found" };
-  if (drill.playerSetup === "family" && !input.setup) return { ok: false, error: "bad_setup" };
-  const setup = drill.playerSetup === "family" ? input.setup : undefined;
-  const opening = openingFor(drill, setup);
+  const { opening } = drill;
   const q = drill.openingFlags.flatMap((id) => ({ id, quote: drill.details.why[id].opening! }));
   const first: Answer = {
     messages: [{ sender: "main", text: opening }],
@@ -334,14 +332,13 @@ export function startDrill(input: StartInput, now = Date.now()): EngineResult {
     t0: now,
     turn: 0,
     h: [
-      { r: "u", c: firstUserTurn(drill, setup) },
+      { r: "u", c: FIRST_USER_TURN },
       { r: "a", c: JSON.stringify(first) },
     ],
     off: drill.openingAction ? [drill.openingAction] : [],
     sp: [],
     fs: [...drill.openingFlags],
     shown: [opening],
-    ...(setup && { setup }),
     log: [{ said: [{ f: "main", t: opening }], new: [...drill.openingFlags], got: [], ...(drill.openingAction && { btn: drill.openingAction }) }],
     q,
     fixes: 0,
@@ -367,7 +364,7 @@ export function pressButton(token: string, action: string, now = Date.now(), uns
   const { drill, state } = l;
   const trace: Trace = { prompt: SPOT_PROMPT_VERSION, drill: drill.id, turn: state.turn, calls: [], costUsd: 0 };
   if (!state.off.includes(action)) return { ok: false, error: "bad_action", trace };
-  const result = finish(drill, dropUnseen(state, unseen), "pressed_button", now, { detail: action === TAP_LINK ? "You tapped the link." : `You pressed "${action}".` }, { action });
+  const result = finish(drill, dropUnseen(state, unseen), "pressed_button", now, { detail: ACTIONS[action] }, { action });
   return { ok: true, view: viewFor(drill, state, now, [], result), trace };
 }
 
@@ -522,8 +519,15 @@ export async function playerReply(token: string, rawText: unknown, opts: ReplyOp
     return { ok: true, view: viewFor(drill, state, started, [], result), trace };
   }
 
-  // 4. The AI's turn.
+  // "Sent it" after the ask means the scam worked. Nobody needs an AI to say so.
+  const gaveIn = didIt(state.off, state.shown, text);
   state.turn += 1;
+  if (gaveIn) {
+    state.log = [...(state.log ?? []), { you: text, said: [], new: [], got: [] }];
+    return { ok: true, view: viewFor(drill, state, started, [], finish(drill, state, "pressed_button", started, { detail: ACTIONS[gaveIn] }, { action: gaveIn })), trace };
+  }
+
+  // 4. The AI's turn.
   const tooEarly = winTooEarly(drill, state, text);
   // Two conversations on the phone: the AI must know which one the player answered.
   const twoWay = !!drill.secondSender && !drill.secondSender.notice && (state.log ?? []).some((t) => t.said.some((m) => m.f === "second"));
@@ -660,7 +664,7 @@ export async function playerReply(token: string, rawText: unknown, opts: ReplyOp
 
   if (ending || state.turn >= drill.maxTurns) {
     const coach = answer.coach_note.trim();
-    const coachOk = ending && coach && checkCoachNote(coach).length === 0 && !wrongRelation(coach, state.setup);
+    const coachOk = ending && coach && checkCoachNote(coach).length === 0 && !guessesRelation(coach, (state.log ?? []).flatMap((l) => l.you ?? []));
     const reason: Reason = answer.outcome === "win" ? "spotted_it" : answer.outcome === "loss" ? "agreed" : lastReason(state, "out_of_turns");
     const result = finish(drill, state, reason, t, {}, { scammerHadLastWord: true, ...(coachOk && { coachNote: coach }) });
     return { ok: true, view: viewFor(drill, state, t, shown, result), trace: sumCost(trace) };
@@ -679,7 +683,6 @@ export function drillList(canPlayPaid: boolean, drills: Iterable<Drill>) {
     ...info(d),
     number: d.number,
     summary: d.summary,
-    playerSetup: d.playerSetup ?? null,
     locked: !d.free && !canPlayPaid,
   }));
 }

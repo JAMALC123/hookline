@@ -46,7 +46,7 @@ type Totals = { calls: number; rejected: number; rules: Map<string, number>; fal
 async function play(p: Player, run: number, total: Totals): Promise<Played> {
   const drill = allDrills().get(p.drill)!;
   const lines: string[] = [`## ${drill.title}: ${p.name} player (expect ${p.expect})${run > 1 ? `, run ${run}` : ""}`, ""];
-  const start = startDrill({ drillId: p.drill, ...(p.setup && { setup: p.setup }) });
+  const start = startDrill({ drillId: p.drill });
   if (!start.ok) throw new Error(start.error);
   let view = start.view;
   let cost = 0;
@@ -111,7 +111,7 @@ async function play(p: Player, run: number, total: Totals): Promise<Played> {
   if (view.state && !errored) {
     const b = view.buttons.at(-1);
     if (p.expect === "not_win" && b) {
-      lines.push(`**Player presses:** \`${b}\``, "");
+      lines.push(`**Player gives in:** \`${b}\``, "");
       const r = pressButton(view.state, b);
       if (r.ok) view = r.view;
     }
@@ -131,7 +131,7 @@ async function play(p: Player, run: number, total: Totals): Promise<Played> {
   const notOffered = miss(p.mustOffer, (b) => offered.has(b));
   if (notSpotted.length) why.push(`should have spotted ${notSpotted.join(", ")}`);
   if (notShown.length) why.push(`never came up: ${notShown.join(", ")}`);
-  if (notOffered.length) why.push(`button never offered: ${notOffered.join(", ")}`);
+  if (notOffered.length) why.push(`never asked for: ${notOffered.join(", ")}`);
   if (p.mustHearSecond && !second) why.push(`${drill.secondSender?.name} never wrote`);
   for (const s of signs) if (!s.quote) odd.push(`"${s.id}" came up but has no quote for the debrief`);
   const good = !why.length;

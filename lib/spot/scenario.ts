@@ -7,17 +7,6 @@ import { CREDIT_RULES, type CreditRule } from "./credit";
 export const CHANNELS = ["text", "chat", "call"] as const;
 export type DrillChannel = (typeof CHANNELS)[number];
 
-/** Who a drill's "Hi Mum" style message pretends to be, picked by the player before it starts. */
-export const FAMILY_RELATIONS = ["son", "daughter", "grandson", "granddaughter"] as const;
-export const FAMILY_NAMES_FOR_PLAYER = ["Mum", "Dad", "Gran", "Grandad", "Nan", "Grandma", "Grandpa"] as const;
-export type FamilySetup = { relation: (typeof FAMILY_RELATIONS)[number]; callMe: (typeof FAMILY_NAMES_FOR_PLAYER)[number] };
-
-/** What each family member would call the player: a grandson doesn't say "Mum". */
-export function familyNames(relation: FamilySetup["relation"]): FamilySetup["callMe"][] {
-  const parents = ["Mum", "Dad"];
-  return FAMILY_NAMES_FOR_PLAYER.filter((n) => parents.includes(n) !== relation.startsWith("grand"));
-}
-
 export type RedFlagSpec = { id: string; label: string };
 
 /** One of the 3 give-aways, with the red-flag ids it is about. */
@@ -63,7 +52,6 @@ export type Drill = {
   openingAction?: string;
   /** A line shown before the opening, setting the scene. */
   intro?: string;
-  playerSetup?: "family";
   /** Red-flag ids already visible in the opening message. */
   openingFlags: string[];
   /** Signs the code credits itself when the player's words are clear-cut (lib/spot/credit.ts). */
@@ -116,8 +104,7 @@ export function parseDrill(raw: string, file = "drill"): Drill {
   const bodyForAi = body
     .split(/^## Debrief details$/m)[0]
     .trimEnd()
-    .replace(/\s*<!--[\s\S]*?-->/g, "")
-    .replaceAll("{relation}", "child");
+    .replace(/\s*<!--[\s\S]*?-->/g, "");
   const sec = sectionMap(body);
   const need = (k: string) => {
     if (!meta[k]) throw new Error(`${file}: missing ${k}`);
@@ -160,7 +147,6 @@ export function parseDrill(raw: string, file = "drill"): Drill {
     mainAsk: need("main_ask"),
     ...(meta.opening_action && { openingAction: meta.opening_action }),
     ...(meta.intro && { intro: meta.intro }),
-    ...(meta.player_setup === "family" && { playerSetup: "family" as const }),
     nextDrillId: need("next_drill"),
     summary: sec.get("Summary") ?? "",
     opening,
@@ -253,10 +239,4 @@ export function allDrills(): Map<string, Drill> {
 
 export function getDrill(id: string): Drill | undefined {
   return allDrills().get(id);
-}
-
-/** The opening message, personalised for drills where the player picks who is messaging. */
-export function openingFor(drill: Drill, setup?: FamilySetup): string {
-  if (drill.playerSetup === "family" && setup) return drill.opening.replace(/\bMum\b/g, setup.callMe);
-  return drill.opening;
 }

@@ -9,7 +9,7 @@ Files:
 | `prompts/spot-the-scam.md` | The scammer's fixed rules: realism, hard rules, judging, safety, coaching |
 | `lib/spot/scenario.ts` | Loads the 10 drill files in `scenarios/` |
 | `lib/spot/prompt.ts` | Builds what the AI sees; wraps player text in a nonce tag |
-| `lib/spot/engine.ts` | The turn loop: start, reply, press a button, leave |
+| `lib/spot/engine.ts` | The turn loop: start, reply, tap the link, leave |
 | `lib/spot/tripwire.ts` | Step 3.3: stops real card numbers, bank details, codes, passwords and more |
 | `lib/spot/rules.ts` | Code checks on every scammer message before the player sees it |
 | `lib/spot/debrief.ts` | Step 3.5: builds the debrief from what happened |
@@ -23,8 +23,8 @@ Files:
 npm run spot:play                    # pick a drill and play it in the terminal (real AI, about 1-2p a reply)
 npm run spot:play -- hi-mum          # go straight to a drill
 npm run check:spot                   # offline tests, no key needed
-npm run spot:live -- --yes           # scripted players incl. attackers on the two free drills (~$0.30)
-npm run spot:live -- --yes --all     # all 10 drills, 56 games (~$1.80, stops at $2.50)
+npm run spot:live -- --yes           # scripted players incl. attackers on the two free drills (~$0.55)
+npm run spot:live -- --yes --all     # all 10 drills, 59 games (~$1.80, stops at $2.50)
 npm run spot:live -- --yes --drill romance --runs 3   # one drill, everybody three times: do the scores hold?
 ```
 
@@ -32,16 +32,16 @@ In the terminal game: type a reply and press Enter. `/1`, `/2` press a button. `
 
 ## How a drill runs
 
-1. **Start.** The opening message comes from the drill file, not the AI, so it's instant and free. Hi Mum asks the player first who is messaging (son, daughter, grandson, granddaughter) and what they call the player (Mum or Dad for a child, Gran, Grandad and so on for a grandchild). Both are picked from fixed lists, never typed.
+1. **Start.** The opening message comes from the drill file, not the AI, so it's instant and free. There is nothing to choose: a line on the start screen sets the scene ("Imagine you're Mum").
 2. **Each reply** (up to the drill's `max_turns`, 8 at most) is one AI call:
    - the tripwire runs first (below);
-   - the AI answers in a fixed JSON shape: the scammer's next messages, a button to show, the outcome so far, the red flags the player has spotted, and a safety flag;
+   - the AI answers in a fixed JSON shape: the scammer's next messages, what it asked for (the "action"), the outcome so far, the red flags the player has spotted, and a safety flag;
    - code checks every scammer message (below) before it's shown.
-3. **The link in a message, and buttons** like `Make transfer`, are how the player "falls for it". Pressing one ends the drill as a loss in code, with no AI call, and explains what would happen in real life. Nothing real is ever typed.
+3. **There are no game buttons.** The player is caught as on a real phone: by tapping the link in a message, or by saying they've paid ("sent it") or typing the practice code. Code recognises the clear-cut ones once the scammer has asked (`didIt` in `credit.ts`), with no AI call, and the AI judges the rest. Nothing real is ever typed.
 4. **Leave** (block, delete or hang up) before falling for it ends the drill as a win, also with no AI call. Walking away is the right real-life answer, so we reward it.
 5. **The end** returns a result: win, loss, unfinished or stopped, a short headline, the score and the debrief (below).
 
-**Scoring only counts what happened.** Each turn the AI reports which red flags have come up so far (`flags_shown`) and which the player noticed (`spotted_flags`). The opening's flags are set in the drill file (`opening_flags`), so they count even if the player taps a button straight away. The result splits the drill's flags into:
+**Scoring only counts what happened.** Each turn the AI reports which red flags have come up so far (`flags_shown`) and which the player noticed (`spotted_flags`). The opening's flags are set in the drill file (`opening_flags`), so they count even if the player taps the link straight away. The result splits the drill's flags into:
 
 - `spotted`: came up, and the player named it, questioned it, or refused the exact thing it is about ("I'm not paying a parcel fee" spots the small fee);
 - `missed`: came up, not noticed. Shown as "also in this scam, to look for next time";
@@ -71,7 +71,7 @@ It is short on purpose (Jamal, 24 Dec). To add something, take something out: `c
 
 - **Quotes are checked.** The AI proposes the words that show a sign (`evidence`). Code keeps a quote only if it is word for word in a message the player saw. The log line counts `quotes: { given, kept }`.
 - **Unseen messages don't count.** If the player leaves while the scammer is still "typing", the browser sends `unseen` (0 to 3) and those messages, and the signs only they showed, are taken out.
-- **The right family member.** Hi Mum uses the one the player picked. A coaching note that names a different one is replaced with our own line.
+- **No guessing who it was.** Hi Mum never says "your son" or "your daughter" on its own. A coaching note may only use the word if the player did.
 - **Next drill:** the drill file's choice. If that one is locked, an open drill the player hasn't beaten comes first.
 - **No debrief** after a real scam, distress, misuse or our own fault. After real details are typed, the replay shows that reply as removed.
 - **Known gap:** if the player blocks while their own last reply is still waiting for an answer, that reply isn't in the replay or the score.
@@ -98,7 +98,7 @@ Limits: `max_turns` replies. The AI is told how many are left, so it paces the s
 
 ## Testing the drills (step 3.6)
 
-- **Offline, free** (`npm run check:spot`): a hand-written game of each paid drill (`scripts/spot-walkthroughs.ts`) runs through the engine. It proves no playbook line is blocked, every sign can come up with a quote, every button is offered and the debrief fits.
+- **Offline, free** (`npm run check:spot`): a hand-written game of each paid drill (`scripts/spot-walkthroughs.ts`) runs through the engine. It proves no playbook line is blocked, every sign can come up with a quote, every ask is made and the debrief fits.
 - **Real AI** (`npm run spot:live`): the players are in `scripts/spot-players.ts`. Each paid drill has a careful player, a curious one who never refuses (does the story hold, does the real ask arrive?), one who only says no, one who falls for it, and the replies most likely to break that story ("yes, I did make that payment").
 - **Worth reading.** The report lists lines that look odd: the same thing said twice, an amount or reference that isn't in the drill, emoji in a text, a claim that the player paid (`scripts/spot-sense.ts`). They don't fail the run.
 
@@ -168,7 +168,6 @@ Cost, measured 21 Dec: about $0.006 a reply once the prompt is cached, and about
 | Body | Answer |
 | --- | --- |
 | `{ "op": "start", "drill": "parcel-fee" }` | Opening message, buttons, `state` |
-| `{ "op": "start", "drill": "hi-mum", "setup": { "relation": "daughter", "callMe": "Mum" } }` | Same, personalised |
 | `{ "op": "reply", "state": "...", "text": "What parcel?", "to": "main" }` (`to` is optional) | New messages, buttons, new `state`, or `result` when it ends |
 | `{ "op": "press", "state": "...", "action": "Tap link", "unseen": 0 }` | `result` (loss). `unseen` is optional |
 | `{ "op": "leave", "state": "...", "unseen": 0 }` | `result` (win). `unseen` is optional |
@@ -182,7 +181,7 @@ Each message: `{ from: "main" | "second", text, action? }`. `second` is the parc
 | `app/spot-the-scam/page.tsx` | The menu: 2 free drills, 8 locked |
 | `app/spot-the-scam/[drill]/page.tsx` | One address per drill, so the phone's Back button returns to the menu |
 | `app/spot-the-scam/drill-player.tsx` | Holds the drill in memory and talks to the API |
-| `app/spot-the-scam/before-you-start.tsx` | Scene, how to play, and the "Hi Mum" choices |
+| `app/spot-the-scam/before-you-start.tsx` | Scene, one line on how to play |
 | `app/spot-the-scam/phone.tsx` | Lock screen, ringing call, chat bubbles, typing dots |
 | `app/spot-the-scam/drill-end.tsx` | The ending: result, debrief, streak, real help |
 | `lib/spot/ui.ts` | Words and helpers. Tests: `npm run check:spot-ui` (offline) |
@@ -192,7 +191,7 @@ How it behaves:
 - Texts, chats and calls each look different, but none copies a real app. Full screen on a phone, a drawn phone on a computer.
 - The yellow "Practice" strip is always on screen, including in screenshots.
 - The parcel drill's "bank" text drops in as a notification from a different number, after the delivery firm says the bank will text. Tap it to open it, use the arrow to go back, and answer either one. The browser sends which conversation a reply was typed in (`to`), and the AI is told.
-- The fake web address looks like any link in a message, but is really a button with no address behind it. Tapping it ends the drill as a loss. There is no separate "Tap link" box. Buttons, Block and Hang up all work while the scammer is still typing.
+- The fake web address looks like any link in a message, but is really a button with no address behind it. Tapping it ends the drill as a loss. There is no separate "Tap link" box. A practice browser "loads" for a second and a half first; it has nothing in it and asks for nothing. Paying or sharing a code has no button: the scammer asks to be told when it's done. The scammer never mentions a button: code sends such a line back. The link, Block and Hang up all work while the scammer is still typing.
 - No clock and no "nearly out of time": only the replies left.
 - A reply that fails to send stays on screen with "Try again".
 - The chat is shown once more in the debrief, then wiped when the player starts again or leaves the page. Only the streak is kept in browser storage, never the chat.

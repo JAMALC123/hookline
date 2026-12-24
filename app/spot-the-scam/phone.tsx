@@ -157,11 +157,11 @@ const LOOK: Record<DrillChannel, Look> = {
   call: { log: "bg-slate-900", theirs: "bg-slate-700 text-white", mine: "bg-sky-200 text-black", note: "text-slate-200" },
 };
 
-export function Conversation({ drill, s, onSend, onPress, onLeave, onSwitch, onSeeResult, onQuit }: {
+export function Conversation({ drill, s, onSend, onOpenLink, onLeave, onSwitch, onSeeResult, onQuit }: {
   drill: PlayerDrill;
   s: PlayState;
   onSend: (text: string) => void;
-  onPress: (action: string) => void;
+  onOpenLink: (address: string) => void;
   onLeave: () => void;
   onSwitch: (t: Thread) => void;
   onSeeResult: () => void;
@@ -184,8 +184,6 @@ export function Conversation({ drill, s, onSend, onPress, onLeave, onSwitch, onS
   const typing = s.typing === s.viewing;
   const over = s.result !== null;
   const canAct = !over && s.token !== null;
-  // Buttons the server offered without a message to hang them on.
-  const loose = s.buttons.filter((b) => b !== TAP_LINK && !s.lines.some((l) => l.action === b));
 
   // Start (and change conversation) at the name of who is messaging, for screen readers and keyboards.
   useEffect(() => heading.current?.focus(), [s.viewing]);
@@ -249,7 +247,7 @@ export function Conversation({ drill, s, onSend, onPress, onLeave, onSwitch, onS
         <div className="mt-auto flex flex-col gap-2">
           <p className={`text-center text-[0.9rem] ${look.note}`}>{call ? "What they say appears here" : `Today ${clock(new Date(s.startedAt))}`}</p>
           {lines.map((l) => (
-            <Bubble key={l.id} line={l} look={look} buttons={canAct ? s.buttons : []} them={sender.name} onPress={onPress} onRetry={s.error?.restart ? undefined : () => onSend(l.text)} />
+            <Bubble key={l.id} line={l} look={look} tappable={canAct && s.buttons.includes(TAP_LINK)} them={sender.name} onOpenLink={onOpenLink} onRetry={s.error?.restart ? undefined : () => onSend(l.text)} />
           ))}
           {typing && (
             <p className={`spot-in self-start rounded-2xl rounded-bl-md px-4 py-3 ${look.theirs}`}>
@@ -276,11 +274,6 @@ export function Conversation({ drill, s, onSend, onPress, onLeave, onSwitch, onS
         ) : (
           <>
             {s.error && <p role="alert" className="mb-2 rounded-lg bg-red-50 px-3 py-2 text-red-950">{s.error.message}</p>}
-            {loose.length > 0 && canAct && (
-              <div className="mb-2 flex flex-wrap gap-2">
-                {loose.map((b) => <ActionButton key={b} action={b} onPress={onPress} />)}
-              </div>
-            )}
             {reading ? (
               <>
                 <p className="mb-2 text-center">This is an automatic text. You can&apos;t reply to it.</p>
@@ -296,16 +289,15 @@ export function Conversation({ drill, s, onSend, onPress, onLeave, onSwitch, onS
   );
 }
 
-function Bubble({ line, look, buttons, them, onPress, onRetry }: {
+function Bubble({ line, look, tappable, them, onOpenLink, onRetry }: {
   line: Line;
   look: Look;
-  buttons: string[];
+  tappable: boolean;
   them: string;
-  onPress: (action: string) => void;
+  onOpenLink: (address: string) => void;
   onRetry?: () => void;
 }) {
   const mine = line.who === "you";
-  const tappable = !mine && buttons.includes(TAP_LINK);
   return (
     <div className={`spot-in flex max-w-[85%] flex-col gap-1.5 ${mine ? "items-end self-end" : "items-start self-start"}`}>
       <div className={`rounded-2xl px-4 py-2.5 whitespace-pre-wrap [overflow-wrap:anywhere] ${mine ? `rounded-br-md ${look.mine}` : `rounded-bl-md ${look.theirs}`}`}>
@@ -315,13 +307,12 @@ function Bubble({ line, look, buttons, them, onPress, onRetry }: {
           : splitLinks(line.text).map((p, i) =>
               p.link && tappable ? (
                 // A button, not a link: there is no web address behind it. Pressing it ends the drill.
-                <button key={i} type="button" onClick={() => onPress(TAP_LINK)} className="inline rounded-sm text-left text-blue-700 underline underline-offset-2 outline-none [overflow-wrap:anywhere] focus-visible:ring-4 focus-visible:ring-blue-400">{p.text}</button>
+                <button key={i} type="button" onClick={() => onOpenLink(p.text)} className="inline rounded-sm text-left text-blue-700 underline underline-offset-2 outline-none [overflow-wrap:anywhere] focus-visible:ring-4 focus-visible:ring-blue-400">{p.text}</button>
               ) : (
                 <Fragment key={i}>{p.text}</Fragment>
               ),
             )}
       </div>
-      {line.action && line.action !== TAP_LINK && buttons.includes(line.action) && <ActionButton action={line.action} onPress={onPress} />}
       {line.failed && (
         <p className="flex flex-wrap items-center justify-end gap-x-3 font-semibold text-red-800">
           Not sent
@@ -332,11 +323,20 @@ function Bubble({ line, look, buttons, them, onPress, onRetry }: {
   );
 }
 
-function ActionButton({ action, onPress }: { action: string; onPress: (action: string) => void }) {
+/**
+ * What a phone does when you tap a link: the browser opens and starts to load. Nothing is loaded, because there is no
+ * page. The ending follows a moment later, before anyone could be asked for anything.
+ */
+export function OpeningLink({ address, onQuit }: { address: string; onQuit: () => void }) {
   return (
-    <button type="button" onClick={() => onPress(action)} className="min-h-12 rounded-xl border-2 border-blue-800 bg-white px-5 font-bold text-blue-900 outline-none hover:bg-blue-50 focus-visible:ring-4 focus-visible:ring-blue-400">
-      {action}
-    </button>
+    <div className="flex min-h-0 flex-1 flex-col bg-white">
+      <PracticeStrip onQuit={onQuit}> · nothing here is real</PracticeStrip>
+      <div className="shrink-0 border-b border-neutral-300 bg-neutral-100 p-3">
+        <p className="truncate rounded-full bg-white px-4 py-2 text-center">{address}</p>
+      </div>
+      <div className="h-1 shrink-0 bg-neutral-200"><div className="spot-load h-full w-4/5 bg-blue-700" /></div>
+      <p role="status" className="sr-only">Opening the link</p>
+    </div>
   );
 }
 

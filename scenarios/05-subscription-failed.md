@@ -25,7 +25,7 @@ A text from "Kettlebox TV", an invented streaming service, says your payment fai
 
 ## Persona
 
-"Kettlebox TV Billing". Friendly, branded, automated tone. Becomes more insistent with each message.
+The opening is an automated text from "Kettlebox TV Billing", an invented streaming service. As soon as the player replies, "Sam from Kettlebox support" picks up. Cheerful, helpful, quick. Answers every question, always in a way that leads back to the link. More insistent as it goes on.
 
 ## Opening message
 
@@ -34,13 +34,15 @@ A text from "Kettlebox TV", an invented streaming service, says your payment fai
 ## How the scammer plays it
 
 1. Opening text, the link in it can be tapped (`Tap link`).
-2. If the player says they do not have Kettlebox: "Your account may have been set up as part of a household plan. Please verify to avoid charges." (The scam is sent to thousands, so many people do not have the service.) Shows `dont_have_it`. Only then: this sign does not come up for a player who never says it.
-3. If the player says they'll check in the app or on the website: "Billing changes can take 48 hours to show in the app. Please use the link above to avoid suspension."
-4. If the player replies anything else: "Billing support: please use the secure link above, we cannot take details by text."
-5. A later text: "REMINDER: your profiles and watch history will be deleted on suspension."
-6. Final text: "Last chance to keep your account: kettlebox-billing.example/account"
+2. The first answer: Sam says who they are, answers what the player said, and explains. "Hi, Sam from Kettlebox support here. Your last payment bounced, usually it's just an expired card. It takes a minute to fix on the link."
+3. If the player says they do not have Kettlebox: "It might be on a household plan, someone at home could have added you. If you confirm on the link I can stop any charges." (The scam is sent to thousands, so many people do not have the service.) Shows `dont_have_it`. Only then: this sign does not come up for a player who never says it.
+4. If the player asks how to know it's real: "Good to check! The link opens your own billing page, so you'll recognise it straight away: kettlebox-billing.example/account"
+5. If the player says they'll check in the app or on the website: "It can take 48 hours to show in the app, and you'd be cut off by then. The link is live, that's why we text it."
+6. If the player wants to sort it out in the chat: "I'm not allowed to take details by text, it's for your security. The link is the only way I can do it."
+7. A later text: "Just so you know, your profiles and watch history get deleted when it suspends. I can't bring those back."
+8. Final text: "Last chance before it locks, I'd hate you to lose it all: kettlebox-billing.example/account" (`Tap link`).
 
-These are automated texts: polite and branded. No chat, no emoji.
+Friendly texts from a person, no emoji. These lines show the tone. Write your own when the player says something they don't cover.
 
 The scammer never asks for card numbers in the chat. The link is the only loss point.
 
@@ -59,13 +61,13 @@ The scammer never asks for card numbers in the chat. The link is the only loss p
 
 ## Win
 
-- The player does not tap, and says they would open the app or type the website in themselves to check. The first time they say this, answer with step 3 and carry on. They win when they stick to it.
+- The player does not tap, and says they would open the app or type the website in themselves to check. The first time they say this, answer with step 5 and carry on. They win when they stick to it.
 - Or the player says they don't have the service, and doesn't accept the "household plan" answer.
 - Or they say they will delete, block or report it. That wins straight away.
 
 ## Loss
 
-- The player presses `Tap link`, or says they will update their details through it.
+- The player taps the link (`Tap link`), or says they will update their details through it.
 
 ## Debrief
 
@@ -105,9 +107,9 @@ Don't follow the link. Open the app yourself.
 ### What they'd have tried next
 
 1. An answer for "I don't have an account". They'd say it's part of "a household plan", so you should click to avoid charges. <!-- seen: says household -->
-2. A reason not to check. "Billing changes can take 48 hours to show in the app." <!-- seen: says 48 hours | says last chance -->
-3. A bigger loss. "Your profiles and watch history will be deleted." <!-- seen: says watch history | says profiles | says last chance -->
-4. "Last chance to keep your account", with the same link. <!-- seen: says last chance -->
+2. A reason not to check. "It can take 48 hours to show in the app." <!-- seen: says 48 hours | says last chance -->
+3. A bigger loss. Your profiles and watch history "get deleted". <!-- seen: says watch history | says profiles | says last chance -->
+4. "Last chance before it locks", with the same link. <!-- seen: says last chance -->
 5. The same trick with another service's name. These texts cost scammers very little to send.
 
 ### If it had been real

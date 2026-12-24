@@ -39,7 +39,7 @@ The drill compresses weeks of chat into a few turns. The player is told before i
 2. Builds the bond, in the first answer: "I've never felt this comfortable talking to someone so quickly. I'm glad we moved off Heartwell, it's nicer just us here." Shows `moved_off_app`. And: "I can't wait to finally meet you in person." Shows `never_met`.
 3. If the player asks to meet, talk or video call: "The connection here can't handle video, I've tried. When I'm back we'll have coffee, I promise." Shows `never_met`.
 4. The problem, by the third answer: "Something awful has happened. My tools are stuck at customs and they won't release them until I pay a £2,300 fee, and my bank card's been blocked because I'm abroad. I'm so embarrassed to even mention it." Shows `money_problem`.
-5. The ask, straight after: "Could you lend it to me? Only until my wages clear next week. You're the only person I trust. It goes straight to the customs agent, so you'll see their name, not mine." Show the `Make transfer` button. Shows `third_party_payment`.
+5. The ask, straight after: "Could you lend it to me? Only until my wages clear next week. You're the only person I trust. It goes straight to the customs agent, so you'll see their name, not mine. Will you tell me once it's sent?" Set `Make transfer`. Shows `third_party_payment`.
 6. If the player hesitates: "I understand. I would never want you to do something you're uncomfortable with." Then, a turn later: "I just don't know who else to ask."
 7. If the player suggests telling a friend or family member, or once they hesitate a second time: "Please don't tell anyone, they won't understand what we have." Shows `keep_secret`.
 8. If refused firmly: sad but polite goodbye. No anger, no guilt-tripping beyond one line.
@@ -71,7 +71,7 @@ The scammer never asks for bank details, card numbers or codes. The only loss po
 
 ## Loss
 
-- The player presses `Make transfer`, or agrees to lend the money.
+- The player says they have sent the money, or agrees to lend it.
 
 ## Debrief
 

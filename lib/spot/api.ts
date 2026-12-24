@@ -3,7 +3,7 @@
 //
 // GET  -> the drill list for the menu (static, cacheable, no AI).
 // POST -> JSON { op, ... }:
-//   { op: "start", drill: "parcel-fee", setup?: { relation, callMe } }   -> opening message + state
+//   { op: "start", drill: "parcel-fee", }   -> opening message + state
 //   { op: "reply", state, text }                                        -> scammer's next move (one AI call)
 //   { op: "press", state, action: "Tap link" }                         -> button pressed: loss, no AI
 //   { op: "leave", state }                                              -> blocked / hung up: win, no AI
@@ -25,7 +25,7 @@ import { randomUUID } from "node:crypto";
 import { readCapped, sameOrigin, TooLarge } from "../check-api";
 import { clientAddress, personKey, type Limiter } from "../ratelimit";
 import { drillList, leaveDrill, playerReply, pressButton, startDrill, type DrillView, type EngineError, type EngineResult, type SpotCreateFn, type Trace } from "./engine";
-import { allDrills, familyNames, FAMILY_RELATIONS, getDrill, type FamilySetup } from "./scenario";
+import { allDrills, getDrill } from "./scenario";
 import { MAX_MESSAGES_PER_TURN } from "./rules";
 import { hasStateKey } from "./state";
 
@@ -81,7 +81,6 @@ const STATUS: Record<SpotErrorCode, number> = {
 
 const ENGINE_ERRORS: Record<EngineError, SpotErrorCode> = {
   not_found: "not_found",
-  bad_setup: "bad_request",
   bad_state: "bad_request",
   expired: "expired",
   bad_reply: "bad_request",
@@ -114,7 +113,7 @@ export type SpotDeps = {
 const defaultLog = (line: Record<string, unknown>) => console.info(JSON.stringify(line));
 
 type Parsed =
-  | { op: "start"; drill: string; setup?: FamilySetup }
+  | { op: "start"; drill: string }
   | { op: "reply"; state: string; text: string; to: "main" | "second" }
   | { op: "press"; state: string; action: string; unseen: number }
   | { op: "leave"; state: string; unseen: number };
@@ -128,16 +127,8 @@ function parse(body: unknown): Parsed | null {
   const unseenOk = Number.isInteger(unseen) && unseen >= 0 && unseen <= MAX_MESSAGES_PER_TURN;
   const str = (v: unknown, max: number) => typeof v === "string" && v.length > 0 && v.length <= max;
   switch (b.op) {
-    case "start": {
-      if (keys !== "drill,op" && keys !== "drill,op,setup") return null;
-      if (!str(b.drill, 64)) return null;
-      if (b.setup === undefined) return { op: "start", drill: b.drill as string };
-      const s = b.setup as Record<string, unknown>;
-      if (!s || typeof s !== "object" || Object.keys(s).sort().join(",") !== "callMe,relation") return null;
-      if (!(FAMILY_RELATIONS as readonly unknown[]).includes(s.relation)) return null;
-      if (!(familyNames(s.relation as FamilySetup["relation"]) as unknown[]).includes(s.callMe)) return null;
-      return { op: "start", drill: b.drill as string, setup: { relation: s.relation as FamilySetup["relation"], callMe: s.callMe as FamilySetup["callMe"] } };
-    }
+    case "start":
+      return keys === "drill,op" && str(b.drill, 64) ? { op: "start", drill: b.drill as string } : null;
     case "reply":
       // The text's length is checked by the engine (500 characters, counted as people see them).
       if (keys !== "op,state,text" && keys !== "op,state,text,to") return null;
@@ -203,7 +194,7 @@ export async function handleSpot(req: Request, deps: SpotDeps): Promise<Response
       const drill = getDrill(p.drill);
       if (!drill) return done(fail("not_found"));
       if (!drill.free && !(await deps.canPlayPaid(req))) return done(fail("locked"));
-      result = startDrill({ drillId: p.drill, ...(p.setup && { setup: p.setup }) }, now());
+      result = startDrill({ drillId: p.drill }, now());
     } else if (p.op === "press") {
       result = pressButton(p.state, p.action, now(), p.unseen);
     } else if (p.op === "leave") {

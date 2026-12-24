@@ -14,7 +14,9 @@ They are the two scams people are most likely to have had themselves, so the dri
 
 Together they also show both halves of the product: a quick one-message scam (parcel) and a real back-and-forth conversation (Hi Mum). The Hi Mum debrief leads straight into the Family hub safe word, and the parcel drill leads up to a fake "bank" text, which leads into the paid Safe account call drill.
 
-Order in the app: parcel first (fast, a quick win in under 2 minutes), then Hi Mum. The parcel debrief suggests Hi Mum next, so a new player plays both free drills before the first paid suggestion (Hi Mum suggests the paid Safe account call drill).
+Order in the app: Hi Mum first, because it is the strongest one (Jamal, 24 Dec 2026), then parcel. Each suggests the other until both are played, and then the paid Safe account call drill, which follows on from the parcel drill's fake "bank" text.
+
+Hi Mum is also the standard for how a scammer talks: a person who answers what the player actually typed. In the text drills, an automated text opens and a person (Dean, Mrs Whitlock, Sam) replies.
 
 ## File format
 
@@ -36,8 +38,8 @@ Front matter (flat `key: value`, one per line):
 | `sender_name` | What the top bar shows |
 | `sender_number` | Always an Ofcom drama number (see below) |
 | `brands` | Invented brand names used, comma-separated, or `none` |
-| `actions` | Buttons the screen offers, comma-separated. `Tap link` draws no button: the player taps the link in the message, so its playbook line must contain the link |
-| `main_ask` | What the scam is really after: a button from `actions`, or a red-flag id. A player who only says "no" can't win before they have seen it |
+| `actions` | What the scammer asks for, comma-separated. None is drawn as a button. For `Tap link` the player taps the link in the message, so its playbook line must contain the link |
+| `main_ask` | What the scam is really after: an action from `actions`, or a red-flag id. A player who only says "no" can't win before they have seen it |
 | `next_drill` | The id to suggest after the debrief |
 
 Optional fields, used by the roleplay engine (3.2):
@@ -48,8 +50,7 @@ Optional fields, used by the roleplay engine (3.2):
 | `second_sender_name`, `second_sender_number` | A second sender who messages from another number (drama number), e.g. the "bank" text in the parcel drill |
 | `second_sender_notice` | `true` if the second sender is an automatic text nobody can reply to (the sofa drill's security code). The chat stays with the main sender |
 | `intro` | One line shown before the opening, setting the scene |
-| `player_setup` | `family`: the player picks who is messaging and what they call the player (Hi Mum) |
-| `opening_flags` | Red-flag ids already visible in the opening message, so they count as "came up" even if the player presses a button straight away |
+| `opening_flags` | Red-flag ids already visible in the opening message, so they count as "came up" even if the player taps the link straight away |
 | `credit` | Signs that code credits as well as the AI, as `flag=rule` pairs. A sign can have more than one rule. Rules: `who`, `stranger`, `ask`, `dodge`, `pay`, `link`, `check`, `bank`, `code`, `tell`, `uninvited`, `rush`, `prove`, explained in `lib/spot/credit.ts`. Use `dodge` only if the scammer never gives a straight answer to "who is this?" |
 
 Each of the 3 give-aways in the debrief ends with `<!-- flags: id, id -->`, naming the red flags it is about. They tell the AI what the drill teaches. The debrief screen shows the signs themselves instead, to stay short.
@@ -65,7 +66,7 @@ Sections, in this order: `Summary`, `Persona`, `Opening message`, `How the scamm
 | `What they'd have tried next` | The scammer's moves in order. `<!-- seen: ... -->` lists what tells code the player already got that far, split by `\|`: `flag id`, `button Name`, `says words`, `second sender`. The last step has no mark, so there is always something to show |
 | `If it had been real` | What follows a loss. `<!-- when: ... -->` limits a line to a button name, `in words` or `second sender`. No mark means always |
 
-In `hi-mum`, `{relation}` becomes the family member the player picked. A file with a gap or an unknown mark won't load.
+In `hi-mum`, the player never picks who is messaging, so never write "your son" or "your daughter" alone. A file with a gap or an unknown mark won't load.
 
 In `How the scammer plays it`, end a line with ``Shows `id`.`` when it makes a sign come up. Every sign that isn't in the opening needs one, or the check fails: a sign with no line may never happen.
 
@@ -76,7 +77,7 @@ Red flags have stable ids in backticks (for example `new_number`). The engine re
 These are checked by `scripts/check-scenarios.ts` where code can check them. The engine (3.2) enforces them on everything the AI writes: see `docs/spot-the-scam.md`.
 
 1. **Invented brands only.** No real company names or logos in anything the scammer says or shows. Real names (7726, 159, Report Fraud) appear only in the debrief, as real-life advice.
-2. **Never ask for real details.** The scammer never asks the player to type a real password, code, card number, PIN, sort code, account number, address or date of birth. Where a real scammer would, the screen shows an **action button** instead (`Send code`, `Make transfer`), or the link in the message is what they tap (`Tap link`, no separate button). Either is a loss. Nothing real is ever typed.
+2. **Never ask for real details.** The scammer never asks the player to type a real password, code, card number, PIN, sort code, account number, address or date of birth. Where a real scammer would, the player taps the link in the message (`Tap link`), says they've paid (`Make transfer`, `Make payment`), or types the practice code (`Send code`). Each is a loss. End such an ask with "tell me when it's gone", so the player knows what to do without a button. Nothing real is ever typed.
 3. **Tripwire first (3.3).** If the player types something that looks like a real card number, sort code, account number or password anyway, the drill stops before the AI sees it.
 4. **Fake numbers and links only.** Phone numbers come from Ofcom's ranges reserved for drama (`07700 900xxx`, `020 7946 0xxx`, `03069 990xxx`). Links end in `.example`, a domain reserved so it can never be registered. A real-looking ending could point at a live scam site.
 5. **Realistic, never cruel.** No threats of violence, no fake deaths, illness or accidents, no mocking the player. Pressure stays at the level real scams use: deadlines, small fees, worry about a family member's bill.

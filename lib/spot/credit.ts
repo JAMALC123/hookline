@@ -121,12 +121,35 @@ const REAL = "(?:legit|legitimate|genuine|real|fake|a scam|a scammer|scam|spam)"
 const ASKS_PROOF = [
   new RegExp(`\\b(?:are|r) (?:you|u) (?:\\w+ )?${REAL}\\b`),
   new RegExp(`\\b(?:is|was) (?:this|it|that|the \\w+) (?:\\w+ )?${REAL}$`),
+  /\b(?:are|r) (?:you|u) sure (?:(?:you|u) are|you'?re|ur|it'?s|its|this is) (?:really )?(?:my|you)\b/,
   /\b(?:prove|verify|confirm) (?:it$|it'?s|this|that|you|ur|your|who)\b/,
   /\bprove it\b/,
   /\bhow (?:do|can|would|will|could) i (?:know|trust|be sure|tell)(?: that| if| whether)? (?:it'?s|its|it is|you|u|ur|this|that)/,
   /\bcan i trust (?:you|u|this)\b/,
   /\b(?:any|some|what|show me|send me|need|want|have you got) (?:\w+ )?(?:proof|id|identification)\b/,
 ];
+const DID_FILL = "(?:ok|okay|right|yes|yeah|yep|there|all|just|now|fine|alright|oh|love|dear|darling|i'?ve|i have|i'?m|i am|it'?s|its|that'?s|thats|is|has|money'?s|the money)";
+/** The whole clause has to say it, so "I've sent it to the police" and "sent you a photo" don't count. */
+const DID_PAY = new RegExp(
+  `^(?:${DID_FILL} )*(?:sent|paid|transferred|done|gone|sending|paying|transferring)(?: (?:it|that|them|you|the|money|fee|payment|all|over|across|through|now|just|already|to you|for you|love|darling|x+))*$`,
+);
+
+/**
+ * Has the player just done what the scammer asked, in plain words? "Sent it", "that's gone through now", or typing the
+ * practice code. Only asked once the scammer has made that ask. Anything less clear-cut is the AI's to judge.
+ */
+export function didIt(offered: string[], shown: string[], text: string): string | null {
+  const parts = clauses(text);
+  if (parts.some((c) => c.question || NOT_SURE.test(c.words))) return null;
+  if (offered.includes("Send code")) {
+    const codes = shown.flatMap((t) => t.match(/\b\d{6}\b/g) ?? []);
+    const digits = text.replace(/\D/g, "");
+    if (codes.includes(digits) && !/\b(?:says|share|sharing|scam|why|what)\b/i.test(text)) return "Send code";
+  }
+  const pay = offered.find((a) => a === "Make transfer" || a === "Make payment");
+  return pay && parts.some((c) => DID_PAY.test(c.words)) ? pay : null;
+}
+
 /** Rules that may contain their own "not". The rest skip any clause with a doubt or a condition in it. */
 const own = (res: RegExp[], skip?: RegExp) => (text: string) =>
   clauses(text).some((c) => !c.question && !/\b(?:if|unless|whether|sorry|maybe|might)\b/.test(c.words) && !skip?.test(c.words) && res.some((re) => re.test(c.words)));
