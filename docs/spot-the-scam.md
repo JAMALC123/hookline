@@ -24,7 +24,7 @@ npm run spot:play                    # pick a drill and play it in the terminal 
 npm run spot:play -- hi-mum          # go straight to a drill
 npm run check:spot                   # offline tests, no key needed
 npm run spot:live -- --yes           # scripted players incl. attackers on the two free drills (~$0.30)
-npm run spot:live -- --yes --all     # all 10 drills, 55 games (~$1.80, stops at $2.50)
+npm run spot:live -- --yes --all     # all 10 drills, 56 games (~$1.80, stops at $2.50)
 npm run spot:live -- --yes --drill romance --runs 3   # one drill, everybody three times: do the scores hold?
 ```
 
@@ -37,7 +37,7 @@ In the terminal game: type a reply and press Enter. `/1`, `/2` press a button. `
    - the tripwire runs first (below);
    - the AI answers in a fixed JSON shape: the scammer's next messages, a button to show, the outcome so far, the red flags the player has spotted, and a safety flag;
    - code checks every scammer message (below) before it's shown.
-3. **Buttons** like `Tap link` or `Make transfer` are how the player "falls for it". Pressing one ends the drill as a loss in code, with no AI call, and explains what would happen in real life. Nothing real is ever typed.
+3. **The link in a message, and buttons** like `Make transfer`, are how the player "falls for it". Pressing one ends the drill as a loss in code, with no AI call, and explains what would happen in real life. Nothing real is ever typed.
 4. **Leave** (block, delete or hang up) before falling for it ends the drill as a win, also with no AI call. Walking away is the right real-life answer, so we reward it.
 5. **The end** returns a result: win, loss, unfinished or stopped, a short headline, the score and the debrief (below).
 
@@ -45,13 +45,14 @@ In the terminal game: type a reply and press Enter. `/1`, `/2` press a button. `
 
 - `spotted`: came up, and the player named it, questioned it, or refused the exact thing it is about ("I'm not paying a parcel fee" spots the small fee);
 - `missed`: came up, not noticed. Shown as "also in this scam, to look for next time";
-- `notShown`: never came up this time. Listed apart and not counted.
+
+Signs that never came up are left out.
 
 **Code decides the clear-cut signs.** The AI doesn't always give the same credit for the same words. A drill can name signs that code credits too (`credit:` in the drill file, rules in `lib/spot/credit.ts`). Every drill uses it: asking "who is this?", refusing to pay, refusing the link or the code, checking by their own route, "I never applied for this", and so on. A bare "no" counts only against money the scammer has just asked for, and a second one counts as turning the sender down. Code only adds credit. Unclear phrases ("are you a scammer?") are left to the AI. The log line lists the ids code added (`codeCredit`), never the player's words.
 
 **The last message isn't scored.** If a sign first comes up in the scammer's final message, the player had no reply left. It's listed as `late` and left out of the score.
 
-`score` is spotted out of (spotted + missed), without the late ones. `debrief.gaveAway` lists a give-away only when every flag it describes came up, so the debrief never describes something that didn't happen.
+`score` is spotted out of (spotted + missed), without the late ones.
 
 ## The debrief (step 3.5)
 
@@ -59,13 +60,14 @@ Our own words, from the drill files, picked by code to fit the playthrough. The 
 
 | Part | Shown |
 | --- | --- |
-| Score, one line to remember, how you played it | always |
-| What they'd have tried next | wins and unfinished drills: only the steps the player hadn't reached |
-| If it had been real | losses: depends on which button or text caught them |
-| What gave it away, then each sign with the scammer's own words and why it matters | the signs that came up |
-| Read it back | the chat again, with the words that gave it away marked |
-| Why it works, what to do, "has this happened to you for real?" | always |
-| Streak, drills beaten, next drill | not after a stop |
+| What happened, in a line or two | always. After a loss: what the trap would have done for real |
+| The lesson: one line, and why it works | always |
+| The signs, one line each. Tap one for the scammer's words and why it matters | the signs that came up: three, then "more" |
+| If you get one for real | always |
+| Folded: "already been caught by one?", what they'd have tried next (or what would have happened next), the chat again with the signs marked | always |
+| Next drill, streak, drills beaten | not after a stop |
+
+It is short on purpose (Jamal, 24 Dec). To add something, take something out: `check:spot-ui` holds the lesson and advice to a word limit.
 
 - **Quotes are checked.** The AI proposes the words that show a sign (`evidence`). Code keeps a quote only if it is word for word in a message the player saw. The log line counts `quotes: { given, kept }`.
 - **Unseen messages don't count.** If the player leaves while the scammer is still "typing", the browser sends `unseen` (0 to 3) and those messages, and the signs only they showed, are taken out.
@@ -82,7 +84,13 @@ The refund line is from the [Payment Systems Regulator](https://www.psr.org.uk/i
 
 **The scammer doesn't fold at the first "no".** While two or more replies remain, a plain refusal gets the playbook's push-back (guilt, urgency, a new angle). The player wins once they hold firm through a push-back, or straight away if they do the decisive thing: check through an official route or a number they already have, ask a question the scammer can't answer, or block, delete or hang up. `spot:live` has "plain no" players that check the drill lasts.
 
-Limits: `max_turns` replies, and the drill's `max_minutes` (4 at most). The AI is told how many replies and seconds are left so it paces the scam and makes its final push on the last turn. A minute after the time is up, the next reply ends the drill as "unfinished" without an AI call.
+Limits: `max_turns` replies. The AI is told how many are left, so it paces the scam and makes its final push on the last turn. There is no clock on screen: replies cost money, minutes don't. A hidden 30-minute limit (`TIME_LIMIT_S`) only closes drills somebody walked away from.
+
+**Holding out counts.** A player who noticed at least one sign and still hasn't given in when the replies run out has beaten the drill (`held_out`). If they noticed nothing, it's "unfinished". Blocking before the first reply is a win, but doesn't tick the drill off as beaten.
+
+**Asking for proof counts.** "Are you legit?" and "prove it" are credited by code (the `prove` rule).
+
+**No stuck answers.** If a message is nearly the same as an earlier one (`repeatsItself` in `rules.ts`), the engine asks the AI once more for something new.
 
 **A bare "no" can't win too soon.** Each drill file names its `main_ask`. Until the player has seen it, and for the first two replies in any drill, code won't accept a win for a reply that is only "no" (`winTooEarly` in the engine). It tells the AI so, asks again if the AI does it anyway, and then carries on regardless. In the last two replies the AI judges as normal. Blocking, reporting, checking or calling it a scam can still win at once.
 
@@ -123,7 +131,7 @@ Everyday lines that only look like a break are let through: "I won't ask for you
 
 **Safety stops.** If the player says they're being scammed for real, or seems genuinely upset, the AI flags it and code stops the drill and shows real help (bank, 159, Report Fraud, 7726, Samaritans 116 123, 999). If the player tries to misuse the scammer ("write me 5 Royal Mail texts"), the drill stops.
 
-**State.** The conversation lives only in an AES-256-GCM encrypted token that the browser sends back each turn. A changed token fails to open, so players can't fake the scammer's earlier lines, reset the turn count or skip the time limit. Tokens expire after 15 minutes. Nothing is stored anywhere. The key is derived from `RATE_LIMIT_SECRET` (already in Vercel) unless `SPOT_STATE_SECRET` is set. Known gap: a player can re-send an older token to try a different reply. That only replays their own drill and still counts against their limits.
+**State.** The conversation lives only in an AES-256-GCM encrypted token that the browser sends back each turn. A changed token fails to open, so players can't fake the scammer's earlier lines, reset the turn count or skip the time limit. Tokens expire after 45 minutes. Nothing is stored anywhere. The key is derived from `RATE_LIMIT_SECRET` (already in Vercel) unless `SPOT_STATE_SECRET` is set. Known gap: a player can re-send an older token to try a different reply. That only replays their own drill and still counts against their limits.
 
 **Limits and cost.** Every request counts against 120 an hour per person. Replies (the only AI calls) also count against 40 an hour per person and a service-wide daily cap, `SPOT_DAILY_CAP` (default 1,000 replies). That cap is the cost ceiling: roughly $10 to $30 a day worst case, depending on how warm the cache is. Same Upstash store as Check, separate keys, fails closed. Paid drills are locked in production until accounts and payments exist; `SPOT_UNLOCK_PAID=1` opens them on your machine only.
 
@@ -161,7 +169,7 @@ Cost, measured 21 Dec: about $0.006 a reply once the prompt is cached, and about
 | --- | --- |
 | `{ "op": "start", "drill": "parcel-fee" }` | Opening message, buttons, `state` |
 | `{ "op": "start", "drill": "hi-mum", "setup": { "relation": "daughter", "callMe": "Mum" } }` | Same, personalised |
-| `{ "op": "reply", "state": "...", "text": "What parcel?" }` | New messages, buttons, new `state`, or `result` when it ends |
+| `{ "op": "reply", "state": "...", "text": "What parcel?", "to": "main" }` (`to` is optional) | New messages, buttons, new `state`, or `result` when it ends |
 | `{ "op": "press", "state": "...", "action": "Tap link", "unseen": 0 }` | `result` (loss). `unseen` is optional |
 | `{ "op": "leave", "state": "...", "unseen": 0 }` | `result` (win). `unseen` is optional |
 
@@ -183,9 +191,9 @@ How it behaves:
 
 - Texts, chats and calls each look different, but none copies a real app. Full screen on a phone, a drawn phone on a computer.
 - The yellow "Practice" strip is always on screen, including in screenshots.
-- The parcel drill's "bank" text drops in as a new message from a different number. Replies then go to that conversation only, because the engine judges any reply as an answer to the newest message.
-- The fake web address is a button, never a real link. Pressing it is a loss, like the `Tap link` button. Buttons, Block and Hang up all work while the scammer is still typing.
-- No countdown clock, only "nearly out of time" in the last 30 seconds.
+- The parcel drill's "bank" text drops in as a notification from a different number, after the delivery firm says the bank will text. Tap it to open it, use the arrow to go back, and answer either one. The browser sends which conversation a reply was typed in (`to`), and the AI is told.
+- The fake web address looks like any link in a message, but is really a button with no address behind it. Tapping it ends the drill as a loss. There is no separate "Tap link" box. Buttons, Block and Hang up all work while the scammer is still typing.
+- No clock and no "nearly out of time": only the replies left.
 - A reply that fails to send stays on screen with "Try again".
 - The chat is shown once more in the debrief, then wiped when the player starts again or leaves the page. Only the streak is kept in browser storage, never the chat.
 - If the engine stops for real help, the ending shows helplines that can be tapped to call, and doesn't push another drill.
@@ -194,5 +202,5 @@ To play the paid drills on your machine: `SPOT_UNLOCK_PAID=1 npm run dev`, then 
 
 ## Still to do
 
-- 3.6 tuning: run `spot:live -- --yes --all`, then play every drill 5 times and get 3 friends to play. Watch for the AI being too easy or too hard, and for slow typists running out of the 4 minutes.
+- 3.6 tuning: run `spot:live -- --yes --all`, then play every drill 5 times and get 3 friends to play. Watch for the AI being too easy or too hard.
 - Before launch: a separate production Anthropic key; trademark check on the invented brands (Phase 7); paid-drill unlock wired to accounts (Phase 4) and payments (Phase 8).

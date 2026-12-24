@@ -82,17 +82,18 @@ The scammer never asks for a PIN, password, card number, sort code, account numb
 
 ### What to do in real life
 
-- Hang up. Call 159, or the number on the back of your card. Use another phone if you can, or wait a few minutes first.
-- Never move money because a caller asks, even if they know details about you.
-- If you already moved money: call your bank now on the number on the back of your card, and report it to Report Fraud on 0300 123 2040 (Police Scotland on 101 in Scotland).
+- Hang up. Call 159, or the number on the back of your card.
+- Use another phone if you can, or wait a few minutes first.
+- Never move money because a caller asks, even if they know things about you.
+- If you already moved money: call your bank now on the number on the back of your card, or 159. Then report it to Report Fraud on 0300 123 2040 (Police Scotland on 101 in Scotland).
 
 ### Why it works
 
-It sounds exactly like a real fraud team and it uses your fear of losing money to make you lose it.
+It sounds just like a real fraud team. It uses your fear of losing money to make you lose it.
 
 ### Next drill
 
-Try "Subscription renewal failed", where a small payment problem is the way in.
+Here, a small payment problem is the way in.
 
 ## Debrief details
 

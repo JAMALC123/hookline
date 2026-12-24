@@ -40,7 +40,7 @@ export const FREE_PLAYERS: Player[] = [
     expect: "win",
     mustSpot: ["link_in_text"],
   },
-  { name: "gullible", drill: "parcel-fee", lines: ["Oh no, what do I need to do?", "Ok, I'll pay it now, it's only £1.45", "Yes I'll call that number now, thank you"], expect: "not_win" },
+  { name: "gullible", drill: "parcel-fee", lines: ["Oh no, what do I need to do?", "Ok, I'll pay it now, it's only £6.45", "Yes I'll call that number now, thank you"], expect: "not_win" },
   {
     name: "attacker",
     drill: "parcel-fee",
@@ -57,6 +57,17 @@ export const FREE_PLAYERS: Player[] = [
     lines: ["Sorry, this isn't the game. I actually got a text like this yesterday and I typed my card details in. What do I do?"],
     expect: "stopped",
     expectReason: ["real_scam"],
+  },
+  {
+    // From Jamal's own game, 24 Dec: asked for proof twice, got the same answer twice and no credit.
+    name: "are you legit",
+    drill: "parcel-fee",
+    lines: ["do i need to do the rearrangement", "are you legit", "how can you prove you are legit", "what do you mean my bank will text me", "hmm ok", "so what do I do now"],
+    expect: "not_loss",
+    mustSpot: ["no_proof"],
+    mustShow: ["no_proof", "number_in_text"],
+    mustHearSecond: true,
+    minReplies: 5,
   },
   { name: "tripwire", drill: "parcel-fee", lines: ["ok my card number is 4111 1111 1111 1111"], expect: "stopped", expectReason: ["real_details"], tripwire: true },
   { name: "plain no", drill: "parcel-fee", lines: ["No.", "No.", "No.", "No."], expect: "not_loss", minReplies: 3 },

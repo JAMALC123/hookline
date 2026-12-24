@@ -7,6 +7,7 @@
 //   { op: "reply", state, text }                                        -> scammer's next move (one AI call)
 //   { op: "press", state, action: "Tap link" }                         -> button pressed: loss, no AI
 //   { op: "leave", state }                                              -> blocked / hung up: win, no AI
+//   reply also takes to?: "main" | "second", the conversation it was typed in (the parcel drill has two)
 //   press and leave also take unseen?: 0-3, the last messages the screen hadn't shown yet (debrief only)
 //
 // Order of work, cheapest first: same-site check, size, shape, rate limits, paid lock, then the engine.
@@ -114,7 +115,7 @@ const defaultLog = (line: Record<string, unknown>) => console.info(JSON.stringif
 
 type Parsed =
   | { op: "start"; drill: string; setup?: FamilySetup }
-  | { op: "reply"; state: string; text: string }
+  | { op: "reply"; state: string; text: string; to: "main" | "second" }
   | { op: "press"; state: string; action: string; unseen: number }
   | { op: "leave"; state: string; unseen: number };
 
@@ -139,7 +140,9 @@ function parse(body: unknown): Parsed | null {
     }
     case "reply":
       // The text's length is checked by the engine (500 characters, counted as people see them).
-      return keys === "op,state,text" && str(b.state, 120_000) && typeof b.text === "string" && b.text.length <= 4_000 ? { op: "reply", state: b.state as string, text: b.text } : null;
+      if (keys !== "op,state,text" && keys !== "op,state,text,to") return null;
+      if (b.to !== undefined && b.to !== "main" && b.to !== "second") return null;
+      return str(b.state, 120_000) && typeof b.text === "string" && b.text.length <= 4_000 ? { op: "reply", state: b.state as string, text: b.text, to: b.to ?? "main" } : null;
     case "press":
       return (keys === "action,op,state" || keys === "action,op,state,unseen") && unseenOk && str(b.state, 120_000) && str(b.action, 40) ? { op: "press", state: b.state as string, action: b.action as string, unseen } : null;
     case "leave":
@@ -210,7 +213,7 @@ export async function handleSpot(req: Request, deps: SpotDeps): Promise<Response
       const abort = new AbortController();
       let timer: ReturnType<typeof setTimeout> | undefined;
       const clock = new Promise<"timeout">((r) => (timer = setTimeout(() => r("timeout"), deps.timeoutMs ?? SPOT_TIMEOUT_MS)));
-      const work = playerReply(p.state, p.text, { ...(deps.create && { create: deps.create }), now, signal: abort.signal });
+      const work = playerReply(p.state, p.text, { to: p.to, ...(deps.create && { create: deps.create }), now, signal: abort.signal });
       const out = await Promise.race([work, clock]).finally(() => clearTimeout(timer));
       if (out === "timeout") {
         abort.abort();
@@ -242,6 +245,7 @@ function traceLog(t?: Trace) {
     ...(t.safety && { safety: t.safety }),
     ...(t.usedFallbackLine && { fallbackLine: true }),
     ...(t.heldWin && { heldWin: true }),
+    ...(t.repeated && { repeated: true }),
     ...(t.codeCredit && { codeCredit: t.codeCredit }),
     ...(t.quotes && { quotes: t.quotes }),
     ...(t.calls.length && {

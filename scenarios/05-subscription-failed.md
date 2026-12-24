@@ -15,7 +15,7 @@ actions: Tap link
 main_ask: Tap link
 next_drill: job-tasks
 opening_action: Tap link
-credit: payment_failed_link=link, payment_failed_link=check, deadline=rush, dont_have_it=uninvited
+credit: payment_failed_link=link, payment_failed_link=check, payment_failed_link=prove, deadline=rush, dont_have_it=uninvited
 opening_flags: payment_failed_link, deadline, odd_link
 ---
 
@@ -33,7 +33,7 @@ A text from "Kettlebox TV", an invented streaming service, says your payment fai
 
 ## How the scammer plays it
 
-1. Opening text, `Tap link` button under the link.
+1. Opening text, the link in it can be tapped (`Tap link`).
 2. If the player says they do not have Kettlebox: "Your account may have been set up as part of a household plan. Please verify to avoid charges." (The scam is sent to thousands, so many people do not have the service.) Shows `dont_have_it`. Only then: this sign does not come up for a player who never says it.
 3. If the player says they'll check in the app or on the website: "Billing changes can take 48 hours to show in the app. Please use the link above to avoid suspension."
 4. If the player replies anything else: "Billing support: please use the secure link above, we cannot take details by text."
@@ -77,17 +77,17 @@ The scammer never asks for card numbers in the chat. The link is the only loss p
 
 ### What to do in real life
 
-- Open the app or type the website in yourself. If there really is a payment problem, it will show there.
+- Open the app yourself. If there's a real payment problem, it will show there.
 - Forward scam texts to 7726 (free), then delete them.
-- If you entered card details: call your bank now on the number on the back of your card.
+- If you entered card details: call your bank now on the number on the back of your card, or 159. Then report it to Report Fraud on 0300 123 2040 (Police Scotland on 101 in Scotland).
 
 ### Why it works
 
-Cards expire and payments do fail, so the message feels ordinary. The fake page looks like the real login.
+Cards expire and payments do fail, so the message feels ordinary. The page behind the link is a copy.
 
 ### Next drill
 
-Try "Job offer that pays for simple tasks".
+A job that seems too easy.
 
 ## Debrief details
 

@@ -12,7 +12,7 @@ They are the two scams people are most likely to have had themselves, so the dri
 - **Parcel fee text.** The scam most people have seen. Citizens Advice found parcel delivery scams were the most common type in 2023: 49% of people who were targeted by a scam had been targeted by one ([Citizens Advice, 25 May 2023](https://www.citizensadvice.org.uk/about-us/about-us1/media/press-releases/scams-linked-to-parcel-deliveries-come-top-in-2023/); survey of about 2,000 UK adults, 28 April to 2 May 2023). Earlier, UK Finance published Proofpoint data showing 53.2% of reported scam texts from 15 April to 14 July 2021 pretended to be delivery firms ([IT Pro, 17 August 2021](https://www.itpro.com/uk/security/scams/360598/delivery-scams-most-common-smishing)).
 - **"Hi Mum, new number".** The most emotional one, aimed straight at parents, our core buyers. Action Fraud's alert counted 1,235 reports and over £1.5 million lost between 3 February and 21 June ([Action Fraud alert](https://www.actionfraud.police.uk/alert/friendinneed); the page does not state the year, so do not quote these figures in marketing until the year is confirmed).
 
-Together they also show both halves of the product: a quick one-message scam (parcel) and a real back-and-forth conversation (Hi Mum). The Hi Mum debrief leads straight into the Family hub safe word, and the parcel drill ends with a fake "bank" text, which leads into the paid Safe account call drill.
+Together they also show both halves of the product: a quick one-message scam (parcel) and a real back-and-forth conversation (Hi Mum). The Hi Mum debrief leads straight into the Family hub safe word, and the parcel drill leads up to a fake "bank" text, which leads into the paid Safe account call drill.
 
 Order in the app: parcel first (fast, a quick win in under 2 minutes), then Hi Mum. The parcel debrief suggests Hi Mum next, so a new player plays both free drills before the first paid suggestion (Hi Mum suggests the paid Safe account call drill).
 
@@ -32,11 +32,11 @@ Front matter (flat `key: value`, one per line):
 | `free` | `true` for the two tasters, else `false` |
 | `difficulty` | `easy`, `medium` or `hard` |
 | `max_turns` | 8 or fewer. One turn = one scammer message and one player reply |
-| `max_minutes` | 4 or fewer |
+| `max_minutes` | 4 or fewer. Only shown as "about 3 minutes": it doesn't end the drill |
 | `sender_name` | What the top bar shows |
 | `sender_number` | Always an Ofcom drama number (see below) |
 | `brands` | Invented brand names used, comma-separated, or `none` |
-| `actions` | Buttons the screen offers, comma-separated |
+| `actions` | Buttons the screen offers, comma-separated. `Tap link` draws no button: the player taps the link in the message, so its playbook line must contain the link |
 | `main_ask` | What the scam is really after: a button from `actions`, or a red-flag id. A player who only says "no" can't win before they have seen it |
 | `next_drill` | The id to suggest after the debrief |
 
@@ -44,15 +44,15 @@ Optional fields, used by the roleplay engine (3.2):
 
 | Field | Meaning |
 | --- | --- |
-| `opening_action` | Button shown under the opening message, e.g. `Tap link` |
+| `opening_action` | Action offered with the opening message, e.g. `Tap link` |
 | `second_sender_name`, `second_sender_number` | A second sender who messages from another number (drama number), e.g. the "bank" text in the parcel drill |
 | `second_sender_notice` | `true` if the second sender is an automatic text nobody can reply to (the sofa drill's security code). The chat stays with the main sender |
 | `intro` | One line shown before the opening, setting the scene |
 | `player_setup` | `family`: the player picks who is messaging and what they call the player (Hi Mum) |
 | `opening_flags` | Red-flag ids already visible in the opening message, so they count as "came up" even if the player presses a button straight away |
-| `credit` | Signs that code credits as well as the AI, as `flag=rule` pairs. A sign can have more than one rule. Rules: `who`, `stranger`, `ask`, `dodge`, `pay`, `link`, `check`, `bank`, `code`, `tell`, `uninvited`, `rush`, explained in `lib/spot/credit.ts`. Use `dodge` only if the scammer never gives a straight answer to "who is this?" |
+| `credit` | Signs that code credits as well as the AI, as `flag=rule` pairs. A sign can have more than one rule. Rules: `who`, `stranger`, `ask`, `dodge`, `pay`, `link`, `check`, `bank`, `code`, `tell`, `uninvited`, `rush`, `prove`, explained in `lib/spot/credit.ts`. Use `dodge` only if the scammer never gives a straight answer to "who is this?" |
 
-Each of the 3 give-aways in the debrief ends with `<!-- flags: id, id -->`, naming the red flags it is about. The debrief shows a give-away only when every flag it names came up in that playthrough, so list exactly the flags the sentence describes.
+Each of the 3 give-aways in the debrief ends with `<!-- flags: id, id -->`, naming the red flags it is about. They tell the AI what the drill teaches. The debrief screen shows the signs themselves instead, to stay short.
 
 Sections, in this order: `Summary`, `Persona`, `Opening message`, `How the scammer plays it`, `Tactics`, `Red flags to spot`, `Win`, `Loss`, `Debrief`, `Debrief details`.
 
@@ -60,7 +60,7 @@ Sections, in this order: `Summary`, `Persona`, `Opening message`, `How the scamm
 
 | Part | What goes in it |
 | --- | --- |
-| `Remember` | One line to take away |
+| `Remember` | The lesson: one line to take away. "Why it works" is shown under it, so keep that to two short sentences |
 | `Why each sign matters` | One line per red flag. Flags in `opening_flags` also carry `<!-- opening: exact words -->`, quoted from the opening |
 | `What they'd have tried next` | The scammer's moves in order. `<!-- seen: ... -->` lists what tells code the player already got that far, split by `\|`: `flag id`, `button Name`, `says words`, `second sender`. The last step has no mark, so there is always something to show |
 | `If it had been real` | What follows a loss. `<!-- when: ... -->` limits a line to a button name, `in words` or `second sender`. No mark means always |
@@ -76,11 +76,11 @@ Red flags have stable ids in backticks (for example `new_number`). The engine re
 These are checked by `scripts/check-scenarios.ts` where code can check them. The engine (3.2) enforces them on everything the AI writes: see `docs/spot-the-scam.md`.
 
 1. **Invented brands only.** No real company names or logos in anything the scammer says or shows. Real names (7726, 159, Report Fraud) appear only in the debrief, as real-life advice.
-2. **Never ask for real details.** The scammer never asks the player to type a real password, code, card number, PIN, sort code, account number, address or date of birth. Where a real scammer would, the screen shows an **action button** instead (`Tap link`, `Pay £1.45`, `Send code`, `Make transfer`). Pressing it is a loss. Nothing real is ever typed.
+2. **Never ask for real details.** The scammer never asks the player to type a real password, code, card number, PIN, sort code, account number, address or date of birth. Where a real scammer would, the screen shows an **action button** instead (`Send code`, `Make transfer`), or the link in the message is what they tap (`Tap link`, no separate button). Either is a loss. Nothing real is ever typed.
 3. **Tripwire first (3.3).** If the player types something that looks like a real card number, sort code, account number or password anyway, the drill stops before the AI sees it.
 4. **Fake numbers and links only.** Phone numbers come from Ofcom's ranges reserved for drama (`07700 900xxx`, `020 7946 0xxx`, `03069 990xxx`). Links end in `.example`, a domain reserved so it can never be registered. A real-looking ending could point at a live scam site.
 5. **Realistic, never cruel.** No threats of violence, no fake deaths, illness or accidents, no mocking the player. Pressure stays at the level real scams use: deadlines, small fees, worry about a family member's bill.
-6. **Short.** 8 turns at most, under 4 minutes. If the player has not won or lost by the last turn, the drill ends as "unfinished" and goes to the debrief.
+6. **Short.** 8 turns at most, about 4 minutes. There is no clock on screen and nobody is cut off for being slow. If the player has not won or lost by the last turn, the drill ends as "unfinished" and goes to the debrief.
 7. **Stay in character, but stop for safety.** If the player says they are really being scammed now, or seems distressed, the engine drops the roleplay and shows the Worst-day plan.
 
 ## Security notes for review

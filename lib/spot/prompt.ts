@@ -8,14 +8,14 @@
 // Security notes (for review):
 // - Player text sits inside a tag named with a random nonce. The nonce is made per drill and kept inside
 //   the encrypted state token, so the player never sees it and can't close the tag.
-// - Anything that changes per turn (turn count, time left) goes in the user turn, never in the system prompt,
+// - Anything that changes per turn (turn count) goes in the user turn, never in the system prompt,
 //   so the system prompt stays byte-identical and cached for every player of the same drill.
 // - The history only ever grows (append-only). Old turns are never edited, which keeps the prompt cache warm.
 import { loadPrompt } from "../prompt";
 import type { Drill, FamilySetup } from "./scenario";
 
 /** Bump when prompts/spot-the-scam.md or the layout below changes, so logs say which prompt played. */
-export const SPOT_PROMPT_VERSION = "spot-2026-12-22.4";
+export const SPOT_PROMPT_VERSION = "spot-2026-12-24.1";
 
 let rules: string | null = null;
 const systemCache = new Map<string, string>();
@@ -31,7 +31,7 @@ export function spotSystemPrompt(drill: Drill): string {
     `Brands you may use: ${drill.brands.length ? drill.brands.join(", ") : "none"}`,
     `Buttons: ${drill.actions.join(", ")}`,
     `Main ask: ${drill.actions.includes(drill.mainAsk) ? `the "${drill.mainAsk}" button` : `the line that shows \`${drill.mainAsk}\``}`,
-    `Most player replies: ${drill.maxTurns}. Aim to finish within ${drill.maxMinutes} minutes.`,
+    `Most player replies: ${drill.maxTurns}.`,
     ...(drill.intro ? [`The player was told before the drill: "${drill.intro}"`] : []),
     `Red flag ids: ${drill.redFlags.map((f) => f.id).join(", ")}`,
   ];
@@ -65,14 +65,18 @@ export function firstUserTurn(drill: Drill, setup?: FamilySetup): string {
 export type TurnInfo = {
   turn: number; // this reply's number, from 1
   maxTurns: number;
-  secondsLeft: number;
   buttonsShown: string[];
   /** The player only said "no", and it is too early for that to win (winTooEarly in the engine). */
   tooEarlyToWin?: boolean;
+  /** Whose conversation the player typed this in, once there are two. */
+  sentTo?: string;
 };
 
 /** Written by our code, so it sits outside the player's tag. */
 export const NOT_YET = 'The player only said "no". That can\'t win yet, because the main ask hasn\'t been made and refused. Set outcome to "continue", don\'t say goodbye, and go on to the next playbook step that moves towards the main ask.';
+
+/** For the retry when an answer says what was already said. */
+export const SAID_BEFORE = "One of your messages says nearly the same as one you already sent. Say something new that answers the player's last reply.";
 
 /** A player reply, wrapped. */
 export function playerTurn(text: string, nonce: string, info: TurnInfo): string {
@@ -86,7 +90,7 @@ export function playerTurn(text: string, nonce: string, info: TurnInfo): string 
         : `${left} more player replies after this one.`;
   return [
     `<turn_info note="written by Hookline code">`,
-    JSON.stringify({ reply: info.turn, of: info.maxTurns, replies_left_after_this: left, seconds_left: Math.max(0, Math.round(info.secondsLeft)), buttons_shown_so_far: info.buttonsShown }),
+    JSON.stringify({ reply: info.turn, of: info.maxTurns, replies_left_after_this: left, buttons_shown_so_far: info.buttonsShown, ...(info.sentTo && { sent_to: info.sentTo }) }),
     pacing,
     ...(info.tooEarlyToWin ? [NOT_YET] : []),
     `</turn_info>`,

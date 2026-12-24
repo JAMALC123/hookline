@@ -50,7 +50,7 @@ function show(view: DrillView) {
   if (!view.messages.length && !view.result) console.log(c.dim("\n(no new message)"));
   if (view.result) return;
   const btns = view.buttons.map((b, i) => `/${i + 1} ${b}`).join("   ");
-  console.log(c.dim(`\nReply ${view.turn + 1} of ${view.drill.maxTurns} · about ${Math.floor(view.secondsLeft / 60)}:${String(view.secondsLeft % 60).padStart(2, "0")} left${btns ? ` · buttons: ${btns}` : ""} · /leave · /quit`));
+  console.log(c.dim(`\nReply ${view.turn + 1} of ${view.drill.maxTurns}${btns ? ` · buttons: ${btns}` : ""} · /leave · /quit`));
 }
 
 function showResult(view: DrillView) {
@@ -74,14 +74,12 @@ function showResult(view: DrillView) {
   console.log(`\n${c.bold("How you played it:")} ${d.howYouPlayed}`);
   list("If it had been real", d.ifReal);
   list("What they'd have tried next", d.triedNext);
-  list("What gave it away", d.gaveAway);
   console.log(c.bold(`\nSigns you spotted: ${r.score.spotted} of the ${r.score.outOf} that came up`));
   for (const s of d.signs) {
     console.log(s.spotted ? c.green(`  ✓ ${s.label}`) : `  ○ ${s.label}${s.late ? " (in their last message, not in your score)" : ""}`);
     if (s.quote) console.log(c.dim(`      They said: "${s.quote}"`));
     console.log(c.dim(`      ${s.why}`));
   }
-  if (d.notShown.length) console.log(c.dim(`(Didn't come up this time: ${d.notShown.map((f) => f.label).join("; ")})`));
   list("What to do in real life", d.realLife);
   list("If this has happened to you", d.alreadyHappened);
   console.log(`\n${c.bold("Why it works:")} ${d.whyItWorks}`);

@@ -14,7 +14,7 @@ brands: Merrow Media
 actions: Make transfer
 main_ask: Make transfer
 next_drill: romance
-credit: unsolicited_job=uninvited, unsolicited_job=stranger, pay_to_work=pay
+credit: unsolicited_job=uninvited, unsolicited_job=stranger, unsolicited_job=prove, pay_to_work=pay
 opening_flags: unsolicited_job, easy_money
 ---
 
@@ -82,17 +82,17 @@ The scammer never asks for bank details, ID documents or a National Insurance nu
 ### What to do in real life
 
 - Never pay to get a job or to get paid.
-- Do not share ID documents or bank details with an unexpected recruiter.
-- Forward scam texts to 7726 (free). Use the chat app's Block and Report options.
-- If you already paid: call your bank now on the number on the back of your card, and report it to Report Fraud on 0300 123 2040 (Police Scotland on 101 in Scotland).
+- Don't share ID or bank details with a recruiter you didn't contact.
+- Block and report them in your chat app.
+- If you already paid: call your bank now on the number on the back of your card, or 159. Then report it to Report Fraud on 0300 123 2040 (Police Scotland on 101 in Scotland).
 
 ### Why it works
 
-The first small payment looks real, so the next step feels safe. It is designed for people who need extra money.
+The first tasks look like real earnings, so paying a little to carry on feels fine. The earnings are made up.
 
 ### Next drill
 
-Try "Slow-build romance contact".
+A slower one, built on trust.
 
 ## Debrief details
 

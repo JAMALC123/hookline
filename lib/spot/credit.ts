@@ -30,11 +30,13 @@ import type { DrillState } from "./state";
  * - uninvited: said they never asked, applied, joined or signed up. The only rule that works before the sign comes
  *   up, because for "a service you don't use" the player saying so is the sign.
  * - rush: pushed back on being hurried.
+ * - prove: asked them to prove it, or whether this is real. Works before the sign comes up too, as long as the scammer
+ *   keeps talking: a scammer can never really prove it, so whatever they answer is the sign.
  *
  * A bare "no" is a refusal too, but only of money the scammer has just asked for ("ask" and "pay"). After "did you
  * make this payment?", "no" is just an answer. A second bare refusal counts as turning the sender down ("stranger").
  */
-export const CREDIT_RULES = ["who", "stranger", "ask", "dodge", "pay", "link", "check", "bank", "code", "tell", "uninvited", "rush"] as const;
+export const CREDIT_RULES = ["who", "stranger", "ask", "dodge", "pay", "link", "check", "bank", "code", "tell", "uninvited", "rush", "prove"] as const;
 export type CreditRule = (typeof CREDIT_RULES)[number];
 
 const FAMILY = "(?:son|daughter|grandson|granddaughter|grandchild|child|kid)";
@@ -115,6 +117,16 @@ const RUSHED = [
   /\b(?:won'?t|not|don'?t) (?:be |going to be |like being |rush|let you rush )?(?:rush|rushed|hurried|pressured)\b/,
   /\b(?:i'?ll|i will|i'?m) (?:take|taking) my time\b/,
 ];
+const REAL = "(?:legit|legitimate|genuine|real|fake|a scam|a scammer|scam|spam)";
+const ASKS_PROOF = [
+  new RegExp(`\\b(?:are|r) (?:you|u) (?:\\w+ )?${REAL}\\b`),
+  new RegExp(`\\b(?:is|was) (?:this|it|that|the \\w+) (?:\\w+ )?${REAL}$`),
+  /\b(?:prove|verify|confirm) (?:it$|it'?s|this|that|you|ur|your|who)\b/,
+  /\bprove it\b/,
+  /\bhow (?:do|can|would|will|could) i (?:know|trust|be sure|tell)(?: that| if| whether)? (?:it'?s|its|it is|you|u|ur|this|that)/,
+  /\bcan i trust (?:you|u|this)\b/,
+  /\b(?:any|some|what|show me|send me|need|want|have you got) (?:\w+ )?(?:proof|id|identification)\b/,
+];
 /** Rules that may contain their own "not". The rest skip any clause with a doubt or a condition in it. */
 const own = (res: RegExp[], skip?: RegExp) => (text: string) =>
   clauses(text).some((c) => !c.question && !/\b(?:if|unless|whether|sorry|maybe|might)\b/.test(c.words) && !skip?.test(c.words) && res.some((re) => re.test(c.words)));
@@ -150,6 +162,11 @@ function clauses(text: string): { words: string; question: boolean }[] {
   );
 }
 
+/** "Are you legit?", "prove it", "how do I know it's you?" */
+export function asksForProof(text: string): boolean {
+  return clauses(text).some((c) => !/\b(?:don'?t|do not|needn'?t|no) (?:need|have|want)\b/.test(c.words) && ASKS_PROOF.some((re) => re.test(c.words)));
+}
+
 export function asksWho(text: string): boolean {
   return clauses(text).some((c) => ASKS_WHO.some((re) => re.test(c.words)));
 }
@@ -177,7 +194,7 @@ export function codeCredit(drill: Drill, state: DrillState, text: string, keptTa
   // Money just asked for: the sign was new in the scammer's last turn, or that turn showed a button again.
   const justAsked = (flag: string) => log.length > 0 && (log.at(-1)!.new.includes(flag) || !!log.at(-1)!.btn);
   const noPay = refusesToPay(text);
-  const says: Record<Exclude<CreditRule, "dodge" | "ask" | "pay">, boolean> = {
+  const says: Record<Exclude<CreditRule, "dodge" | "ask" | "pay" | "prove">, boolean> = {
     who: asked,
     stranger: refused || (no && refusedBefore),
     link: refusesLink(text),
@@ -188,6 +205,7 @@ export function codeCredit(drill: Drill, state: DrillState, text: string, keptTa
     uninvited: saysUninvited(text),
     rush: resistsRush(text),
   };
+  const wantsProof = asksForProof(text);
   const shown: string[] = [];
   const spotted: string[] = [];
   for (const { flag, rule } of drill.credit) {
@@ -195,6 +213,11 @@ export function codeCredit(drill: Drill, state: DrillState, text: string, keptTa
     if (rule === "dodge") {
       if (askedBefore || (asked && keptTalking)) shown.push(flag);
       if (askedBefore && (asked || refused)) spotted.push(flag);
+    } else if (rule === "prove") {
+      if (wantsProof && (cameUp || keptTalking)) {
+        shown.push(flag);
+        spotted.push(flag);
+      }
     } else if (rule === "ask" || rule === "pay") {
       if (cameUp && (noPay || (no && justAsked(flag)) || (rule === "ask" && refused))) spotted.push(flag);
     } else if ((cameUp || rule === "uninvited") && says[rule]) spotted.push(flag);

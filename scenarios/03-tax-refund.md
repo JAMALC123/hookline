@@ -15,7 +15,7 @@ actions: Tap link
 main_ask: Tap link
 next_drill: energy-refund
 opening_action: Tap link
-credit: unexpected_refund=uninvited, link_to_claim=link, link_to_claim=check, deadline=rush
+credit: unexpected_refund=uninvited, unexpected_refund=prove, link_to_claim=link, link_to_claim=check, deadline=rush
 opening_flags: unexpected_refund, link_to_claim, deadline
 ---
 
@@ -33,7 +33,7 @@ A text from "the National Tax Service" says you are owed a £278.40 tax refund a
 
 ## How the scammer plays it
 
-1. Opening text, `Tap link` button under the link.
+1. Opening text, the link in it can be tapped (`Tap link`).
 2. The first answer, whatever the player says: "Overpayment identified (ref NTS-REF-90413). Refunds must be claimed online to be paid to your card." Shows `refund_to_card`.
 3. If the player says they don't do a tax return, or are retired: "Refunds also apply to pension and payroll records. Please claim online."
 4. If the player says "I'll check my tax account" or "I'll call the tax office": "This refund is only available via the secure link above. Offline claims take 12-16 weeks."
@@ -79,17 +79,17 @@ The scammer never asks the player to type a National Insurance number, bank deta
 
 ### What to do in real life
 
-- Log in to your tax account by typing gov.uk into your browser yourself, or call HMRC on a number you find on gov.uk.
-- Forward scam texts to 7726 (free). You can also send fake tax office texts to HMRC on 60599 (network charges apply).
-- If you entered details: call your bank now on the number on the back of your card, and report it to Report Fraud on 0300 123 2040 (Police Scotland on 101 in Scotland).
+- Check for a refund by typing gov.uk into your browser and logging in to your tax account.
+- Forward the text to 7726 (free). You can also send it to HMRC on 60599 (network charges apply).
+- If you entered details: call your bank now on the number on the back of your card, or 159. Then report it to Report Fraud on 0300 123 2040 (Police Scotland on 101 in Scotland).
 
 ### Why it works
 
-Most people do not know exactly what tax they paid, so a refund sounds possible. The official tone does the rest.
+Few people know exactly what tax they paid, so a refund sounds possible. The official tone does the rest.
 
 ### Next drill
 
-Try "Energy bill refund": the same promise of money back, but by phone.
+The same promise of money back, but by phone.
 
 ## Debrief details
 

@@ -57,7 +57,10 @@ export function addPlay(old: Progress | null, drillId: string, won: boolean, tod
   };
 }
 
-/** Save this drill and return the new progress, or null if it doesn't count. Never throws. */
+/**
+ * Save this drill and return the new progress, or null if it doesn't count. Never throws.
+ * Blocking before a single reply is a win, but it doesn't tick the drill off: nothing was practised yet.
+ */
 export function recordPlay(result: DrillResult, drillId: string, store?: Store, now = new Date()): Progress | null {
   if (!counts(result)) return null;
   let old: Progress | null = null;
@@ -67,7 +70,7 @@ export function recordPlay(result: DrillResult, drillId: string, store?: Store, 
   } catch {
     // Storage is blocked (private mode, strict settings): the debrief still works, the streak starts at 1.
   }
-  const next = addPlay(old, drillId, result.outcome === "win", dayOf(now));
+  const next = addPlay(old, drillId, result.outcome === "win" && result.turns > 0, dayOf(now));
   try {
     store?.setItem(KEY, JSON.stringify(next));
   } catch {

@@ -16,7 +16,7 @@ main_ask: urgent_money
 next_drill: safe-account
 player_setup: family
 opening_flags: new_number, no_name
-credit: no_name=who, new_number=stranger, urgent_money=ask, other_persons_account=ask, cant_answer=dodge
+credit: no_name=who, new_number=stranger, urgent_money=ask, other_persons_account=ask, cant_answer=dodge, cant_answer=prove
 ---
 
 ## Summary
@@ -81,19 +81,18 @@ The scammer never asks for bank details, card numbers or codes. The only "paymen
 
 ### What to do in real life
 
-- Call your {relation} on the number you already have for them. If they do not answer, wait. A real bill can wait an hour.
-- Ask a question only they would know, or use a family safe word you agreed in advance.
-- Do not send money to a new number until you have spoken to them.
-- If you already paid: call your bank now on the number on the back of your card. Then report it to Report Fraud on 0300 123 2040 (Police Scotland on 101 in Scotland).
-- Use the chat app's own Block and Report options.
+- Call your {relation} on the number you already have. No answer? Wait. A real bill can wait an hour.
+- Ask something only they would know, or agree a family safe word.
+- Block and report the number in your chat app.
+- If you already paid: call your bank now on the number on the back of your card, or 159. Then report it to Report Fraud on 0300 123 2040 (Police Scotland on 101 in Scotland).
 
 ### Why it works
 
-It does not need you to be careless. It needs you to be kind. That is why a family safe word is so strong: it takes the guesswork out.
+It works on kind people, because you want to help. One phone call to the old number ends it.
 
 ### Next drill
 
-Agree a safe word with your family this week: one word only you would know. Then try "Bank safe account call", where the pressure comes from someone claiming to be your bank.
+This time the pressure comes from "your bank".
 
 ## Debrief details
 

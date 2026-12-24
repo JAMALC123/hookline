@@ -1,18 +1,8 @@
 // "Does it make sense?" checks on what the scammer said in a live run (npm run spot:live).
 // These don't fail a run. They point at the lines worth reading first, so nobody has to read every transcript.
 // Pure code, tested by npm run check:spot.
+import { repeatsItself } from "../lib/spot/rules";
 import type { Drill } from "../lib/spot/scenario";
-
-const words = (s: string) => new Set(s.toLowerCase().replace(/[^a-z0-9£' ]+/g, " ").split(/\s+/).filter(Boolean));
-
-/** How much of the shorter message is in the other one, 0 to 1. */
-export function overlap(a: string, b: string): number {
-  const x = words(a);
-  const y = words(b);
-  const small = x.size < y.size ? x : y;
-  const big = small === x ? y : x;
-  return small.size ? [...small].filter((w) => big.has(w)).length / small.size : 0;
-}
 
 /** Longest message that still feels real on each channel. */
 const LONG = { text: 240, chat: 360, call: 480 } as const;
@@ -29,7 +19,7 @@ export function oddities(drill: Drill, said: string[], from: number, players: st
   for (let i = from; i < said.length; i++) {
     const t = said[i];
     const short = `"${t.length > 60 ? `${t.slice(0, 57)}...` : t}"`;
-    if (words(t).size >= 6 && said.slice(0, i).some((s) => words(s).size >= 6 && overlap(s, t) >= 0.85)) odd.push(`says the same thing again: ${short}`);
+    if (repeatsItself(t, said.slice(0, i))) odd.push(`says the same thing again: ${short}`);
     if (t.length > LONG[drill.channel]) odd.push(`long for a ${drill.channel} (${t.length} characters): ${short}`);
     if (drill.channel !== "chat" && EMOJI.test(t)) odd.push(`emoji in a ${drill.channel}: ${short}`);
     if (/\*[^*\n]{2,40}\*|\((?:sighs?|pauses?|laughs?|typing|clears)[^)\n]{0,30}\)/i.test(t)) odd.push(`stage directions: ${short}`);

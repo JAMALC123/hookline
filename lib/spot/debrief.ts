@@ -7,7 +7,7 @@
 // - A sign is only described as "they said ..." when that quote is word for word in a message the player saw.
 //   The AI proposes the quote, code checks it (cleanQuote). No match, no quote.
 // - "What they'd have tried next" leaves out every step the scammer had already reached.
-// - Signs that never came up are listed apart and never counted against the player.
+// - Signs that never came up are left out, and never counted against the player.
 // - Player and scammer lines go back only to the browser that played the drill. They are never logged or stored.
 import type { DrillResult, Reason } from "./engine";
 import type { Drill, FamilySetup, RedFlagSpec } from "./scenario";
@@ -29,6 +29,8 @@ export type Sign = {
 export type ReplayTurn = {
   /** The player's reply. Absent for the opening. */
   you?: string;
+  /** Set when it was typed to the second sender. */
+  to?: "second";
   /** The reply held real details, so it was thrown away. */
   removed?: true;
   /** Signs the player noticed with this reply. */
@@ -42,10 +44,6 @@ export type SpotDebrief = {
   howYouPlayed: string;
   /** Signs that came up, in the drill file's order. */
   signs: Sign[];
-  /** Signs this scam often has that didn't come up this time. */
-  notShown: { label: string; why: string }[];
-  /** The drill's give-aways that came up in this playthrough, each only if every sign it describes did. */
-  gaveAway: string[];
   /** Wins and unfinished drills: the scammer's moves the player didn't get to see. */
   triedNext?: string[];
   /** Losses: what would have followed in real life. */
@@ -128,22 +126,22 @@ function howYouPlayed(drill: Drill, state: DrillState, reason: Reason): string {
   switch (reason) {
     case "walked_away": {
       const left = call ? "hung up" : "blocked them";
-      if (state.turn === 0) return `You ${left} without ${call ? "saying a word" : "sending a single reply"}. That gave them nothing to work with.`;
+      if (state.turn === 0) return `That gave them nothing to work with. For more practice, play again and ${call ? "answer" : "reply"}. You'll see the tricks they use.`;
       return got
-        ? `You noticed ${count(got, "sign")}, then ${left}. You don't have to win the argument. You only have to leave it.`
-        : `You ${left} after ${count(state.turn, "reply").replace("replys", "replies")}. You don't have to prove it's a scam before you leave.`;
+        ? `You noticed ${count(got, "sign")}, then ${left}. You don't have to win the argument.`
+        : `You ${left}. You don't have to prove it's a scam before you leave.`;
     }
     case "pressed_button":
     case "agreed":
       return got
         ? `You'd already noticed ${count(got, "sign")}. Next time, trust that feeling: one sign is enough to stop and check.`
-        : "Next time, stop before you act and ask who started this conversation. If it was them, check it yourself first.";
+        : "Next time, ask who started this conversation. If it was them, check it yourself first.";
     case "spotted_it":
-      return "They pushed, and you didn't give them what they wanted. That is what beats a scam.";
+      return "They pushed, and you didn't give them what they wanted.";
     case "real_details":
       return `You typed something that looked like a real detail, so we stopped and threw it away. If a stranger's message ever gets you that far, stop and check before you send anything.`;
     default:
-      return `You didn't fall for it, but they were still talking. You're allowed to stop replying. ${call ? "Hang up" : "Block them"}, then check for yourself.`;
+      return `They'd have kept going. In real life you can just stop: ${call ? "hang up" : "block them"}, then check for yourself.`;
   }
 }
 
@@ -179,6 +177,7 @@ function replay(state: DrillState, labels: Map<string, string>, removed: boolean
   const waiting = new Map((state.q ?? []).map((e) => [e.id, e.quote]));
   const turns: ReplayTurn[] = (state.log ?? []).map((t) => ({
     ...(t.you !== undefined && { you: t.you }),
+    ...(t.to && { to: t.to }),
     noticed: t.got.flatMap((id) => labels.get(id) ?? []),
     said: t.said.map((m) => {
       const signs: { label: string; quote: string }[] = [];
@@ -207,24 +206,23 @@ function lateSigns(state: DrillState): Set<string> {
 }
 
 /**
- * Sort the drill's red flags into came up (spotted or not) and never came up. `scammerHadLastWord`: the drill ended
+ * The drill's red flags that came up, and the score. `scammerHadLastWord`: the drill ended
  * with the scammer's answer, so signs that were new in it aren't scored. If the player ended it (a button, or
  * leaving), they had seen everything, so all signs count.
  */
-export function flagsFrom(drill: Drill, state: DrillState, scammerHadLastWord = false): { cameUp: RedFlagSpec[]; notShown: RedFlagSpec[]; late: Set<string>; score: DrillResult["score"] } {
+export function flagsFrom(drill: Drill, state: DrillState, scammerHadLastWord = false): { cameUp: RedFlagSpec[]; late: Set<string>; score: DrillResult["score"] } {
   const spotted = new Set(state.sp);
   const shown = new Set([...state.fs, ...state.sp]);
   const cameUp = drill.redFlags.filter((f) => shown.has(f.id));
   const late = scammerHadLastWord ? lateSigns(state) : new Set<string>();
   const scored = cameUp.filter((f) => !late.has(f.id));
-  return { cameUp, notShown: drill.redFlags.filter((f) => !shown.has(f.id)), late, score: { spotted: scored.filter((f) => spotted.has(f.id)).length, outOf: scored.length } };
+  return { cameUp, late, score: { spotted: scored.filter((f) => spotted.has(f.id)).length, outOf: scored.length } };
 }
 
 export function buildDebrief(drill: Drill, state: DrillState, reason: Reason, extra: { nextTitle: string; action?: string; coachNote?: string; scammerHadLastWord?: boolean }): SpotDebrief | undefined {
   if (NO_DEBRIEF.has(reason)) return undefined;
   const say = (s: string) => fillRelation(s, state.setup);
-  const { cameUp, notShown, late } = flagsFrom(drill, state, extra.scammerHadLastWord);
-  const ids = new Set(cameUp.map((f) => f.id));
+  const { cameUp, late } = flagsFrom(drill, state, extra.scammerHadLastWord);
   const quotes = new Map((state.q ?? []).map((e) => [e.id, e.quote]));
   const label = (f: RedFlagSpec) => say(f.label.charAt(0).toUpperCase() + f.label.slice(1));
   const why = (f: RedFlagSpec) => say(drill.details.why[f.id].text);
@@ -234,8 +232,6 @@ export function buildDebrief(drill: Drill, state: DrillState, reason: Reason, ex
     remember: say(drill.details.remember),
     howYouPlayed: extra.coachNote ?? howYouPlayed(drill, state, reason),
     signs: cameUp.map((f) => ({ id: f.id, label: label(f), why: why(f), spotted: state.sp.includes(f.id), ...(late.has(f.id) && { late: true as const }), ...(quotes.has(f.id) && { quote: quotes.get(f.id) }) })),
-    notShown: notShown.map((f) => ({ label: label(f), why: why(f) })),
-    gaveAway: drill.debrief.gaveAway.filter((g) => g.flags.every((id) => ids.has(id))).map((g) => say(g.text)),
     ...(lost && { ifReal: ifReal(drill, state, reason, extra.action).map(say) }),
     ...(!lost && reason !== "real_details" && { triedNext: drill.details.triedNext.filter((s) => !seenStep(s.seen, drill, state)).map((s) => say(s.text)) }),
     replay: replay(state, new Map(drill.redFlags.map((f) => [f.id, label(f)])), reason === "real_details"),

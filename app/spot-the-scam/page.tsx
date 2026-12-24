@@ -39,7 +39,7 @@ export default function SpotTheScamMenu() {
                 <span className="block text-xl font-bold text-blue-900">{d.title}</span>
                 <span className="mt-1 block">{TEASER[d.id]}</span>
                 <span className="mt-1 block text-neutral-700">
-                  {CHANNEL_LABEL[d.channel]} · {DIFFICULTY_LABEL[d.difficulty]} · up to {d.maxMinutes} minutes
+                  {CHANNEL_LABEL[d.channel]} · {DIFFICULTY_LABEL[d.difficulty]} · about {d.maxMinutes} minutes
                 </span>
               </span>
               <svg width="28" height="28" viewBox="0 0 28 28" aria-hidden="true" className="shrink-0 text-blue-800">

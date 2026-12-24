@@ -83,18 +83,18 @@ The scammer never asks for bank details, card numbers or codes. The only loss po
 
 ### What to do in real life
 
-- Never send money, gift cards or crypto to someone you have only met online, however long you have talked.
-- Talk to someone you trust. Scammers try to keep you away from people who would spot it.
-- Report the profile on the dating site, and use the chat app's Block and Report options.
-- If you already paid: call your bank now on the number on the back of your card, and report it to Report Fraud on 0300 123 2040 (Police Scotland on 101 in Scotland).
+- Never send money to someone you haven't met, however long you've talked.
+- Tell someone you trust. They may spot what you can't.
+- Report the profile on the dating site, and block them.
+- If you already paid: call your bank now on the number on the back of your card, or 159. Then report it to Report Fraud on 0300 123 2040 (Police Scotland on 101 in Scotland).
 
 ### Why it works
 
-The feelings are real, even though the person is not. Victims are not foolish; they were deliberately groomed over weeks.
+Your feelings are real, even though the person isn't. Scammers spend weeks building trust before they ask.
 
 ### Next drill
 
-Some romance scams end in an "investment". Try "Crypto mentor investment".
+Some romance scams end in an "investment".
 
 ## Debrief details
 

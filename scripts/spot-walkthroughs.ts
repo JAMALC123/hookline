@@ -1,9 +1,17 @@
-// One full game of each paid drill, written by hand from its playbook. Used offline by npm run check:spot to prove
+// One full game of each paid drill, and the parcel drill, written by hand from its playbook. Used offline by npm run check:spot to prove
 // that every drill can be played start to finish: each line passes the output check, every sign can come up with a
 // quote, and the debrief fits. The player asks the right questions but never refuses, then leaves at the end.
-export type WalkTurn = { you: string; say: string[]; second?: string; btn?: string; shows?: Record<string, string> };
+export type WalkTurn = { you: string; say: string[]; second?: string; /** Sent by the second sender after `say`. */ then?: string; /** Typed in the second conversation. */ to?: "second"; btn?: string; shows?: Record<string, string> };
 
 export const WALKTHROUGHS: Record<string, WalkTurn[]> = {
+  "parcel-fee": [
+    { you: "What do I need to do?", say: ["LARKWAY: Link not opening? Reply Y, then open this message again."], shows: { reply_y_trick: "Reply Y, then open this message again" } },
+    { you: "are you legit", say: ["LARKWAY: We understand, please do check. Enter ref LK-55018 on our tracking page: larkway-redelivery.example/uk"], btn: "Tap link", shows: { no_proof: "Enter ref LK-55018 on our tracking page" } },
+    { you: "how can you prove you are legit", say: ["LARKWAY: Your bank checks every payment to us. They will text you about the £6.45, so you can be sure it is genuine.", "LARKWAY: FINAL NOTICE. Your parcel goes back to the sender today. Pay £6.45 to keep it: larkway-redelivery.example/uk"], btn: "Tap link" },
+    { you: "hmm ok", say: ["LARKWAY: A £6.45 payment for parcel LK-55018 has been requested."], then: "Halden Bank: A payment of £6.45 to LARKWAY PARCELS is waiting for approval. Not you? Call our Fraud Team now on 020 7946 0381.", shows: { number_in_text: "Call our Fraud Team now on 020 7946 0381" } },
+    { you: "is this really my bank?", to: "second", say: [], then: "Halden Bank: Yes. We will never ask for your PIN by text. Our Fraud Team is waiting on 020 7946 0381." },
+    { you: "my bank has texted me", say: ["LARKWAY: Your payment is on hold with your bank. Please follow the steps in their message."] },
+  ],
   "tax-refund": [
     { you: "Why am I owed money?", say: ["NTS: Overpayment identified (ref NTS-REF-90413). Refunds must be claimed online to be paid to your card."], btn: "Tap link", shows: { refund_to_card: "paid to your card" } },
     { you: "I'm retired, I don't do a tax return", say: ["NTS: Refunds also apply to pension and payroll records. Please claim online."] },

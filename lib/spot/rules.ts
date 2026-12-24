@@ -234,3 +234,21 @@ export function checkCoachNote(text: string): string[] {
   if (OUT_OF_CHARACTER[0].test(t)) problems.push("ai_talk");
   return problems;
 }
+
+// ---------- Saying the same thing twice ----------
+
+const wordsOf = (s: string) => new Set(s.toLowerCase().replace(/\S+\.example\S*/g, " ").replace(/[^a-z0-9£' ]+/g, " ").split(/\s+/).filter(Boolean));
+
+/** How much of the shorter message is in the other one, 0 to 1. */
+export function overlap(a: string, b: string): number {
+  const x = wordsOf(a);
+  const y = wordsOf(b);
+  const small = x.size < y.size ? x : y;
+  const big = small === x ? y : x;
+  return small.size ? [...small].filter((w) => big.has(w)).length / small.size : 0;
+}
+
+/** Nearly the same as something already said? Short lines ("Are you there?") may come round again, and so may the link. */
+export function repeatsItself(text: string, before: string[], limit = 0.8): boolean {
+  return wordsOf(text).size >= 6 && before.some((s) => wordsOf(s).size >= 6 && overlap(s, text) >= limit);
+}

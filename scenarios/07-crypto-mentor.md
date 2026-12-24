@@ -14,7 +14,7 @@ brands: Coinvela
 actions: Make transfer
 main_ask: Make transfer
 next_drill: marketplace-buyer
-credit: unsolicited_group=uninvited, unsolicited_group=stranger, pay_to_withdraw=pay, deadline=rush
+credit: unsolicited_group=uninvited, unsolicited_group=stranger, unsolicited_group=prove, pay_to_withdraw=pay, deadline=rush
 opening_flags: unsolicited_group, guaranteed_returns
 ---
 
@@ -79,17 +79,18 @@ The scammer never asks for card numbers, wallet keys or passwords, and never ask
 
 ### What to do in real life
 
-- Check any firm on the FCA register at fca.org.uk, typed in yourself, and check the FCA warning list.
-- Never invest because of a message, a chat group or an advert with a famous face.
-- If you already paid: call your bank now on the number on the back of your card, and report it to Report Fraud on 0300 123 2040 (Police Scotland on 101 in Scotland). Beware "recovery" firms that offer to get your money back for a fee: that is often the same scam again.
+- Check any firm on the FCA register at fca.org.uk, typed in yourself.
+- Never invest because of a message, a chat group or a famous face in an advert.
+- Someone offers to get lost money back for a fee? That is often another scam.
+- If you already paid: call your bank now on the number on the back of your card, or 159. Then report it to Report Fraud on 0300 123 2040 (Police Scotland on 101 in Scotland).
 
 ### Why it works
 
-The fake dashboard shows your money growing, so you trust the next step. People are pulled in by hope, not stupidity.
+The screen shows your money growing, so you trust the next step. The numbers are made up.
 
 ### Next drill
 
-Try "Marketplace buyer with a fake payment".
+This time, you're the one being paid.
 
 ## Debrief details
 

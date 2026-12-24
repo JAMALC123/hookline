@@ -15,7 +15,7 @@ actions: Make payment
 main_ask: Make payment
 next_drill: hi-mum
 intro: Your energy supplier is Fennick Energy.
-credit: cold_call_refund=uninvited, cold_call_refund=stranger, fee_to_release=pay, cant_call_supplier=check, urgency=rush
+credit: cold_call_refund=uninvited, cold_call_refund=stranger, cold_call_refund=prove, fee_to_release=pay, cant_call_supplier=check, urgency=rush
 opening_flags: cold_call_refund
 ---
 
@@ -80,17 +80,17 @@ The scammer never asks for card numbers, bank details, account numbers or a mete
 
 ### What to do in real life
 
-- Hang up. Call your energy supplier using the number on your bill or in their app.
-- For government energy help, look it up yourself on gov.uk.
-- If you already paid: call your bank now on the number on the back of your card, and report it to Report Fraud on 0300 123 2040 (Police Scotland on 101 in Scotland).
+- Hang up. Call your energy supplier on the number on your bill.
+- Look up any government help yourself on gov.uk.
+- If you already paid: call your bank now on the number on the back of your card, or 159. Then report it to Report Fraud on 0300 123 2040 (Police Scotland on 101 in Scotland).
 
 ### Why it works
 
-Energy bills are a real worry, and real rebate schemes have existed, so it sounds believable.
+Energy bills are a real worry, and real rebate schemes have existed. So it sounds believable.
 
 ### Next drill
 
-Go back to "Hi Mum, new number" and try it as a different family member.
+Try it again as a different family member.
 
 ## Debrief details
 

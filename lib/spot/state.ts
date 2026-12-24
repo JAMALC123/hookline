@@ -22,6 +22,8 @@ export type Turn = { r: "u" | "a"; c: string };
 /** What the player saw in one turn, for the debrief's replay (step 3.5). Turn 0 is the opening. */
 export type LogTurn = {
   you?: string;
+  /** Set when the player answered the second sender, not the main one. */
+  to?: "second";
   said: { f: "main" | "second"; t: string }[];
   /** Red-flag ids that first came up, and ids the player first spotted, this turn. */
   new: string[];
@@ -59,7 +61,7 @@ export type DrillState = {
   fixes: number;
 };
 
-export const STATE_MAX_AGE_MS = 15 * 60_000; // a drill is 4 minutes; this is just the outer limit
+export const STATE_MAX_AGE_MS = 45 * 60_000; // just the outer limit: the engine ends a drill after 30 minutes (TIME_LIMIT_S)
 const LABEL = "hookline spot-the-scam state v1";
 
 let devWarned = false;
