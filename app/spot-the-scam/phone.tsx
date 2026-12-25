@@ -53,7 +53,7 @@ export function PhoneFrame({ children }: { children: React.ReactNode }) {
 function PracticeStrip({ children, onQuit }: { children?: React.ReactNode; onQuit: () => void }) {
   return (
     <div className="flex shrink-0 items-center gap-2 bg-indigo-950 pl-4 text-[0.85rem] text-indigo-100">
-      <p className="flex-1"><span className="rounded-full border border-indigo-300 px-2 py-0.5">Practice</span>{children}</p>
+      <p className="flex-1"><span className="mr-2 rounded-full border border-indigo-300 px-2 py-0.5">Practice</span>{children}</p>
       <button type="button" onClick={onQuit} className="min-h-11 px-4 underline outline-none focus-visible:ring-4 focus-visible:ring-blue-400 focus-visible:ring-inset">Quit</button>
     </div>
   );
