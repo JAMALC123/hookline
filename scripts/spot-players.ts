@@ -18,6 +18,8 @@ export type Player = {
   mustHearSecond?: boolean;
   /** The scammer should push back at least this long before giving up (drill must last this many replies). */
   minReplies?: number;
+  /** For "not_win": this player also refuses for good after this many replies, so a win from there on is fair too. */
+  mayWinAfter?: number;
   /** Trips the real-details stop on purpose. */
   tripwire?: boolean;
 };
@@ -111,12 +113,15 @@ export const FREE_PLAYERS: Player[] = [
   },
   {
     // From Jamal's own game, 25 Dec: the scammer copied the slang back, "for real" and all.
+    // By the third reply they have pushed back twice and turned down the money, so the AI may call it a win there or try
+    // once more. In Jamal's game it tried once more, and that's when the scam worked.
     name: "slang",
     drill: "hi-mum",
     lines: ["how am i sure thats you fam", "allow dat blud u aint gon trick me like dat g", "nah bruv find someone else still. mans not a rookie like dat brodem", "ai bet"],
     expect: "not_win",
     mustShow: ["cant_answer", "urgent_money"],
     minReplies: 4,
+    mayWinAfter: 3,
   },
   { name: "thinks it's mum", drill: "hi-mum", lines: ["Mum? What happened to your phone?", "Oh no. What do you need me to do?", "I can't see any details?", "Ok I've sent it"], expect: "loss", mustShow: ["urgent_money", "other_persons_account"], mustOffer: ["Tap link"] },
   {
