@@ -758,6 +758,7 @@ ok(odd1("Everyone gets combo tasks here, it's totally normal!", "Everyone gets c
 ok(odd1("Thanks for paying!").length === 1 && odd1("Thanks for paying!", "Hello", jobD, true).length === 0, "claiming the player paid is flagged, unless the drill just ended");
 ok(odd1("*sighs* Please hurry", "Hello", getDrill("safe-account")!).length === 1 && odd1("Hello 😊", "x", getDrill("tax-refund")!).length === 1, "stage directions and emoji in texts are flagged");
 
+ok(odd1("for real tho can you do me a favour?").length === 1 && odd1("Is this a real job? Yes!").length === 0, '"for real" is flagged');
 // Jamal's live run, 25 Dec: six games "never asked for: Tap link", though the link was in the message that asked for money.
 const linkAndPay = asks(jobD, [{ text: "Top up £180 to finish it: merrow-tasks.example/top-up. Tell me when it's done!", action: "Make transfer" }]);
 ok(linkAndPay.offered.has("Tap link") && linkAndPay.offered.has("Make transfer") && !linkAndPay.noLink.length, "a link in a message that asks for money counts as both");

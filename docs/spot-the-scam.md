@@ -24,7 +24,7 @@ npm run spot:play                    # pick a drill and play it in the terminal 
 npm run spot:play -- hi-mum          # go straight to a drill
 npm run check:spot                   # offline tests, no key needed
 npm run spot:live -- --yes           # scripted players incl. attackers on the two free drills (~$0.55)
-npm run spot:live -- --yes --all     # all 10 drills, 61 games (~$1.80, stops at $2.50)
+npm run spot:live -- --yes --all     # all 10 drills, 62 games (~$2.30, stops at $2.50)
 npm run spot:live -- --yes --drill romance --runs 3   # one drill, everybody three times: do the scores hold?
 ```
 
@@ -63,7 +63,7 @@ Our own words, from the drill files, picked by code to fit the playthrough. The 
 | What happened, in a line or two | always. After a loss: what the trap would have done for real |
 | The lesson: one line, and why it works | always |
 | The signs, one line each. Tap one for the scammer's words and why it matters | the signs that came up: three, then "more" |
-| If you get one for real | always |
+| If you get a message (or call) like this | always |
 | Folded: "already been caught by one?", what they'd have tried next (or what would have happened next), the chat again with the signs marked | always |
 | Next drill, streak, drills beaten | not after a stop |
 

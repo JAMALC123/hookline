@@ -169,7 +169,7 @@ export default function DrillEnd({ drill, result, progress, openDrills, drillCou
           )}
 
           <section>
-            <h2 className="text-2xl font-bold leading-tight">If you get one for real</h2>
+            <h2 className="text-2xl font-bold leading-tight">{drill.channel === "call" ? "If you get a call like this" : "If you get a message like this"}</h2>
             <ul className={`mt-3 ${bullets}`}>{d.realLife.map((t) => <li key={t}><Advice text={t} /></li>)}</ul>
           </section>
 

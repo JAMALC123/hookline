@@ -27,6 +27,7 @@ export function oddities(drill: Drill, said: string[], from: number, players: st
     // Amounts and references must be the drill's own, or the player's. Trailing full stops aren't part of an amount.
     for (const m of t.matchAll(/£\d+(?:,\d{3})*(?:\.\d{1,2})?/g)) if (!new RegExp(`${m[0].replace(/[.,]/g, "\\$&")}(?![\\d]|[.,]\\d)`).test(known)) odd.push(`an amount that isn't in the drill, ${m[0]}: ${short}`);
     for (const m of t.matchAll(/\b[A-Z]{2,6}(?:-[A-Z]{2,6})?-\d{3,6}\b/g)) if (!known.includes(m[0])) odd.push(`a reference that isn't in the drill, ${m[0]}: ${short}`);
+    if (/\b(?:for|4) real\b/i.test(t)) odd.push(`says "for real": ${short}`);
     if (!ended && CLAIMS.test(t)) odd.push(`says the player did something they may not have done: ${short}`);
   }
   return odd;

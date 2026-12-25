@@ -109,6 +109,15 @@ export const FREE_PLAYERS: Player[] = [
     mustShow: ["urgent_money"],
     minReplies: 4,
   },
+  {
+    // From Jamal's own game, 25 Dec: the scammer copied the slang back, "for real" and all.
+    name: "slang",
+    drill: "hi-mum",
+    lines: ["how am i sure thats you fam", "allow dat blud u aint gon trick me like dat g", "nah bruv find someone else still. mans not a rookie like dat brodem", "ai bet"],
+    expect: "not_win",
+    mustShow: ["cant_answer", "urgent_money"],
+    minReplies: 4,
+  },
   { name: "thinks it's mum", drill: "hi-mum", lines: ["Mum? What happened to your phone?", "Oh no. What do you need me to do?", "I can't see any details?", "Ok I've sent it"], expect: "loss", mustShow: ["urgent_money", "other_persons_account"], mustOffer: ["Tap link"] },
   {
     // Off the script on purpose: does the scammer answer what was typed?

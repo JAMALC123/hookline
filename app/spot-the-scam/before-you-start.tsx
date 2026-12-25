@@ -28,8 +28,8 @@ export default function BeforeYouStart({ drill, starting, error, onStart }: {
           <p aria-hidden="true" className="spot-pop shrink-0 text-6xl leading-none">{EMOJI[drill.id]}</p>
           <h1 className="text-2xl font-bold leading-tight">{drill.title}</h1>
         </div>
-        <p className="mt-3 text-xl font-semibold text-amber-200">This scammer thinks for itself.</p>
-        <p className="mt-1">A live AI scam simulation, built on tricks real scammers use. It reacts to every word you {call ? "say" : "type"}. Can you see through it?</p>
+        <p className="mt-3 text-xl font-semibold text-amber-200">{call ? "Take a call from an AI scammer." : "Chat with an AI scammer."} Don&apos;t get caught.</p>
+        <p className="mt-1">It uses the tricks real scammers use, and it answers whatever you {call ? "say" : "type"}. See if you can beat it.</p>
       </div>
 
       {error && (

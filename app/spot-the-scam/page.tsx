@@ -8,7 +8,7 @@ import Shell from "./shell";
 
 export const metadata: Metadata = {
   title: "Spot the Scam: practise with Hookline",
-  description: "Chat with a practice scammer on a practice phone, and learn the signs before it happens for real.",
+  description: "Chat with a practice scammer on a practice phone, and learn the signs before a scammer finds you.",
 };
 
 /** Free drills first, then the rest, in file order. */
@@ -27,7 +27,7 @@ export default function SpotTheScamMenu() {
       <div className="spot-hero">
         <h1 className="text-3xl font-bold leading-tight">Spot the Scam</h1>
         <p className="mt-2 text-xl font-semibold text-amber-200">Go head to head with an AI scammer.</p>
-        <p className="mt-1">It messages your practice phone and reacts to everything you type. Learn the tricks here, before someone tries them on you for real.</p>
+        <p className="mt-1">It messages your practice phone and reacts to everything you type. Learn the tricks here, before someone tries them on you.</p>
       </div>
 
       <h2 className="mt-8 text-2xl font-bold">{locked.length ? "Play free" : "Pick a drill"}</h2>

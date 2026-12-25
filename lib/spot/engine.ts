@@ -255,8 +255,8 @@ function elapsedS(state: DrillState, now: number) {
 const HEADLINES: Record<Reason, { outcome: Outcome; headline: string }> = {
   spotted_it: { outcome: "win", headline: "You spotted the scam." },
   walked_away: { outcome: "win", headline: "You walked away. That beats the scam." },
-  pressed_button: { outcome: "loss", headline: "This time the scam got you. Better here than for real." },
-  agreed: { outcome: "loss", headline: "This time the scam got you. Better here than for real." },
+  pressed_button: { outcome: "loss", headline: "The scammer got you this time. Here's how they did it." },
+  agreed: { outcome: "loss", headline: "The scammer got you this time. Here's how they did it." },
   held_out: { outcome: "win", headline: "You didn't fall for it." },
   out_of_turns: { outcome: "unfinished", headline: "That's the end of the drill, and they were still trying." },
   out_of_time: { outcome: "unfinished", headline: "We've ended this drill, as it was open for a long time." },
