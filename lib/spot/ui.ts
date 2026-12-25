@@ -25,21 +25,21 @@ export const EMOJI: Record<string, string> = {
   romance: "💌",
   "crypto-mentor": "📈",
   "job-tasks": "💼",
-  "marketplace-buyer": "🛋️",
+  "marketplace-buyer": "🚲",
   "energy-refund": "💡",
 };
 
 /** One line for the menu. Says what lands on your phone, never what gives it away (the drill's summary does). */
 export const TEASER: Record<string, string> = {
   "parcel-fee": "A text says your parcel couldn't be delivered.",
-  "hi-mum": "Someone in the family has a new number.",
+  "hi-mum": "Someone close to you has a new number. Or do they?",
   "tax-refund": "The tax office says it owes you money.",
   "safe-account": "Your bank rings about your account.",
   "subscription-failed": "Your TV subscription didn't renew.",
-  romance: "Three weeks of chatting, and now a favour.",
+  romance: "Three weeks of chatting to someone new, and now a favour.",
   "crypto-mentor": "A mentor offers to show you how to invest.",
   "job-tasks": "A recruiter offers easy work from home.",
-  "marketplace-buyer": "Someone wants to buy your sofa.",
+  "marketplace-buyer": "Someone wants to buy your bike.",
   "energy-refund": "A caller says you're due money off your energy bill.",
 };
 

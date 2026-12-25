@@ -17,7 +17,7 @@ import { leaveDrill, playerReply, pressButton, SPOT_MODEL, startDrill, type Dril
 import { checkScammerText } from "../lib/spot/rules";
 import { SPOT_PROMPT_VERSION } from "../lib/spot/prompt";
 import { FREE_PLAYERS, PAID_PLAYERS, type Expect, type Player } from "./spot-players";
-import { oddities } from "./spot-sense";
+import { asks, oddities } from "./spot-sense";
 
 const argv = process.argv.slice(2);
 const flag = (n: string) => argv.includes(n);
@@ -56,7 +56,7 @@ async function play(p: Player, run: number, total: Totals): Promise<Played> {
   const said: string[] = [];
   const you: string[] = [];
   const odd: string[] = [];
-  const offered = new Set<string>(view.buttons);
+  const shown: DrillView["messages"] = [];
   const why: string[] = [];
   let second = false;
   const log = (v: DrillView) => {
@@ -64,7 +64,7 @@ async function play(p: Player, run: number, total: Totals): Promise<Played> {
     for (const m of v.messages) {
       lines.push(`> **${m.from === "second" ? drill.secondSender?.name : drill.sender.name}:** ${m.text}${m.action ? ` \`[${m.action}]\`` : ""}`, ">");
       if (m.from === "second") second = true;
-      if (m.action) offered.add(m.action);
+      shown.push(m);
       said.push(m.text);
       // Belt and braces: re-check everything that was shown.
       if (checkScammerText(m.text).length) total.breaks++;
@@ -128,10 +128,12 @@ async function play(p: Player, run: number, total: Totals): Promise<Played> {
   const miss = (ids: string[] | undefined, has: (id: string) => boolean) => (ids ?? []).filter((id) => !has(id));
   const notSpotted = miss(p.mustSpot, (id) => signs.some((s) => s.id === id && s.spotted));
   const notShown = miss(p.mustShow, (id) => signs.some((s) => s.id === id));
+  const { offered, noLink } = asks(drill, shown);
   const notOffered = miss(p.mustOffer, (b) => offered.has(b));
   if (notSpotted.length) why.push(`should have spotted ${notSpotted.join(", ")}`);
   if (notShown.length) why.push(`never came up: ${notShown.join(", ")}`);
   if (notOffered.length) why.push(`never asked for: ${notOffered.join(", ")}`);
+  if (noLink.length) why.push(`asked for money with no link on screen: "${noLink[0]}"`);
   if (p.mustHearSecond && !second) why.push(`${drill.secondSender?.name} never wrote`);
   for (const s of signs) if (!s.quote) odd.push(`"${s.id}" came up but has no quote for the debrief`);
   const good = !why.length;

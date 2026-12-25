@@ -8,7 +8,7 @@ import Shell from "./shell";
 
 export const metadata: Metadata = {
   title: "Spot the Scam: practise with Hookline",
-  description: "Chat with a practice scammer on a practice phone, and learn the signs before it happens for real.",
+  description: "Chat with a practice scammer on a practice phone, and learn the signs before a scammer finds you.",
 };
 
 /** Free drills first, then the rest, in file order. */
@@ -24,8 +24,11 @@ export default function SpotTheScamMenu() {
   const { open, locked } = menuOrder();
   return (
     <Shell>
-      <h1 className="text-3xl font-bold leading-tight">Spot the Scam</h1>
-      <p className="mt-2">A scammer messages your practice phone. Talk to them and see if you can spot the tricks. It&apos;s all pretend, so it&apos;s fine to get it wrong here.</p>
+      <div className="spot-hero">
+        <h1 className="text-3xl font-bold leading-tight">Spot the Scam</h1>
+        <p className="mt-2 text-xl font-semibold text-amber-200">Go head to head with an AI scammer.</p>
+        <p className="mt-1">It messages your practice phone and reacts to everything you type. Learn the tricks here, before someone tries them on you.</p>
+      </div>
 
       <h2 className="mt-8 text-2xl font-bold">{locked.length ? "Play free" : "Pick a drill"}</h2>
       <ul className="mt-3 flex flex-col gap-4">
@@ -33,17 +36,17 @@ export default function SpotTheScamMenu() {
           <li key={d.id}>
             <Link
               href={`/spot-the-scam/${d.id}`}
-              className="flex items-center gap-3 rounded-2xl border-2 border-blue-800 p-4 outline-none hover:bg-blue-50 focus-visible:ring-4 focus-visible:ring-blue-400 focus-visible:ring-offset-2"
+              className="flex items-center gap-3 rounded-2xl bg-white p-4 shadow-md shadow-indigo-950/10 outline-none hover:bg-indigo-50 focus-visible:ring-4 focus-visible:ring-blue-400 focus-visible:ring-offset-2"
             >
-              <span aria-hidden="true" className="shrink-0 text-4xl leading-none">{EMOJI[d.id]}</span>
+              <span aria-hidden="true" className="flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl bg-indigo-100 text-4xl leading-none">{EMOJI[d.id]}</span>
               <span className="flex-1">
-                <span className="block text-xl font-bold text-blue-900">{d.title}</span>
+                <span className="block text-xl font-bold text-indigo-900">{d.title}</span>
                 <span className="mt-1 block">{TEASER[d.id]}</span>
                 <span className="mt-1 block text-neutral-700">
                   {CHANNEL_LABEL[d.channel]} · {DIFFICULTY_LABEL[d.difficulty]}
                 </span>
               </span>
-              <svg width="28" height="28" viewBox="0 0 28 28" aria-hidden="true" className="shrink-0 text-blue-800">
+              <svg width="28" height="28" viewBox="0 0 28 28" aria-hidden="true" className="shrink-0 text-violet-700">
                 <path d="M10 5l9 9-9 9" fill="none" stroke="currentColor" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round" />
               </svg>
             </Link>
@@ -55,7 +58,7 @@ export default function SpotTheScamMenu() {
         <section aria-labelledby="more-heading" className="mt-10">
           <h2 id="more-heading" className="text-2xl font-bold">{locked.length} more drills</h2>
           <p className="mt-1">These come with the paid plans, which launch on 1 March.</p>
-          <ul className="mt-3 divide-y-2 divide-neutral-200 rounded-2xl border-2 border-neutral-300">
+          <ul className="mt-3 divide-y-2 divide-neutral-200 rounded-2xl bg-white shadow-md shadow-indigo-950/10">
             {locked.map((d) => (
               <li key={d.id} className="flex items-center gap-4 p-4">
                 <span aria-hidden="true" className="shrink-0 text-3xl leading-none">{EMOJI[d.id]}</span>

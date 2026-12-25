@@ -71,7 +71,7 @@ const ALREADY = /^If you (?:already|entered|shared)\b/;
 /** The player never says who "it's me" is, so a coaching note mustn't decide. Fine if the player used the word. */
 export function guessesRelation(note: string, playerLines: string[]): boolean {
   const said = playerLines.join(" ").toLowerCase();
-  const named = note.toLowerCase().replace(/\b(?:grand)?(?:son or (?:grand)?daughter|daughter or (?:grand)?son)\b/g, "").match(/\b(?:grandson|granddaughter|son|daughter)\b/g) ?? [];
+  const named = note.toLowerCase().replace(/"[^"]*"|“[^”]*”/g, "").replace(/\b(?:grand)?(?:son or (?:grand)?daughter|daughter or (?:grand)?son)\b/g, "").match(/\b(?:grandson|granddaughter|grandchild|son|daughter|child|mum|dad|gran|grandad|brother|sister|cousin|friend|partner|husband|wife)\b/g) ?? [];
   return named.some((w) => !new RegExp(`\\b${w}\\b`).test(said));
 }
 

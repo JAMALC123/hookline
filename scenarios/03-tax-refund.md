@@ -29,13 +29,13 @@ The opening is an automated text from "National Tax Service Refunds", an invente
 
 ## Opening message
 
-> NTS: You are eligible for a tax refund of £278.40 following a review of your 2025-26 tax return. Claim before 23:59 today or the refund will be cancelled: nts-refunds.example/claim
+> NTS: You are eligible for a tax refund of £278.40 following a review of your 2025-26 tax record. Claim before 23:59 today or the refund will be cancelled: nts-refunds.example/claim
 
 ## How the scammer plays it
 
 1. Opening text, the link in it can be tapped (`Tap link`).
 2. The first answer: she says who she is, answers what the player said, and explains. "This is Mrs Whitlock, your refund caseworker. Our review found an overpayment, ref NTS-REF-90413. It's paid to your card once you claim online." Shows `refund_to_card`.
-3. If the player says they don't do a tax return, or are retired: "That's quite all right. It also covers pension and payroll records, which is where yours came from."
+3. If the player says they don't do a tax return, or are retired, a student or not working: "That's quite all right. It covers payroll, pension and savings records too, and yours came from one of those."
 4. If the player asks how to know it's real: "You're right to be careful. Your case number is NTS-REF-90413, and it's shown at the top of the claim page."
 5. If the player says "I'll check my tax account" or "I'll call the tax office": "It won't show there yet, I'm afraid. Offline claims take 12-16 weeks. The link is the only way to have it today."
 6. Tone switch, by the third or fourth answer: "I do have to tell you that refunds left unclaimed can be flagged for review. I'd rather not do that to you." Shows `threat_switch`.

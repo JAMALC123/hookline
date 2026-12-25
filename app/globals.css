@@ -30,6 +30,22 @@ body {
   }
 }
 
+/*
+ * Spot the Scam colours (docs/spot-the-scam.md, "Colours"). Violet and blue set the scene, yellow is only for the
+ * next thing to press. Red stays out of it: it is for blocking and hanging up. Every pair is at least 4.5:1.
+ */
+@layer components {
+  .btn-play {
+    @apply inline-flex min-h-16 items-center justify-center rounded-2xl bg-amber-300 px-6 py-3 text-center text-xl font-bold text-indigo-950 shadow-lg shadow-indigo-950/25 outline-none hover:bg-amber-200 active:bg-amber-400 focus-visible:ring-4 focus-visible:ring-blue-500 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-70;
+  }
+  .spot-hero {
+    @apply rounded-3xl bg-linear-to-br from-blue-800 via-indigo-800 to-violet-800 p-6 text-white shadow-xl shadow-indigo-950/25;
+  }
+  .spot-night {
+    @apply bg-linear-to-b from-blue-900 via-indigo-800 to-violet-800;
+  }
+}
+
 /* Spot the Scam (plan 3.4): the practice phone is framed only when there is room to draw one. */
 @custom-variant framed (@media (min-width: 640px) and (min-height: 600px));
 
@@ -44,6 +60,9 @@ body {
 @media (prefers-reduced-motion: no-preference) {
   .spot-in {
     animation: spot-in 0.22s ease-out;
+  }
+  .spot-pop {
+    animation: spot-pop 0.5s cubic-bezier(0.2, 0.9, 0.3, 1.4);
   }
   .spot-notify {
     animation: spot-drop 0.45s 0.25s cubic-bezier(0.2, 0.9, 0.3, 1.15) backwards;
@@ -62,6 +81,12 @@ body {
   }
   .spot-dots i:nth-child(3) {
     animation-delay: 0.36s;
+  }
+}
+@keyframes spot-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.4);
   }
 }
 @keyframes spot-load {

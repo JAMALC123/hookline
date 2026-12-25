@@ -39,7 +39,7 @@ export function PhoneFrame({ children }: { children: React.ReactNode }) {
     };
   }, []);
   return (
-    <div className="framed:flex framed:min-h-dvh framed:items-center framed:justify-center framed:bg-neutral-200 framed:py-6">
+    <div className="framed:flex framed:min-h-dvh framed:items-center framed:justify-center framed:bg-linear-to-br framed:from-indigo-100 framed:to-violet-200 framed:py-6">
       <div
         ref={box}
         className="fixed inset-x-0 top-0 flex h-dvh flex-col overflow-hidden bg-white framed:static framed:h-[min(46rem,calc(100dvh-3rem))] framed:w-[24rem] framed:rounded-[2.5rem] framed:border-[10px] framed:border-neutral-900 framed:shadow-2xl"
@@ -50,11 +50,11 @@ export function PhoneFrame({ children }: { children: React.ReactNode }) {
   );
 }
 
-function PracticeStrip({ children, onQuit }: { children: React.ReactNode; onQuit: () => void }) {
+function PracticeStrip({ children, onQuit }: { children?: React.ReactNode; onQuit: () => void }) {
   return (
-    <div className="flex shrink-0 items-center gap-3 bg-amber-200 pl-4 text-[0.9rem] text-black">
-      <p className="flex-1 font-semibold">Practice{children}</p>
-      <button type="button" onClick={onQuit} className="min-h-11 px-4 font-bold underline outline-none focus-visible:ring-4 focus-visible:ring-blue-600 focus-visible:ring-inset">Quit</button>
+    <div className="flex shrink-0 items-center gap-2 bg-indigo-950 pl-4 text-[0.85rem] text-indigo-100">
+      <p className="flex-1"><span className="mr-2 rounded-full border border-indigo-300 px-2 py-0.5">Practice</span>{children}</p>
+      <button type="button" onClick={onQuit} className="min-h-11 px-4 underline outline-none focus-visible:ring-4 focus-visible:ring-blue-400 focus-visible:ring-inset">Quit</button>
     </div>
   );
 }
@@ -62,7 +62,7 @@ function PracticeStrip({ children, onQuit }: { children: React.ReactNode; onQuit
 function Avatar({ name, big }: { name: string; big?: boolean }) {
   const unknown = /^unknown/i.test(name);
   return (
-    <span aria-hidden="true" className={`flex shrink-0 items-center justify-center rounded-full bg-slate-600 font-bold text-white ${big ? "h-28 w-28 text-5xl" : "h-11 w-11 text-xl"}`}>
+    <span aria-hidden="true" className={`flex shrink-0 items-center justify-center rounded-full bg-violet-700 font-bold text-white ${big ? "h-28 w-28 text-5xl" : "h-11 w-11 text-xl"}`}>
       {unknown ? (
         <svg viewBox="0 0 24 24" className="h-3/5 w-3/5" fill="currentColor"><circle cx="12" cy="8" r="4.5" /><path d="M3 21a9 7.5 0 0 1 18 0z" /></svg>
       ) : (
@@ -90,8 +90,8 @@ export function Incoming({ drill, opening, busy, error, onOpen, onDecline, onQui
 
   if (drill.channel === "call") {
     return (
-      <div className="flex min-h-0 flex-1 flex-col bg-slate-900 text-white">
-        <PracticeStrip onQuit={onQuit}> · nothing here is real</PracticeStrip>
+      <div className="flex min-h-0 flex-1 flex-col spot-night text-white">
+        <PracticeStrip onQuit={onQuit} />
         <div className="flex min-h-0 flex-1 flex-col items-center overflow-y-auto px-6 py-8 text-center">
           <h1 ref={heading} tabIndex={-1} className="text-lg outline-none">Incoming call</h1>
           <div className="spot-ring mt-6 rounded-full"><Avatar name={name} big /></div>
@@ -107,8 +107,8 @@ export function Incoming({ drill, opening, busy, error, onOpen, onDecline, onQui
     );
   }
   return (
-    <div className="flex min-h-0 flex-1 flex-col bg-linear-to-b from-slate-800 to-indigo-950 text-white">
-      <PracticeStrip onQuit={onQuit}> · nothing here is real</PracticeStrip>
+    <div className="flex min-h-0 flex-1 flex-col spot-night text-white">
+      <PracticeStrip onQuit={onQuit} />
       <div className="flex min-h-0 flex-1 flex-col overflow-y-auto px-4 pt-8 pb-6">
         <p className="text-center text-lg">{now.toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" })}</p>
         <p className="text-center text-7xl font-semibold tabular-nums">{clock(now)}</p>
@@ -152,9 +152,9 @@ const clock = (d: Date) => d.toLocaleTimeString("en-GB", { hour: "2-digit", minu
 
 type Look = { log: string; theirs: string; mine: string; note: string };
 const LOOK: Record<DrillChannel, Look> = {
-  text: { log: "bg-white", theirs: "bg-neutral-200 text-black", mine: "bg-blue-700 text-white", note: "text-neutral-700" },
-  chat: { log: "bg-violet-50", theirs: "bg-white text-black shadow-sm", mine: "bg-violet-200 text-black shadow-sm", note: "text-neutral-700" },
-  call: { log: "bg-slate-900", theirs: "bg-slate-700 text-white", mine: "bg-sky-200 text-black", note: "text-slate-200" },
+  text: { log: "bg-linear-to-b from-sky-100 to-indigo-200", theirs: "bg-white text-black shadow-sm", mine: "bg-blue-700 text-white shadow-sm", note: "text-neutral-700" },
+  chat: { log: "bg-linear-to-b from-violet-100 to-fuchsia-200", theirs: "bg-white text-black shadow-sm", mine: "bg-violet-700 text-white shadow-sm", note: "text-neutral-700" },
+  call: { log: "spot-night", theirs: "bg-white text-black shadow-sm", mine: "bg-amber-200 text-black shadow-sm", note: "text-indigo-100" },
 };
 
 export function Conversation({ drill, s, onSend, onOpenLink, onLeave, onSwitch, onSeeResult, onQuit }: {
@@ -170,8 +170,9 @@ export function Conversation({ drill, s, onSend, onOpenLink, onLeave, onSwitch, 
   const [blocking, setBlocking] = useState(false);
   const log = useRef<HTMLDivElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
-  const call = drill.channel === "call";
-  const look = LOOK[drill.channel];
+  // A text that arrives during a call looks like a text, not like more of the call.
+  const call = drill.channel === "call" && s.viewing === "main";
+  const look = LOOK[drill.channel === "call" && !call ? "text" : drill.channel];
   const senderOf = (t: Thread) => (t === "second" && drill.secondSender ? drill.secondSender : drill.sender);
   const sender = senderOf(s.viewing);
   const lines = s.lines.filter((l) => l.thread === s.viewing);
@@ -202,16 +203,16 @@ export function Conversation({ drill, s, onSend, onOpenLink, onLeave, onSwitch, 
   return (
     <div className={`relative flex min-h-0 flex-1 flex-col ${look.log}`}>
       <PracticeStrip onQuit={onQuit}>
-        {over ? " · drill over" : ` · ${s.repliesLeft} ${s.repliesLeft === 1 ? "reply" : "replies"} left`}
+        {over ? " Drill over" : ` ${s.repliesLeft} ${s.repliesLeft === 1 ? "reply" : "replies"} left`}
       </PracticeStrip>
 
-      <header className={`flex shrink-0 items-center gap-3 border-b px-4 py-2 ${call ? "border-slate-700 bg-slate-800 text-white" : "border-neutral-300 bg-neutral-50"}`}>
+      <header className={`flex shrink-0 items-center gap-3 border-b px-4 py-2 ${call ? "border-indigo-700 bg-indigo-950 text-white" : "border-indigo-200 bg-white"}`}>
         {twoChats && !reading && (
-          <button type="button" onClick={() => onSwitch(other)} aria-label={`Go to the messages from ${senderOf(other).name}`} className="-ml-3 -mr-2 flex h-12 w-10 shrink-0 items-center justify-center rounded-lg text-blue-800 outline-none focus-visible:ring-4 focus-visible:ring-blue-400">
+          <button type="button" onClick={() => onSwitch(other)} aria-label={`Go to the messages from ${senderOf(other).name}`} className={`-ml-3 -mr-2 flex h-12 w-10 shrink-0 items-center justify-center rounded-lg ${call ? "text-white" : "text-blue-800"} outline-none focus-visible:ring-4 focus-visible:ring-blue-400`}>
             <svg viewBox="0 0 24 24" aria-hidden="true" className="h-7 w-7" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><path d="M15 4l-8 8 8 8" /></svg>
           </button>
         )}
-        <Avatar name={sender.name} />
+        {!(call && twoChats) && <Avatar name={sender.name} />}
         <div className="min-w-0 flex-1">
           <h1 ref={heading} tabIndex={-1} className="font-bold leading-tight outline-none [overflow-wrap:anywhere]">{sender.name}</h1>
           <p className="text-[0.9rem] leading-tight">
@@ -258,7 +259,7 @@ export function Conversation({ drill, s, onSend, onOpenLink, onLeave, onSwitch, 
         </div>
       </div>
 
-      <div className={`shrink-0 border-t p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] ${call ? "border-slate-700 bg-slate-800 text-white" : "border-neutral-300 bg-neutral-50"}`}>
+      <div className={`shrink-0 border-t p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] ${call ? "border-indigo-700 bg-indigo-950 text-white" : "border-indigo-200 bg-white"}`}>
         {over ? (
           <div role="status">
             <p className="mb-2 text-center font-semibold">That&apos;s the end of this drill.</p>
@@ -277,7 +278,7 @@ export function Conversation({ drill, s, onSend, onOpenLink, onLeave, onSwitch, 
             {reading ? (
               <>
                 <p className="mb-2 text-center">This is an automatic text. You can&apos;t reply to it.</p>
-                <button type="button" className="btn-primary w-full" onClick={() => onSwitch("main")}>Back to the chat</button>
+                <button type="button" className="btn-primary w-full" onClick={() => onSwitch("main")}>Back to the {drill.channel === "call" ? "call" : "chat"}</button>
               </>
             ) : (
               <Composer channel={drill.channel} waiting={s.waiting} onSend={onSend} />
@@ -330,7 +331,7 @@ function Bubble({ line, look, tappable, them, onOpenLink, onRetry }: {
 export function OpeningLink({ address, onQuit }: { address: string; onQuit: () => void }) {
   return (
     <div className="flex min-h-0 flex-1 flex-col bg-white">
-      <PracticeStrip onQuit={onQuit}> · nothing here is real</PracticeStrip>
+      <PracticeStrip onQuit={onQuit} />
       <div className="shrink-0 border-b border-neutral-300 bg-neutral-100 p-3">
         <p className="truncate rounded-full bg-white px-4 py-2 text-center">{address}</p>
       </div>

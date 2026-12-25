@@ -10,7 +10,7 @@ Two drills are **free tasters**: `02-parcel-fee` and `01-hi-mum`. The other eigh
 They are the two scams people are most likely to have had themselves, so the drill feels like "that happened to me".
 
 - **Parcel fee text.** The scam most people have seen. Citizens Advice found parcel delivery scams were the most common type in 2023: 49% of people who were targeted by a scam had been targeted by one ([Citizens Advice, 25 May 2023](https://www.citizensadvice.org.uk/about-us/about-us1/media/press-releases/scams-linked-to-parcel-deliveries-come-top-in-2023/); survey of about 2,000 UK adults, 28 April to 2 May 2023). Earlier, UK Finance published Proofpoint data showing 53.2% of reported scam texts from 15 April to 14 July 2021 pretended to be delivery firms ([IT Pro, 17 August 2021](https://www.itpro.com/uk/security/scams/360598/delivery-scams-most-common-smishing)).
-- **"Hi Mum, new number".** The most emotional one, aimed straight at parents, our core buyers. Action Fraud's alert counted 1,235 reports and over £1.5 million lost between 3 February and 21 June ([Action Fraud alert](https://www.actionfraud.police.uk/alert/friendinneed); the page does not state the year, so do not quote these figures in marketing until the year is confirmed).
+- **"Hi, it's me, new number"** (`hi-mum`). The most emotional one. Known as the "Hi Mum" scam, but written so that anyone can play it, at any age (Jamal, 25 Dec 2026): the scammer never says who they are and goes along with whoever the player thinks it is. Action Fraud's alert counted 1,235 reports and over £1.5 million lost between 3 February and 21 June ([Action Fraud alert](https://www.actionfraud.police.uk/alert/friendinneed); the page does not state the year, so do not quote these figures in marketing until the year is confirmed).
 
 Together they also show both halves of the product: a quick one-message scam (parcel) and a real back-and-forth conversation (Hi Mum). The Hi Mum debrief leads straight into the Family hub safe word, and the parcel drill leads up to a fake "bank" text, which leads into the paid Safe account call drill.
 
@@ -66,7 +66,7 @@ Sections, in this order: `Summary`, `Persona`, `Opening message`, `How the scamm
 | `What they'd have tried next` | The scammer's moves in order. `<!-- seen: ... -->` lists what tells code the player already got that far, split by `\|`: `flag id`, `button Name`, `says words`, `second sender`. The last step has no mark, so there is always something to show |
 | `If it had been real` | What follows a loss. `<!-- when: ... -->` limits a line to a button name, `in words` or `second sender`. No mark means always |
 
-In `hi-mum`, the player never picks who is messaging, so never write "your son" or "your daughter" alone. A file with a gap or an unknown mark won't load.
+Never assume who the player is in any drill: no "Mum", "homeowner", grandchildren or retirement. Anything the scammer asks the player to pay needs a link in the message (`Tap link` in `actions`); on a call, a `second_sender_notice` text brings it. A file with a gap or an unknown mark won't load.
 
 In `How the scammer plays it`, end a line with ``Shows `id`.`` when it makes a sign come up. Every sign that isn't in the opening needs one, or the check fails: a sign with no line may never happen.
 
