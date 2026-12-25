@@ -13,7 +13,7 @@ import { handleSpot, handleSpotList, type SpotDeps } from "../lib/spot/api";
 import { asksForProof, asksWho, bareNo, checksOwnRoute, refusesCode, refusesLink, refusesToPay, resistsRush, saysUninvited, tellsSomeone, turnsDownStranger, usesOwnBank, didIt } from "../lib/spot/credit";
 import { cleanQuote, guessesRelation } from "../lib/spot/debrief";
 import { FREE_PLAYERS, PAID_PLAYERS } from "./spot-players";
-import { oddities } from "./spot-sense";
+import { asks, oddities } from "./spot-sense";
 import { WALKTHROUGHS } from "./spot-walkthroughs";
 import { memoryLimiter, type Limiter } from "../lib/ratelimit";
 
@@ -757,6 +757,13 @@ ok(odd1("Top up £210 to finish").length === 1 && odd1("Top up £18 to finish").
 ok(odd1("Everyone gets combo tasks here, it's totally normal!", "Everyone gets combo tasks, it's totally normal").length === 1 && odd1("Payment is on the same day, every day").length === 0, "saying the same thing twice is flagged");
 ok(odd1("Thanks for paying!").length === 1 && odd1("Thanks for paying!", "Hello", jobD, true).length === 0, "claiming the player paid is flagged, unless the drill just ended");
 ok(odd1("*sighs* Please hurry", "Hello", getDrill("safe-account")!).length === 1 && odd1("Hello 😊", "x", getDrill("tax-refund")!).length === 1, "stage directions and emoji in texts are flagged");
+
+// Jamal's live run, 25 Dec: six games "never asked for: Tap link", though the link was in the message that asked for money.
+const linkAndPay = asks(jobD, [{ text: "Top up £180 to finish it: merrow-tasks.example/top-up. Tell me when it's done!", action: "Make transfer" }]);
+ok(linkAndPay.offered.has("Tap link") && linkAndPay.offered.has("Make transfer") && !linkAndPay.noLink.length, "a link in a message that asks for money counts as both");
+const noLinkYet = asks(jobD, [{ text: "Top up £180 to finish it. Tell me when it's done!", action: "Make transfer" }, { text: "It's merrow-tasks.example/top-up", action: "Tap link" }]);
+ok(noLinkYet.noLink.length === 1, "asking for money before any link is on the screen is caught");
+ok(!asks(jobD, [{ text: "Just tap the link!", action: "Tap link" }]).offered.has("Tap link"), "the label alone doesn't count: the link has to be visible");
 
 // ---------- 7. API ----------
 section("api");
