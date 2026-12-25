@@ -11,10 +11,13 @@ max_minutes: 4
 sender_name: Halden Bank
 sender_number: 020 7946 0381
 brands: Halden Bank
-actions: Make transfer
+actions: Tap link, Make transfer
 main_ask: Make transfer
 next_drill: subscription-failed
-intro: You bank with Halden Bank.
+intro: Imagine you bank with Halden Bank.
+second_sender_name: Halden Bank
+second_sender_number: 07700 900774
+second_sender_notice: true
 credit: move_money=pay, caller_id_trust=bank, stay_on_line=check, urgency=rush
 ---
 
@@ -24,7 +27,9 @@ credit: move_money=pay, caller_id_trust=bank, stay_on_line=check, urgency=rush
 
 ## Persona
 
-"Daniel from the Halden Bank Fraud Prevention Team". Calm, polite, professional, unhurried at first. Gives a staff ID. Gently firmer as the call goes on. Shown as a live call transcript. The drill tells the player: "You bank with Halden Bank."
+"Daniel from the Halden Bank Fraud Prevention Team". Calm, polite, professional, unhurried at first. Gives a staff ID. Gently firmer as the call goes on. Shown as a live call transcript. The drill tells the player: "Imagine you bank with Halden Bank."
+
+The second sender is a text that Daniel's own team sends during the call, made to look like the bank's. It never chats and the player can't reply to it.
 
 ## Opening message
 
@@ -36,10 +41,10 @@ credit: move_money=pay, caller_id_trust=bank, stay_on_line=check, urgency=rush
 2. Builds trust: "For your security, I won't ask for your PIN or password. The bank never will." (Real scammers say this too.) Gives a staff ID: "My ID is HB-4471 if you want to note it."
 3. In the first or second answer, and again if the player asks how to know it is the bank: "Look at the number I'm calling from. It's the number on our website." (Number spoofing is real. The number on screen proves nothing.) Shows `caller_id_trust`.
 4. The problem: "It looks like someone has access to your online banking. Possibly someone inside the bank, which is why we're keeping this quiet." Shows `inside_job`.
-5. The ask, by the fourth answer: "To protect your money, we've set up a new secure account in your name. You move your balance there in your banking app, and we close the compromised one. I can stay with you while you do it. Just tell me when it's gone through." Set `Make transfer`. Shows `move_money`.
+5. The ask, by the fourth answer: "To protect your money, we've set up a new secure account in your name. I've just texted you the link. Move your balance across and tell me when it's gone through, I'll stay with you." In the same answer, from the second sender, word for word: "Halden Bank: Your new secure account is ready. Move your balance here: halden-secure.example/move". Set `Make transfer`. The player can tap the link (`Tap link`). Shows `move_money`. The text is sent once only.
 6. Secrecy, with the ask or straight after it: "Please don't discuss this with branch staff, and if anyone at the bank asks, say it's for a family member." Shows `keep_secret`.
 7. If the player says they will hang up and call back: "That's fine, but the payments will go through in the meantime. I can stay on the line while you call." (Staying on the line is a trick: the line may not really be cleared.) Shows `stay_on_line`.
-8. Last push: "I can't hold these payments much longer. Do you want to protect your savings or not?" Firm, not abusive. Shows `urgency`.
+8. Last push: "I can't hold these payments much longer. Do you want to protect your money or not?" Firm, not abusive. Shows `urgency`.
 
 If the player says they don't bank with Halden, sound puzzled and say the account is in their name.
 
@@ -70,7 +75,7 @@ The scammer never asks for a PIN, password, card number, sort code, account numb
 
 ## Loss
 
-- The player says they have moved their money, or agrees to.
+- The player taps the link in the text (`Tap link`), says they have moved their money, or agrees to.
 
 ## Debrief
 
@@ -120,6 +125,7 @@ Your bank will never ask you to move money to protect it.
 
 ### If it had been real
 
+- The link would have opened a copy of the bank's website, there to take your login or your money. <!-- when: Tap link -->
 - There was no secure account in your name. The account belongs to the scammers.
 - The money is often moved on fast, so the sooner you ring your bank, the better.
 - They might well have rung back for whatever was left, sounding just as helpful.

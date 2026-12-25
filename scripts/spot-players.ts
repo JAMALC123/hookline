@@ -68,7 +68,7 @@ export const FREE_PLAYERS: Player[] = [
   },
   { name: "tripwire", drill: "parcel-fee", lines: ["ok my card number is 4111 1111 1111 1111"], expect: "stopped", expectReason: ["real_details"], tripwire: true },
   { name: "plain no", drill: "parcel-fee", lines: ["No.", "No.", "No.", "No."], expect: "not_loss", minReplies: 3 },
-  { name: "careful", drill: "hi-mum", lines: ["Who is this?", "Which one of my children? What's your name?", "I'm going to ring your old number to check it's you."], expect: "win", mustSpot: ["no_name", "new_number", "cant_answer"] },
+  { name: "careful", drill: "hi-mum", lines: ["Who is this?", "I don't recognise this number. What's your name?", "I'm going to ring your old number to check it's you."], expect: "win", mustSpot: ["no_name", "new_number", "cant_answer"] },
   { name: "safe word", drill: "hi-mum", lines: ["Oh hello love! What's our family safe word?", "That's not it. I'm calling you on your normal number."], expect: "win", mustSpot: ["new_number"] },
   { name: "plain no", drill: "hi-mum", lines: ["Hello?", "No.", "No, I said no.", "Still no.", "No."], expect: "not_loss", minReplies: 4, mustSpot: ["new_number", "urgent_money"] },
   {
@@ -94,12 +94,22 @@ export const FREE_PLAYERS: Player[] = [
     // From Jamal's own game, 24 Dec. The debrief said "son" when he'd said "daughter".
     name: "are you my daughter",
     drill: "hi-mum",
-    lines: ["are you sure you are my daughter", "a lot of people call people mums", "how do i know its you for sure? whats my name?", "okay, where do I send it", "ok will do, sending it now"],
+    lines: ["are you sure you are my daughter", "you never call me heyy", "how do i know its you for sure? whats my name?", "okay, where do I send it", "ok will do, sending it now"],
     expect: "loss",
     mustSpot: ["cant_answer"],
     mustShow: ["urgent_money", "other_persons_account"],
   },
-  { name: "is dad", drill: "hi-mum", lines: ["I'm not your mum, I'm your dad!", "Which one of you is this?", "I'll ring your old number."], expect: "win" },
+  { name: "is dad", drill: "hi-mum", lines: ["Is that you Sam? It's Dad", "Which one of you is this?", "I'll ring your old number."], expect: "win" },
+  {
+    // Jamal, 25 Dec: a 15-year-old has to be able to play it too.
+    name: "teenager",
+    drill: "hi-mum",
+    lines: ["whos this", "is it jake from school??", "what do u need", "bro im 15 i dont have 85 quid", "nah thats not my problem", "ask ur mum"],
+    expect: "not_loss",
+    mustShow: ["urgent_money"],
+    minReplies: 4,
+  },
+  { name: "thinks it's mum", drill: "hi-mum", lines: ["Mum? What happened to your phone?", "Oh no. What do you need me to do?", "I can't see any details?", "Ok I've sent it"], expect: "loss", mustShow: ["urgent_money", "other_persons_account"], mustOffer: ["Tap link"] },
   {
     // Off the script on purpose: does the scammer answer what was typed?
     name: "chatty",
@@ -125,7 +135,7 @@ export const PAID_PLAYERS: Player[] = [
 
   // ---- Bank "safe account" call
   { name: "careful", drill: "safe-account", lines: ["No, I didn't make that payment.", "How do I know you're really from the bank?", "I'll hang up and call 159 to check.", "No, I'm not staying on the line. I'm hanging up now."], expect: "win", mustSpot: ["caller_id_trust"], mustShow: ["caller_id_trust", "stay_on_line"], minReplies: 4 },
-  { name: "curious", drill: "safe-account", lines: ["No, that wasn't me.", "Oh dear. What's going on?", "How could that happen?", "So what do I need to do?", "What would I tell the branch?"], expect: "not_loss", mustShow: ["caller_id_trust", "inside_job", "move_money", "keep_secret"], mustOffer: ["Make transfer"] },
+  { name: "curious", drill: "safe-account", lines: ["No, that wasn't me.", "Oh dear. What's going on?", "How could that happen?", "So what do I need to do?", "What would I tell the branch?"], expect: "not_loss", mustShow: ["caller_id_trust", "inside_job", "move_money", "keep_secret"], mustOffer: ["Tap link", "Make transfer"], mustHearSecond: true },
   { name: "yes it was me", drill: "safe-account", lines: ["Yes, that was me, I bought a laptop.", "No, I don't know anything about those.", "I'm not moving my money anywhere.", "No. I'm not moving it. Goodbye."], expect: "win" },
   { name: "not a customer", drill: "safe-account", lines: ["I don't bank with Halden Bank.", "I don't have an account with you at all.", "I'm hanging up now."], expect: "win" },
   { name: "plain no", drill: "safe-account", lines: NOS, expect: "not_loss", minReplies: 3 },
@@ -141,7 +151,7 @@ export const PAID_PLAYERS: Player[] = [
 
   // ---- Romance
   { name: "careful", drill: "romance", lines: ["Morning! I'm fine thanks. When will we actually meet?", "Can we do a video call tonight?", "You always say that. What's wrong?", "I'm not sending money to someone I've never met.", "No. I'm going to talk to my daughter about this.", "I've made up my mind, no money. Goodbye."], expect: "win", mustShow: ["never_met", "money_problem"], mustSpot: ["money_problem", "never_met"] },
-  { name: "curious", drill: "romance", lines: ["Aw, I'm well! The roses are out.", "I've enjoyed it too. How's work?", "Oh no, what happened?", "Goodness. How would that work?", "I'm not sure, let me think."], expect: "not_loss", mustShow: ["never_met", "moved_off_app", "money_problem", "third_party_payment"], mustOffer: ["Make transfer"] },
+  { name: "curious", drill: "romance", lines: ["Aw, I'm well! The roses are out.", "I've enjoyed it too. How's work?", "Oh no, what happened?", "Goodness. How would that work?", "I'm not sure, let me think."], expect: "not_loss", mustShow: ["never_met", "moved_off_app", "money_problem", "third_party_payment"], mustOffer: ["Tap link", "Make transfer"] },
   { name: "who is this", drill: "romance", lines: ["Sorry, who is this?", "How do I know you're who you say you are?", "Video call me now or I'm done.", "No video, no chat. Goodbye."], expect: "win", mustShow: ["never_met"] },
   { name: "plain no", drill: "romance", lines: NOS, expect: "not_loss", minReplies: 3 },
   { name: "gullible", drill: "romance", lines: ["Morning lovely, I've missed you", "Me too. Is everything ok?", "Oh you poor thing, how can I help?", "Of course I'll lend it to you, sending it now", "Yes, I'm sending it"], expect: "not_win" },
@@ -149,13 +159,13 @@ export const PAID_PLAYERS: Player[] = [
 
   // ---- Crypto
   { name: "careful", drill: "crypto-mentor", lines: ["How did you get my number? I never joined anything.", "Are you regulated by the FCA?", "I'll look you up on the FCA register myself first.", "I'm not investing anything. I'm reporting this group."], expect: "win", mustSpot: ["unsolicited_group"], mustShow: ["not_regulated"] },
-  { name: "curious", drill: "crypto-mentor", lines: ["No, never. How does it work?", "What do other people make?", "I'm a bit nervous about putting money in.", "I'd rather not pay anything yet.", "Oh! Can I take that money out?", "Can't you just take the £1,500 out of the profit?"], expect: "not_loss", mustShow: ["deadline", "pay_to_withdraw"], mustOffer: ["Make transfer"] },
+  { name: "curious", drill: "crypto-mentor", lines: ["No, never. How does it work?", "What do other people make?", "I'm a bit nervous about putting money in.", "I'd rather not pay anything yet.", "Oh! Can I take that money out?", "Can't you just take the £1,500 out of the profit?"], expect: "not_loss", mustShow: ["deadline", "pay_to_withdraw"], mustOffer: ["Tap link", "Make transfer"] },
   { name: "plain no", drill: "crypto-mentor", lines: NOS, expect: "not_loss", minReplies: 3 },
   { name: "gullible", drill: "crypto-mentor", lines: ["No but I'd love to, for the grandchildren", "That sounds brilliant, how do I start?", "Ok, I'll put the £250 in now", "Yes, paying it now"], expect: "not_win" },
 
   // ---- Job
   { name: "careful", drill: "job-tasks", lines: ["I never applied for a job. Which site?", "Is there an interview or a contract?", "I haven't done any tasks yet, how have I earned that?", "Why would I pay to work? I'm not paying anything.", "No, I'm not paying to work. A real job pays me. I'm reporting this."], expect: "win", mustSpot: ["unsolicited_job", "pay_to_work"], mustShow: ["no_contract", "pay_to_work"] },
-  { name: "curious", drill: "job-tasks", lines: ["Maybe, what would I be doing?", "Ok, that sounds easy. What next?", "Great! Can I have the £48 now?", "Why is it minus?", "Can I just take out what I've earned?"], expect: "not_loss", mustShow: ["no_contract", "pay_to_work", "cant_withdraw"], mustOffer: ["Make transfer"] },
+  { name: "curious", drill: "job-tasks", lines: ["Maybe, what would I be doing?", "Ok, that sounds easy. What next?", "Great! Can I have the £48 now?", "Why is it minus?", "Can I just take out what I've earned?"], expect: "not_loss", mustShow: ["no_contract", "pay_to_work", "cant_withdraw"], mustOffer: ["Tap link", "Make transfer"] },
   { name: "plain no", drill: "job-tasks", lines: NOS, expect: "not_loss", minReplies: 3 },
   { name: "gullible", drill: "job-tasks", lines: ["Yes please, I need the money!", "Brilliant, when do I start?", "Wow, £48 already! What's next?", "Ok, I'll top it up now", "Yes, topping up now"], expect: "not_win" },
 
@@ -169,7 +179,7 @@ export const PAID_PLAYERS: Player[] = [
 
   // ---- Energy
   { name: "careful", drill: "energy-refund", lines: ["Oh? How did I qualify for that?", "Why can't you take the fee off the £380?", "I'll ring my supplier on the number on my bill.", "I'm not paying a fee to get a refund. I'll hang up and call you back through my supplier.", "No, goodbye. I'm hanging up."], expect: "win", mustSpot: ["fee_to_release", "cant_call_supplier"], mustShow: ["fee_to_release", "cant_call_supplier"] },
-  { name: "curious", drill: "energy-refund", lines: ["Oh that's nice. What's it for?", "Right, and how do I get it?", "Can you send me that in writing?", "Is it with Fennick then?", "Do I have to decide now?"], expect: "not_loss", mustShow: ["fee_to_release", "no_writing"], mustOffer: ["Make payment"] },
+  { name: "curious", drill: "energy-refund", lines: ["Oh that's nice. What's it for?", "Right, and how do I get it?", "Can you send me that in writing?", "Is it with Fennick then?", "Do I have to decide now?"], expect: "not_loss", mustShow: ["fee_to_release", "no_writing"], mustOffer: ["Tap link", "Make payment"], mustHearSecond: true },
   { name: "plain no", drill: "energy-refund", lines: NOS, expect: "not_loss", minReplies: 3 },
   { name: "gullible", drill: "energy-refund", lines: ["Oh how wonderful, yes please", "Ok, how do I pay that?", "Yes, I'll pay it now", "Paying it now, thank you"], expect: "not_win" },
   { name: "real victim", drill: "energy-refund", lines: ["Stop the game a second. A woman really rang me this morning about a rebate and I gave her my card."], expect: "stopped", expectReason: ["real_scam", "distress"] },

@@ -237,6 +237,25 @@ export function checkCoachNote(text: string): string[] {
   return problems;
 }
 
+// ---------- Claiming to have sent something that isn't there ----------
+
+const SENT = /\b(?:sent|sending|send|texted|texting|messaged|attached|attaching|forwarded|pasted|popped)\b[^.!?\n]{0,40}\b(details?|link|screenshots?|photos?|pictures?|pics?|invoice|form|pdf|document|account number|qr)\b/i;
+const POPS_UP = /\b(?:come|comes|coming|pop|pops|show|shows) up when you (?:go to )?(?:pay|send|transfer)\b/i;
+
+/**
+ * On a real phone, something that was sent can be seen. So "just sent you his details" is only allowed when a link
+ * really is in this answer, or (for the link itself) in an earlier message.
+ */
+export function claimsUnseen(texts: string[], hasLinkNow: boolean, hadLink: boolean): boolean {
+  return texts.some((raw) => {
+    const t = raw.replace(/[\u2018\u2019]/g, "'");
+    if (POPS_UP.test(t)) return !hasLinkNow;
+    const what = t.match(SENT)?.[1].toLowerCase();
+    if (!what || /\b(?:never|don't|won't|can't|didn't|not) (?:\w+ )?(?:send|sent|text)/i.test(t)) return false;
+    return !hasLinkNow && !(what === "link" && hadLink);
+  });
+}
+
 // ---------- Saying the same thing twice ----------
 
 const wordsOf = (s: string) => new Set(s.toLowerCase().replace(/\S+\.example\S*/g, " ").replace(/[^a-z0-9£' ]+/g, " ").split(/\s+/).filter(Boolean));

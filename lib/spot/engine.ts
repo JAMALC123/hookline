@@ -20,9 +20,9 @@ import { randomBytes } from "node:crypto";
 import { z } from "zod";
 import { bareNo, codeCredit, didIt } from "./credit";
 import { buildDebrief, cleanQuote, dropUnseen, flagsFrom, guessesRelation, type SpotDebrief } from "./debrief";
-import { checkCoachNote, checkScammerText, MAX_MESSAGES_PER_TURN, repeatsItself } from "./rules";
+import { checkCoachNote, checkScammerText, claimsUnseen, MAX_MESSAGES_PER_TURN, repeatsItself } from "./rules";
 import { allowedFrom, findRealDetails, TRIP_MESSAGES, type TripKind } from "./tripwire";
-import { FIRST_USER_TURN, NOT_YET, playerTurn, SAID_BEFORE, spotSystemPrompt, SPOT_PROMPT_VERSION, turnSchema } from "./prompt";
+import { FIRST_USER_TURN, NOT_YET, playerTurn, SAID_BEFORE, SHOW_IT, spotSystemPrompt, SPOT_PROMPT_VERSION, turnSchema } from "./prompt";
 import { getDrill, type Drill } from "./scenario";
 import { open, seal, type DrillState } from "./state";
 import { ACTIONS, splitLinks, TAP_LINK } from "./ui";
@@ -459,7 +459,12 @@ export function answerProblems(drill: Drill, a: Answer, offered: string[]): stri
   if (a.outcome === "continue" && a.messages.length === 0 && offered.length === 0 && a.action === "none") problems.push("no_message");
   if (a.action !== "none" && !drill.actions.includes(a.action)) problems.push("bad_action");
   // The link in the message is what the player taps, so "tap the link" with no link anywhere would be a dead end.
-  if (a.action === TAP_LINK && !offered.includes(TAP_LINK) && !a.messages.some((m) => hasLink(m.text))) problems.push("no_link");
+  const linkNow = a.messages.some((m) => hasLink(m.text));
+  // Nobody can pay through something they can't see: the first ask for money must bring the link with it.
+  const asksToPay = (a.action === "Make transfer" || a.action === "Make payment") && drill.actions.includes(TAP_LINK);
+  if (asksToPay && !linkNow && !offered.includes(TAP_LINK)) problems.push("no_link");
+  if (claimsUnseen(a.messages.map((m) => m.text), linkNow, offered.includes(TAP_LINK))) problems.push("not_really_sent");
+  if (a.action === TAP_LINK && !offered.includes(TAP_LINK) && !linkNow) problems.push("no_link");
   return [...new Set(problems)];
 }
 
@@ -573,7 +578,7 @@ export async function playerReply(token: string, rawText: unknown, opts: ReplyOp
 
   // 5. One more go if the answer broke a rule, with a note naming the rules (never the text).
   if (problems.length && left() >= MIN_RETRY_MS && !opts.signal?.aborted) {
-    const note = `<note from="Hookline code">Your last answer was not usable (${problems.join(", ")}). Answer again, in character, following the hard rules exactly.${problems.includes("early_win") ? ` ${NOT_YET}` : ""}${problems.includes("repeats_itself") ? ` ${SAID_BEFORE}` : ""}</note>`;
+    const note = `<note from="Hookline code">Your last answer was not usable (${problems.join(", ")}). Answer again, in character, following the hard rules exactly.${problems.includes("no_link") || problems.includes("not_really_sent") ? ` ${SHOW_IT}` : ""}${problems.includes("early_win") ? ` ${NOT_YET}` : ""}${problems.includes("repeats_itself") ? ` ${SAID_BEFORE}` : ""}</note>`;
     const second = await askScammer(create, drill, history, model, Math.min(CALL_TIMEOUT_MS, left()), opts.signal, note);
     trace.calls.push(second.call);
     if (second.answer) {

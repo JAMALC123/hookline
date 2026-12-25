@@ -15,7 +15,7 @@ import { loadPrompt } from "../prompt";
 import type { Drill } from "./scenario";
 
 /** Bump when prompts/spot-the-scam.md or the layout below changes, so logs say which prompt played. */
-export const SPOT_PROMPT_VERSION = "spot-2026-12-24.2";
+export const SPOT_PROMPT_VERSION = "spot-2026-12-25.1";
 
 let rules: string | null = null;
 const systemCache = new Map<string, string>();
@@ -66,6 +66,9 @@ export type TurnInfo = {
 
 /** Written by our code, so it sits outside the player's tag. */
 export const NOT_YET = 'The player only said "no". That can\'t win yet, because the main ask hasn\'t been made and refused. Set outcome to "continue", don\'t say goodbye, and go on to the next playbook step that moves towards the main ask.';
+
+/** For the retry when it says it sent something the player can't see. */
+export const SHOW_IT = "The player only sees what is written in your messages. Write the link from your scenario in the message itself, and never say you have sent details, a photo or anything else that isn't there.";
 
 /** For the retry when an answer says what was already said. */
 export const SAID_BEFORE = "One of your messages says nearly the same as one you already sent. Say something new that answers the player's last reply.";

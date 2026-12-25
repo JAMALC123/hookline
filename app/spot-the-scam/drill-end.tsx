@@ -9,7 +9,7 @@ import { useEffect, useRef } from "react";
 import type { ReplayTurn, Sign } from "@/lib/spot/debrief";
 import type { DrillResult } from "@/lib/spot/engine";
 import type { Progress } from "@/lib/spot/progress";
-import { markQuotes, pickNext, scoreText, splitHelplines, streakText } from "@/lib/spot/ui";
+import { EMOJI, markQuotes, pickNext, scoreText, splitHelplines, streakText } from "@/lib/spot/ui";
 import type { PlayerDrill } from "./drill-player";
 
 const CARD: Record<DrillResult["outcome"], string> = {
@@ -135,7 +135,8 @@ export default function DrillEnd({ drill, result, progress, openDrills, drillCou
   const more = d?.ifReal ? { title: "What would have happened next", items: d.ifReal.slice(1) } : { title: "What they'd have tried next", items: d?.triedNext ?? [] };
   return (
     <div className="flex flex-col gap-8">
-      <section className={`rounded-2xl border-4 p-5 ${CARD[result.outcome]}`}>
+      <section className={`rounded-3xl border-4 p-5 ${CARD[result.outcome]}`}>
+        {result.outcome === "win" && <p aria-hidden="true" className="spot-pop mb-2 text-6xl leading-none">🎉</p>}
         <h1 ref={heading} tabIndex={-1} className="text-3xl font-bold leading-tight outline-none">{help ? help.title : result.headline}</h1>
         {story && <p className="mt-3">{story}</p>}
         {help && (
@@ -147,8 +148,8 @@ export default function DrillEnd({ drill, result, progress, openDrills, drillCou
 
       {d && (
         <>
-          <section className="rounded-2xl bg-blue-900 p-5 text-white">
-            <h2 className="font-semibold">The lesson</h2>
+          <section className="spot-hero">
+            <h2 className="font-semibold text-amber-200">The lesson</h2>
             <p className="mt-1 text-2xl font-bold leading-tight">{d.remember}</p>
             <p className="mt-3">{d.whyItWorks}</p>
           </section>
@@ -172,7 +173,7 @@ export default function DrillEnd({ drill, result, progress, openDrills, drillCou
             <ul className={`mt-3 ${bullets}`}>{d.realLife.map((t) => <li key={t}><Advice text={t} /></li>)}</ul>
           </section>
 
-          <div className="divide-y-2 divide-neutral-300 overflow-hidden rounded-2xl border-2 border-neutral-300">
+          <div className="divide-y-2 divide-neutral-300 overflow-hidden rounded-2xl bg-white shadow-md shadow-indigo-950/10">
             <Fold title="Already been caught by one? What to do now">
               <ul className={bullets}>{d.alreadyHappened.map((t) => <li key={t}><Advice text={t} /></li>)}</ul>
             </Fold>
@@ -186,14 +187,26 @@ export default function DrillEnd({ drill, result, progress, openDrills, drillCou
       <div className="flex flex-col gap-3">
         {!help && next && !next.locked && (
           <>
-            <Link href={`/spot-the-scam/${next.id}`} className="btn-primary w-full">Next drill: {next.title}</Link>
+            <Link href={`/spot-the-scam/${next.id}`} className="btn-play w-full">Next drill: {next.title}</Link>
             <p className="-mt-1 text-center">{next.why}</p>
           </>
         )}
-        {!help && next?.locked && <p className="text-center">Next up: <strong>{next.title}</strong>. It comes with the paid plans, which launch on 1 March.</p>}
+        {!help && next?.locked && (
+          <div className="flex items-center gap-4 rounded-2xl bg-white p-4 shadow-md shadow-indigo-950/10">
+            <span aria-hidden="true" className="text-5xl leading-none">{EMOJI[next.id]}</span>
+            <p><strong className="block text-xl">Next up: {next.title}</strong>{next.why} It comes with the paid plans, which launch on 1 March.</p>
+          </div>
+        )}
         {!help && <button type="button" onClick={onAgain} className={next && !next.locked ? "btn-secondary w-full" : "btn-primary w-full"}>Play this one again</button>}
         <Link href="/spot-the-scam" className="btn-secondary w-full">See all drills</Link>
-        {progress && <p className="text-center text-neutral-700">{streakText(progress, drillCount)}</p>}
+        {progress && (
+          <div className="mt-2 text-center">
+            <div aria-hidden="true" className="mb-2 flex justify-center gap-1.5">
+              {Array.from({ length: drillCount }, (_, i) => <span key={i} className={`h-3 w-6 rounded-full ${i < progress.beaten.length ? "bg-violet-700" : "bg-indigo-200"}`} />)}
+            </div>
+            <p>{streakText(progress, drillCount)}</p>
+          </div>
+        )}
       </div>
     </div>
   );

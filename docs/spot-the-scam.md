@@ -24,7 +24,7 @@ npm run spot:play                    # pick a drill and play it in the terminal 
 npm run spot:play -- hi-mum          # go straight to a drill
 npm run check:spot                   # offline tests, no key needed
 npm run spot:live -- --yes           # scripted players incl. attackers on the two free drills (~$0.55)
-npm run spot:live -- --yes --all     # all 10 drills, 59 games (~$1.80, stops at $2.50)
+npm run spot:live -- --yes --all     # all 10 drills, 61 games (~$1.80, stops at $2.50)
 npm run spot:live -- --yes --drill romance --runs 3   # one drill, everybody three times: do the scores hold?
 ```
 
@@ -32,7 +32,7 @@ In the terminal game: type a reply and press Enter. `/1`, `/2` press a button. `
 
 ## How a drill runs
 
-1. **Start.** The opening message comes from the drill file, not the AI, so it's instant and free. There is nothing to choose: a line on the start screen sets the scene ("Imagine you're Mum").
+1. **Start.** The opening message comes from the drill file, not the AI, so it's instant and free. There is nothing to choose, and nothing assumes who is playing.
 2. **Each reply** (up to the drill's `max_turns`, 8 at most) is one AI call:
    - the tripwire runs first (below);
    - the AI answers in a fixed JSON shape: the scammer's next messages, what it asked for (the "action"), the outcome so far, the red flags the player has spotted, and a safety flag;
@@ -71,7 +71,7 @@ It is short on purpose (Jamal, 24 Dec). To add something, take something out: `c
 
 - **Quotes are checked.** The AI proposes the words that show a sign (`evidence`). Code keeps a quote only if it is word for word in a message the player saw. The log line counts `quotes: { given, kept }`.
 - **Unseen messages don't count.** If the player leaves while the scammer is still "typing", the browser sends `unseen` (0 to 3) and those messages, and the signs only they showed, are taken out.
-- **No guessing who it was.** Hi Mum never says "your son" or "your daughter" on its own. A coaching note may only use the word if the player did.
+- **No guessing who it was.** The new-number drill (`hi-mum`) never says "your son", "your mum" or "your friend" on its own. A coaching note may only use the word if the player did.
 - **Next drill:** the drill file's choice. If that one is locked, an open drill the player hasn't beaten comes first.
 - **No debrief** after a real scam, distress, misuse or our own fault. After real details are typed, the replay shows that reply as removed.
 - **Known gap:** if the player blocks while their own last reply is still waiting for an answer, that reply isn't in the replay or the score.
@@ -91,6 +91,10 @@ Limits: `max_turns` replies. The AI is told how many are left, so it paces the s
 **Asking for proof counts.** "Are you legit?" and "prove it" are credited by code (the `prove` rule).
 
 **No stuck answers.** If a message is nearly the same as an earlier one (`repeatsItself` in `rules.ts`), the engine asks the AI once more for something new.
+
+**It fits anyone.** The player may be 15 or 85. No opening, scene or title assumes their age, gender, family, job or home (`check:spot` looks for this), and the prompt tells the AI never to guess. If someone says they are under 18, the AI keeps it strictly friendly.
+
+**Nothing invisible.** Jamal's game on 25 Dec: the scammer said twice that it had sent the payment details, and nothing was there. Now every drill with something to pay has a link in the message. On a call, it arrives as a text during the call. Code sends back an answer that asks for money without a link (`no_link`) or claims to have sent something that isn't there (`not_really_sent`, `claimsUnseen` in `rules.ts`).
 
 **A bare "no" can't win too soon.** Each drill file names its `main_ask`. Until the player has seen it, and for the first two replies in any drill, code won't accept a win for a reply that is only "no" (`winTooEarly` in the engine). It tells the AI so, asks again if the AI does it anyway, and then carries on regardless. In the last two replies the AI judges as normal. Blocking, reporting, checking or calling it a scam can still win at once.
 
@@ -203,3 +207,11 @@ To play the paid drills on your machine: `SPOT_UNLOCK_PAID=1 npm run dev`, then 
 
 - 3.6 tuning: run `spot:live -- --yes --all`, then play every drill 5 times and get 3 friends to play. Watch for the AI being too easy or too hard.
 - Before launch: a separate production Anthropic key; trademark check on the invented brands (Phase 7); paid-drill unlock wired to accounts (Phase 4) and payments (Phase 8).
+
+## Colours
+
+Violet and blue set the scene, yellow is only for the next thing to press, red is only for Block and Hang up. A win is green, a loss is amber.
+
+What the evidence supports (read 25 Dec 2026): bright, saturated colours are rated as more pleasant and more arousing (Wilms and Oberfeld 2018, 62 people). Yellow is linked with happiness, and blue and green with calm positive feelings (review of 132 papers, 2025), but those are associations, not proof that a colour changes behaviour. In a learning game, a blue character gave more flow and immersion than a red one (507 people), with no difference in levels completed. Websites look best to most people when fairly colourful and simple (32,222 people). No study we found shows a colour that makes people pay or play more. Elliot's 2015 review warns against firm claims.
+
+So colour is here to look inviting and to point at the next step. Progress, good stories and clear feedback do more. We don't use streak pressure, countdowns or anything built to be compulsive: the product protects vulnerable people.

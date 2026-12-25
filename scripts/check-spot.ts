@@ -5,7 +5,7 @@ import Anthropic from "@anthropic-ai/sdk";
 import { readFileSync } from "node:fs";
 import { allDrills, getDrill, parseDrill } from "../lib/spot/scenario";
 import { allowedFrom, findRealDetails, luhnOk } from "../lib/spot/tripwire";
-import { checkCoachNote, checkScammerText, isDramaNumber, realBrandsIn } from "../lib/spot/rules";
+import { checkCoachNote, claimsUnseen, checkScammerText, isDramaNumber, realBrandsIn } from "../lib/spot/rules";
 import { open, seal, STATE_MAX_AGE_MS, type DrillState } from "../lib/spot/state";
 import { leaveDrill, playerReply, pressButton, startDrill, TIME_LIMIT_S, type EngineResult, type SpotCreateFn } from "../lib/spot/engine";
 import { spotSystemPrompt, turnSchema } from "../lib/spot/prompt";
@@ -268,7 +268,7 @@ ok(s1.view.buttons.join() === "Tap link" && !!s1.view.state && !s1.view.result, 
 ok(s1.view.drill.secondSender?.number === "07700 900791", "parcel drill shows the second sender");
 ok(!startDrill({ drillId: "nope" }).ok, "unknown drill refused");
 const hm2 = ok200(startDrill({ drillId: "hi-mum" }));
-ok(hm2.view.drill.intro!.includes("Mum") && hm2.view.messages[0].text.startsWith("Hi Mum it's me"), "Hi Mum sets the scene itself, with nothing to choose");
+ok(!/\b(?:mum|dad|son|daughter|child)\b/i.test(`${hm2.view.drill.title} ${hm2.view.drill.intro} ${hm2.view.messages[0].text}`), "the new-number drill fits anyone: no family role in the title, scene or opening");
 
 // Pressing a button = loss, no AI
 const pr = ok200(pressButton(s1.view.state!, "Tap link"));
@@ -455,27 +455,27 @@ const rr1 = await playerReply(hiMum(), "I'll ring your old number", { create: fa
 ok(D(rr1).howYouPlayed.startsWith("You rang them"), "one that doesn't is kept");
 
 // Early Hi Mum win: the money ask is shown. Once the player has seen it, it isn't.
-ok(NEXT(rr1).includes("£685") && NEXT(rr1).includes("bill that has to be paid today"), "Hi Mum early win shows the money ask that never came");
-const ask = fakeCreate([{ messages: [{ sender: "main", text: "Can you do me a favour? I need to pay a bill today" }, { sender: "main", text: "It\u2019s £685 for my landlord x" }], action: "Make transfer", flags_shown: ["new_number", "no_name", "urgent_money", "other_persons_account"], evidence: [{ flag: "urgent_money", quote: "I need to pay a bill today" }, { flag: "other_persons_account", quote: "It's £685 for my landlord" }, { flag: "wont_call", quote: "I need to pay" }, { flag: "new_number", quote: "my number is new" }] }]);
+ok(NEXT(rr1).includes("£85") && NEXT(rr1).includes("bill that has to be paid today"), "Hi Mum early win shows the money ask that never came");
+const ask = fakeCreate([{ messages: [{ sender: "main", text: "Can you do me a favour? I need to pay a bill today" }, { sender: "main", text: "It\u2019s £85 for the shop x pennywren.example/pay/r85k" }], action: "Make transfer", flags_shown: ["new_number", "no_name", "urgent_money", "other_persons_account"], evidence: [{ flag: "urgent_money", quote: "I need to pay a bill today" }, { flag: "other_persons_account", quote: "It's £85 for the shop" }, { flag: "wont_call", quote: "I need to pay" }, { flag: "new_number", quote: "my number is new" }] }]);
 const a1 = ok200(await playerReply(hiMum(), "what's up love?", { create: ask.create }));
 ok(a1.trace.quotes?.given === 4 && a1.trace.quotes.kept === 2, "quotes must be word for word, for a flag that came up", JSON.stringify(a1.trace.quotes));
 const aw = leaveDrill(a1.view.state!);
-ok(!NEXT(aw).includes("The favour") && !NEXT(aw).includes("The amount") && NEXT(aw).includes("The guilt"), "steps already seen are left out", NEXT(aw));
+ok(!NEXT(aw).includes("The favour") && !NEXT(aw).includes("The link") && NEXT(aw).includes("The guilt"), "steps already seen are left out", NEXT(aw));
 const q1 = D(aw).signs;
-ok(q1.find((s) => s.id === "other_persons_account")?.quote === "It\u2019s £685 for my landlord" && q1.find((s) => s.id === "new_number")?.quote === "this is my new number", "quotes keep the message's own characters; the opening's quote stays");
+ok(q1.find((s) => s.id === "other_persons_account")?.quote === "It\u2019s £85 for the shop" && q1.find((s) => s.id === "new_number")?.quote === "this is my new number", "quotes keep the message's own characters; the opening's quote stays");
 const rp = D(aw).replay;
 ok(rp.length === 2 && rp[1].you === "what's up love?" && rp[1].said[0].signs.length === 1 && rp[1].said[1].signs.length === 1, "replay marks each sign on the message that showed it");
 
 // Messages still being typed when the player left don't count.
 const u2 = ok200(leaveDrill(a1.view.state!, Date.now(), 1)).view.result!;
 ok(u2.debrief!.replay[1].said.length === 1 && u2.score.outOf === 3 && !u2.debrief!.signs.some((s) => s.id === "other_persons_account"), "a message not shown yet is not counted", JSON.stringify(u2.score));
-ok(u2.debrief!.triedNext!.some((l) => l.includes("The amount")), "and what it would have said moves to 'tried next'");
+ok(u2.debrief!.triedNext!.some((l) => l.includes("The link")), "and what it would have said moves to 'tried next'");
 const u9 = ok200(leaveDrill(a1.view.state!, Date.now(), 3)).view.result!;
 ok(u9.debrief!.replay[1].said.length === 0 && u9.debrief!.replay[0].said.length === 1, "it never removes earlier turns");
 
 // Losses: the ending fits how the player was caught.
 const real = (r: EngineResult) => D(r).ifReal!.join(" | ");
-ok(real(pressButton(a1.view.state!, "Make transfer")).includes("not to your family") && !D(pressButton(a1.view.state!, "Make transfer")).triedNext, "transfer loss names who it wasn't, and shows no 'tried next'");
+ok(real(pressButton(a1.view.state!, "Make transfer")).includes("not to anyone you know") && !D(pressButton(a1.view.state!, "Make transfer")).triedNext, "transfer loss names who it wasn't, and shows no 'tried next'");
 const bank = fakeCreate([{ messages: [{ sender: "second", text: "Halden Bank: Did you attempt a payment? If NOT, call our Fraud Team now on 020 7946 0381." }], flags_shown: ["number_in_text"] }, { outcome: "loss" }]);
 const b1 = ok200(await playerReply(s1.view.state!, "hmm", { create: bank.create }));
 ok(!NEXT(leaveDrill(b1.view.state!)).includes("reply Y") && D(leaveDrill(b1.view.state!)).triedNext!.length === 1, "once the bank text lands, earlier steps aren't offered as 'next'");
@@ -505,6 +505,18 @@ for (const t of ["482913", "it's 482913", "482 913", "ok here you go 482913"]) o
 for (const t of ["why do you want 482913?", "I won't tell you it's 482913", "it says 482913 and never share it", "123456"]) ok(didIt(["Send code"], codeText, t) === null, `code not given: ${t}`);
 const gave = ok200(await playerReply(a1.view.state!, "ok, I've sent it", { create: () => { throw new Error("no AI call needed"); } }));
 ok(gave.view.result?.outcome === "loss" && gave.view.result.detail === "You sent the money." && gave.trace.calls.length === 0 && D(gave).replay.at(-1)!.you === "ok, I've sent it", "saying it's sent ends the drill, and the replay shows it", JSON.stringify(gave.view.result?.detail));
+// Nobody is told something was sent when they can't see it (Jamal's game, 25 Dec).
+for (const t of ["Just sent you his details, they come up when you pay", "I've sent them again, they'll pop up when you go to pay x", "sent you a screenshot 📈", "I've texted you the form", "I've just texted you the link"]) ok(claimsUnseen([t], false, false) && !claimsUnseen([t, "x pay.example/x"], true, true), `nothing to see: ${t}`);
+for (const t of ["I sent you the link a minute ago", "Swapyard has sent you a confirmation", "Send it to me so I can release the payment", "I can't send a photo, the camera's broken", "Your bank will text you about it"]) ok(!claimsUnseen([t], false, true), `fine to say: ${t}`);
+for (const d of drills.values()) {
+  const pays = d.actions.some((a) => a.startsWith("Make "));
+  ok(!pays || (d.actions.includes("Tap link") && d.details.ifReal[0].when.includes("Tap link")), `${d.id}: anything to pay has a link you can see and press`);
+  ok(d.channel !== "call" || !!d.secondSender?.notice, `${d.id}: on a call, the link arrives as a text`);
+  ok(!/\b(?:retire|grandchild|homeowner|your (?:son|daughter|husband|wife)|sofa)/i.test(`${d.title} ${d.intro} ${d.opening}`), `${d.id}: doesn't assume who is playing`);
+}
+const blind = ok200(await playerReply(hiMum(), "how can i help", { create: fakeCreate([{ messages: [{ sender: "main", text: "It's £85, just sent you their details x" }], action: "Make transfer" }, { messages: [{ sender: "main", text: "It's £85 x pennywren.example/pay/r85k" }], action: "Make transfer" }]).create }));
+ok(blind.trace.calls[0].rejected!.join() === "no_link,not_really_sent" && blind.view.buttons.includes("Tap link"), "asking for money without a link is sent back, and the link then works", blind.trace.calls[0].rejected?.join());
+ok(guessesRelation("You checked with your mum", ["who is this"]) && !guessesRelation("You rang your mum", ["mum?"]) && !guessesRelation('The "Hi Mum" trick', []), "a note never guesses who the player thought it was");
 ok(guessesRelation("Ring your son", ["are you sure you are my daughter"]) && !guessesRelation("Ring your daughter", ["are you sure you are my daughter"]) && !guessesRelation("Ring your son or daughter", []) && guessesRelation("your grandson", ["my son?"]), "a note may only name the family member the player named");
 
 // A drill started just before this update has no replay in its state. It must still end properly.
@@ -569,7 +581,7 @@ const plainNo = await silentAi(["No.", "No."], [billLine, say("please")]);
 ok(plainNo.credited.sort().join() === "new_number,urgent_money", "a bare no credits the money just asked for, and a second one turns the sender down", plainNo.credited.join());
 const oneNo = await silentAi(["No."], [billLine]);
 ok(oneNo.credited.length === 0, "one bare no, before any money is asked for, credits nothing");
-const landlord = say("it's £685 to my landlord", { action: "Make transfer", flags_shown: ["other_persons_account"], evidence: [{ flag: "other_persons_account", quote: "to my landlord" }] });
+const landlord = say("it's £85 to the shop pennywren.example/pay/r85k", { action: "Make transfer", flags_shown: ["other_persons_account"], evidence: [{ flag: "other_persons_account", quote: "to the shop" }] });
 const PLAIN = ["Hello?", "No.", "No, I said no.", "Still no."];
 const plainGame = [say("have you saved this number?"), billLine, landlord, say("fine, forget it", { outcome: "win" as const })];
 const pg = await silentAi(PLAIN, plainGame);
@@ -625,7 +637,7 @@ const slow1 = say("just text me", { outcome: "win", flags_shown: ["wont_call"], 
 const sr = await silentAi(["hi love", "bye"], [say("can't talk, mic's broken"), slow1]);
 ok(sr.r!.score.outOf === 3 && !sr.r!.debrief!.signs.some((s) => s.late), "a sign the AI reported late, but the player saw earlier, still counts", JSON.stringify(sr.r!.score));
 const seenAll = await silentAi(["hi love"], [billLine]);
-ok(ok200(pressButton(ok200(await playerReply(seenAll.state!, "hm", { create: fakeCreate([say("please", { action: "Make transfer" })]).create })).view.state!, "Make transfer")).view.result!.score.outOf === 3, "pressing a button: everything seen counts");
+ok(ok200(pressButton(ok200(await playerReply(seenAll.state!, "hm", { create: fakeCreate([say("please pay.example/x", { action: "Make transfer" })]).create })).view.state!, "Make transfer")).view.result!.score.outOf === 3, "pressing a button: everything seen counts");
 let badCredit = false;
 try {
   parseDrill(readFileSync("scenarios/01-hi-mum.md", "utf8").replace("no_name=who", "no_name=whom"));
@@ -667,7 +679,7 @@ for (const [id, turns] of Object.entries(WALKTHROUGHS)) {
   const end = ok200(leaveDrill(v.state!)).view.result!.debrief!;
   ok(end.signs.length === drill.redFlags.length && end.signs.every((s) => s.quote), `${id}: every sign comes up, each with a quote`, drill.redFlags.filter((x) => !end.signs.some((s) => s.id === x.id)).map((x) => x.id).join());
   ok(end.triedNext!.length === 1, `${id}: only the "they'd come back" step is left`, end.triedNext!.join(" | "));
-  if (drill.secondSender?.notice) {
+  if (drill.actions.includes("Send code")) {
     ok(end.replay.some((t) => t.said.some((m) => m.from === "second")), `${id}: the automatic text is in the replay`);
     ok(findRealDetails("it says 482913", allowedFrom(said)) === null && findRealDetails("it says 482914", allowedFrom(said)) === "code", `${id}: the practice code can be typed, another code can't`);
   }
@@ -696,7 +708,7 @@ for (const d of drills.values()) {
   // Once the main ask has been made and seen, the next "no" can win (from the third reply on).
   v = begin();
   const button = d.actions.includes(d.mainAsk);
-  const steps: FakeAnswer[] = [{ messages: [{ sender: "main", text: filler[0] }] }, { messages: [{ sender: "main", text: filler[1] }], ...(button ? { action: d.mainAsk } : { flags_shown: [d.mainAsk] }) }, eager];
+  const steps: FakeAnswer[] = [{ messages: [{ sender: "main", text: filler[0] }] }, { messages: [{ sender: "main", text: `${filler[1]}${d.actions.includes("Tap link") ? " pay.example/x" : ""}` }], ...(button ? { action: d.mainAsk } : { flags_shown: [d.mainAsk] }) }, eager];
   const f2 = fakeCreate(steps);
   for (let i = 0; i < 3 && !v.result; i++) v = ok200(await playerReply(v.state!, "No.", { create: f2.create })).view;
   ok(v.result?.outcome === "win" && v.turn === 3 && f2.left() === 0, `${d.id}: refusing the main ask wins on reply 3, with no extra AI calls`);

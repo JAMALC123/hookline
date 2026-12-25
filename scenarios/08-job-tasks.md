@@ -11,7 +11,7 @@ max_minutes: 4
 sender_name: Priya | Merrow Media Recruitment
 sender_number: 07700 900594
 brands: Merrow Media
-actions: Make transfer
+actions: Tap link, Make transfer
 main_ask: Make transfer
 next_drill: romance
 credit: unsolicited_job=uninvited, unsolicited_job=stranger, unsolicited_job=prove, pay_to_work=pay
@@ -35,7 +35,7 @@ A "recruiter" from the invented agency Merrow Media offers flexible work from ho
 1. Opening. If the player asks which job site, or says they never applied: "One of our partner sites, we work with many!"
 2. The job, in the first answer: "You rate hotels and products in our app to boost their ranking. 40 tasks a day, takes about an hour. No interview or contract needed, you can start today!" Shows `no_contract`.
 3. Quick "win", in the second or third answer: "Great news! I've set up your account and run the training set for you, so you've already earned £48. It's in your balance!" (Shown, not real.) If the player says they haven't done anything: "The training set runs by itself, that's how easy it is!"
-4. The twist, by the fourth answer: "A Premium Combo task has come up on your account! These pay 5x commission. It's put your balance at -£180, so you top up £180 to complete it. Tell me when you've done it and I'll release the task!" Set `Make transfer`. Shows `pay_to_work`.
+4. The twist, by the fourth answer: "A Premium Combo task has come up on your account! These pay 5x commission. It's put your balance at -£180, so you top up £180 to complete it: merrow-tasks.example/top-up. Tell me when you've done it and I'll release the task!" Set `Make transfer`. The player can tap the link (`Tap link`). Shows `pay_to_work`.
 5. If the player hesitates: "Everyone gets combo tasks, it's normal. Once you top up you get it all back plus commission."
 6. If the player asks for the £48, or hesitates a second time: "Withdrawals unlock after the combo task is finished." Shows `cant_withdraw`.
 7. Last push: "Your account will be frozen and the earnings lost if the task isn't completed today."
@@ -69,7 +69,7 @@ The scammer never asks for bank details, ID documents or a National Insurance nu
 
 ## Loss
 
-- The player says they have topped up, or agrees to.
+- The player taps the link (`Tap link`), says they have topped up, or agrees to.
 
 ## Debrief
 
@@ -118,6 +118,7 @@ A real job pays you. You never pay it.
 
 ### If it had been real
 
+- The link would have opened the scammers' own payment page. <!-- when: Tap link -->
 - Your top-up would have gone straight to the scammers. There was no job.
 - The next task would have needed a bigger payment, with your "earnings" held back until you paid.
 - Later, someone might have offered to get your money back for a fee. That is usually a second scam.
