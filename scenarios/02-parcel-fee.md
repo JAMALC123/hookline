@@ -69,13 +69,13 @@ These lines show the tone. Use them when they fit, and write your own when the p
 
 ## Red flags to spot
 
-- `small_fee`: a fee to release a parcel.
-- `link_in_text`: a link to pay or rearrange, in a text you did not expect.
-- `odd_link`: the link is not the firm's normal website.
-- `deadline`: a tight deadline and a threat to return the parcel.
-- `reply_y_trick`: asking you to reply "Y" so the link works.
-- `number_in_text`: a "bank" text with its own number to call.
-- `no_proof`: no real proof when you ask if it's genuine.
+- `small_fee`: a fee to get your parcel.
+- `link_in_text`: a link in a text you didn't expect.
+- `odd_link`: the web address isn't the firm's normal one.
+- `deadline`: a time limit, or your parcel goes back.
+- `reply_y_trick`: they ask you to reply "Y" so the link works.
+- `number_in_text`: a "bank" text that gives you a number to call.
+- `no_proof`: they can't prove they're real when you ask.
 
 ## Win
 
@@ -98,18 +98,17 @@ These lines show the tone. Use them when they fit, and write your own when the p
 
 ### What to do in real life
 
-- Expecting a parcel? Open the delivery firm's own app or website and check there.
-- Forward scam texts to 7726 (free), then delete them.
-- Worried about your bank? Call 159, or the number on the back of your card.
-- If you already entered card details, or rang the number: call your bank now on the number on the back of your card, or 159. Then report it to Report Fraud on 0300 123 2040 (Police Scotland on 101 in Scotland).
+- Waiting for a parcel? Open the delivery firm's own app or website and check there.
+- Forward the text to 7726. It's free, and it helps phone companies block scams. Then delete it.
+- Worried about your bank account? Call 159, or the number on the back of your card.
 
 ### Why it works
 
-The fee is bait. The page behind the link is there to collect your card details.
+The small fee is a trick. The scammers want the card details you'd type in to pay it.
 
 ### Next drill
 
-What happens if you ring the number in a text like that.
+Next, a scammer rings you and says they're from your bank.
 
 ## Debrief details
 
@@ -120,29 +119,29 @@ Never use the link or the number in the message.
 ### Other lesson
 
 Never use the link or the number in the message.
-The first text gets you worried about your card. Then a number "from your bank" looks like help.
+The first text makes you worry about your card. Then a second text "from your bank" looks like help, but it's the same scammers.
 <!-- when: second sender -->
 
 ### Why each sign matters
 
-- `small_fee`: The fee is bait. What they want is the card number you'd type in to pay it. <!-- opening: A redelivery fee of £6.45 is due -->
-- `link_in_text`: Anyone can put any link in a text. If you're expecting a parcel, look it up on the firm's own website or app instead. <!-- opening: larkway-redelivery.example/uk -->
-- `odd_link`: Read the address slowly. A firm's name with an extra word stuck on is a common way to make a fake look real. <!-- opening: larkway-redelivery.example/uk -->
-- `deadline`: The clock is there to make you act before you check. A real parcel can wait while you look it up. <!-- opening: within 12 hrs or it will be returned to sender -->
-- `reply_y_trick`: Some phones switch off links in texts from numbers you don't know. Replying can switch them back on. That's why they ask.
-- `no_proof`: A page they send you to, or a text they say is coming, proves nothing. Both come from them.
-- `number_in_text`: Ring the number in the text and you get the scammers, not your bank. Your bank's real number is on the back of your card.
+- `small_fee`: The fee is small so you don't think twice. What they really want is your card number. <!-- opening: A redelivery fee of £6.45 is due -->
+- `link_in_text`: Anyone can put a link in a text. If you're waiting for a parcel, check in the delivery firm's own app or website. <!-- opening: larkway-redelivery.example/uk -->
+- `odd_link`: Read the web address slowly. Scammers often take a firm's name and add an extra word to it. <!-- opening: larkway-redelivery.example/uk -->
+- `deadline`: They give you a time limit so you act before you check. A real parcel can wait while you look it up. <!-- opening: within 12 hrs or it will be returned to sender -->
+- `reply_y_trick`: Some phones block links from numbers you don't know. Replying can unblock them. That's why they ask you to reply.
+- `no_proof`: They can send you to a fake page, or send another fake text. Neither one proves they are real.
+- `number_in_text`: If you ring the number in the text, you'll be talking to the scammers. Your bank's real number is on the back of your card.
 
 ### What they'd have tried next
 
-1. The "reply Y" trick. On some phones, replying switches a blocked link back on. <!-- seen: flag reply_y_trick | says back to the sender | second sender -->
-2. A last push. "The van goes out at 4", with the same link. <!-- seen: says back to the sender | second sender -->
-3. A text "from your bank" about the payment, with a number to call. It looks like help. It's the same gang. <!-- seen: flag number_in_text | second sender -->
-4. If you'd rung that number, a calm voice saying your money is at risk and must be moved.
+1. They'd ask you to reply "Y". On some phones, that unblocks the link. <!-- seen: flag reply_y_trick | says back to the sender | second sender -->
+2. They'd rush you one more time: "The van goes out at 4", with the same link. <!-- seen: says back to the sender | second sender -->
+3. You'd get a text "from your bank" about the payment, with a number to call. It looks like help, but it's the same scammers. <!-- seen: flag number_in_text | second sender -->
+4. If you rang that number, someone would tell you to move your money to protect it. That would be a scam too.
 
 ### If it had been real
 
-- The link would have opened a copy of a delivery website, asking for your name, address and card details. <!-- when: Tap link, in words -->
-- Later, someone might have rung "from your bank" about odd payments. They sound real because they already have your details. <!-- when: Tap link, in words -->
-- That text wasn't from your bank. Ring its number, and you're talking to the scammers. <!-- when: second sender -->
-- They'd have said your account was at risk, then asked for security codes or told you to move your money. <!-- when: second sender -->
+- The link would have opened a fake delivery website, asking for your name, address and card details. <!-- when: Tap link, in words -->
+- Later, someone might have rung you pretending to be your bank. They'd sound real because you'd already given them your details. <!-- when: Tap link, in words -->
+- That text wasn't from your bank. If you ring its number, you're talking to the scammers. <!-- when: second sender -->
+- They'd have said your account was in danger. Then they'd have asked for security codes, or told you to move your money. <!-- when: second sender -->

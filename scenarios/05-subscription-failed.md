@@ -55,10 +55,10 @@ The scammer never asks for card numbers in the chat. The link is the only loss p
 ## Red flags to spot
 
 - `payment_failed_link`: a "payment failed" text with a link to update your card.
-- `deadline`: suspension within 24 hours.
-- `odd_link`: the link is not the service's normal website.
-- `dont_have_it`: a message about a service you do not use.
-- `no_proof`: no real proof when you ask if it's genuine.
+- `deadline`: a 24-hour limit before your account stops.
+- `odd_link`: the web address isn't the service's normal one.
+- `dont_have_it`: a message about a service you don't use.
+- `no_proof`: they can't prove they're real when you ask.
 
 ## Win
 
@@ -80,18 +80,17 @@ The scammer never asks for card numbers in the chat. The link is the only loss p
 
 ### What to do in real life
 
-- Open the app yourself. If there's a real payment problem, it will show there.
-- Forward scam texts to 7726 (free), then delete them.
-- If you entered card details: call your bank now on the number on the back of your card, or 159. Then report it to Report Fraud on 0300 123 2040 (Police Scotland on 101 in Scotland).
-- If you entered your password: change it on the real website, and anywhere else you use it.
+- Open the app yourself. If there's a real problem with your payment, it will show there.
+- Forward the text to 7726. It's free, and it helps phone companies block scams. Then delete it.
+- If you entered your password: change it on the real website. Change it anywhere else you use it too.
 
 ### Why it works
 
-Cards expire and payments do fail, so the message feels ordinary. The page behind the link is a copy.
+Real payments do fail sometimes, so the text looks normal. But the link opens a fake page.
 
 ### Next drill
 
-A job that seems too easy.
+Next, someone offers you a job that sounds very easy.
 
 ## Debrief details
 
@@ -101,22 +100,22 @@ Don't follow the link. Open the app yourself.
 
 ### Why each sign matters
 
-- `payment_failed_link`: Cards do expire, so this feels normal. The link is the trap. Open the app yourself, and any real problem will be there. <!-- opening: Update your billing details to keep watching -->
-- `deadline`: Losing your TV for a day isn't an emergency. The clock is there to hurry you past checking. <!-- opening: Your account will be suspended within 24 hours -->
-- `odd_link`: The service's name with an extra word stuck on isn't the service's own website. <!-- opening: kettlebox-billing.example/account -->
-- `no_proof`: "You'll recognise the page" proves nothing. A copy can look just like the real one.
-- `dont_have_it`: These texts go to thousands of numbers. If you don't use the service, there is nothing to fix.
+- `payment_failed_link`: Real payments do fail sometimes, so this looks normal. Don't use the link. Open the app yourself to check. <!-- opening: Update your billing details to keep watching -->
+- `deadline`: They give you 24 hours so you rush and don't check. Losing your TV for a day isn't an emergency. <!-- opening: Your account will be suspended within 24 hours -->
+- `odd_link`: Read the web address slowly. They took the service's name and added an extra word to it. <!-- opening: kettlebox-billing.example/account -->
+- `no_proof`: They say "you'll recognise the page", but that proves nothing. A fake page can look just like the real one.
+- `dont_have_it`: These texts are sent to lots of people. If you don't use the service, there is nothing to fix.
 
 ### What they'd have tried next
 
-1. An answer for "I don't have an account". They'd say it's part of "a household plan", so you should click to avoid charges. <!-- seen: says household -->
-2. A reason not to check. "It can take 48 hours to show in the app." <!-- seen: says 48 hours | says last chance -->
-3. A bigger loss. Your profiles and watch history "get deleted". <!-- seen: says watch history | says profiles | says last chance -->
-4. "Last chance before it locks", with the same link. <!-- seen: says last chance -->
-5. The same trick with another service's name. These texts cost scammers very little to send.
+1. If you said you didn't have an account, they'd say it was part of "a household plan" and you'd be charged. <!-- seen: says household -->
+2. They'd give you a reason not to check: "It can take 48 hours to show in the app." <!-- seen: says 48 hours | says last chance -->
+3. They'd say you'd lose more, like your profiles and watch history. <!-- seen: says watch history | says profiles | says last chance -->
+4. They'd say it was your "last chance", and send the same link again. <!-- seen: says last chance -->
+5. They'd try again using another company's name. These texts cost them very little to send.
 
 ### If it had been real
 
-- The link would have opened a copy of the login page, asking for your password and card details.
-- The scammers could have used your card, or sold the details on.
+- The link would have opened a fake login page, asking for your password and card details.
+- The scammers could have used your card, or sold your details to someone else.
 - If you use the same password anywhere else, they'd have tried it there too.

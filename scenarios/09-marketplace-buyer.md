@@ -60,11 +60,11 @@ The player shares it by typing the practice code. The scammer never asks for ban
 
 ## Red flags to spot
 
-- `off_platform`: asks to move the chat or payment off the marketplace.
-- `no_viewing`: pays full price without seeing the item.
+- `off_platform`: they want to leave the marketplace app to chat or pay.
+- `no_viewing`: they pay full price without seeing the item.
 - `payment_link`: a link to "receive" your money.
-- `code_request`: asks you to share a code sent to your phone.
-- `pressure`: guilt or threats when you slow down.
+- `code_request`: they ask for a code sent to your phone.
+- `pressure`: they use guilt or threats when you slow down.
 
 ## Win
 
@@ -86,51 +86,50 @@ The player shares it by typing the practice code. The scammer never asks for ban
 
 ### What to do in real life
 
-- Keep the chat and the payment on the marketplace's own app.
-- Check for the money in the app or your bank account, never from a link.
+- Keep the chat and the payment inside the marketplace's own app.
+- To see if you've been paid, open the real app or your bank account. Don't use a link.
 - Never share a code sent to your phone, whoever asks.
-- If you entered card or bank details: call your bank now on the number on the back of your card, or 159. Then report it to Report Fraud on 0300 123 2040 (Police Scotland on 101 in Scotland).
-- If you shared a code: change your password and turn on two-step verification now. If money was involved, call your bank on the number on the back of your card, or 159.
+- If you shared a code: change your password now. Then turn on two-step login, so a password isn't enough to get in.
 
 ### Why it works
 
-You're getting money, not paying it, so it feels low-risk. The code sounds like a normal security step.
+You think you're being paid, so you're less careful. The code sounds like a normal security check.
 
 ### Next drill
 
-A surprise refund, by text.
+Next, a text says you're owed money by the tax office.
 
 ## Debrief details
 
 ### Remember
 
-A code sent to your phone is for you alone.
+A code sent to your phone is only for you.
 
 ### Other lesson
 
 You never need a link to get paid.
-You're getting money, not paying it, so it feels low-risk. The page behind the link asks for your card or bank details.
+You think you're being paid, so you're less careful. But the link opens a page that asks for your card or bank details.
 <!-- when: Tap link, no code_request -->
 
 ### Why each sign matters
 
-- `off_platform`: The marketplace can only protect you inside its own app. That's why they want you out of it. <!-- opening: Can we chat here instead -->
-- `no_viewing`: Real buyers want to see a bike, or at least ask about it. This one isn't interested in the bike. <!-- opening: no need to view -->
-- `payment_link`: You never need to click a link to receive money. Look in the real app or your own bank account instead.
-- `code_request`: That code is a key to your account. It came because they were trying to get in. The text even says never to share it.
-- `pressure`: Guilt is a tool. An honest buyer can wait while you check.
+- `off_platform`: The marketplace can only help you if you stay in its app. That's why they want you to leave it. <!-- opening: Can we chat here instead -->
+- `no_viewing`: Most real buyers want to see a bike, or ask about it. This one didn't care about the bike. <!-- opening: no need to view -->
+- `payment_link`: You never need to tap a link to get paid. Check in the real app, or in your bank account.
+- `code_request`: The code lets someone into your account. You got it because they were trying to log in as you.
+- `pressure`: They try to make you feel guilty so you stop checking. An honest buyer can wait.
 
 ### What they'd have tried next
 
-1. A fake payment. "Done! Click here to receive your funds." <!-- seen: flag payment_link | button Tap link | flag code_request -->
-2. The code. They'd try to get into your account, which sends a code to your phone. Then they'd ask you for it. <!-- seen: flag code_request | button Send code | second sender -->
-3. The guilt. "I've already paid, I'm trusting you here", then a threat to report you. <!-- seen: flag pressure | says report you | says trusting you -->
-4. Another seller. There was no payment and no courier. They wanted your account or your bank details, not your bike.
+1. They'd pretend to pay: "Done! Click here to receive your funds." <!-- seen: flag payment_link | button Tap link | flag code_request -->
+2. They'd try to get into your account, which sends a code to your phone. Then they'd ask you for the code. <!-- seen: flag code_request | button Send code | second sender -->
+3. They'd make you feel guilty: "I've already paid, I'm trusting you here." Then they'd threaten to report you. <!-- seen: flag pressure | says report you | says trusting you -->
+4. They'd move on to another seller. They never wanted your bike. They wanted your account or your bank details.
 
 ### If it had been real
 
-- The link would have opened a fake payment page, asking for your card or bank details so you could "receive" the money. <!-- when: Tap link -->
-- With your card or bank details, the scammers could have tried to take money, not send it. <!-- when: Tap link -->
+- The link would have opened a fake payment page, asking for your card or bank details. <!-- when: Tap link -->
+- With those details, the scammers could have tried to take money from you. <!-- when: Tap link -->
 - The code would have let the scammer into your account, or approved something in your name. <!-- when: Send code, in words -->
-- They could have locked you out and used your account to trick other people. <!-- when: Send code, in words -->
+- They could have locked you out, then used your account to trick other people. <!-- when: Send code, in words -->
 - There was never a payment for the bike.

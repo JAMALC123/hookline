@@ -3,6 +3,7 @@
 // listens when it's the player's turn, and subtitles run along the bottom. Speech itself is in lib/spot/voice.ts.
 import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from "react";
 import { listen, NUDGE_MS, spokenReply } from "@/lib/spot/voice";
+import { overText } from "@/lib/spot/ui";
 import { Avatar, CallTime, Composer, Conversation, PracticeStrip, RoundButton, TextNotice } from "./phone";
 
 type Mic = "on" | "resting" | "blocked";
@@ -76,7 +77,7 @@ export default function VoiceCall(props: Omit<React.ComponentProps<typeof Conver
 
   return (
     <div className="relative flex min-h-0 flex-1 flex-col spot-night text-white">
-      <PracticeStrip onQuit={onQuit}>{over ? " Drill over" : ` ${s.repliesLeft} ${s.repliesLeft === 1 ? "reply" : "replies"} left`}</PracticeStrip>
+      <PracticeStrip onQuit={onQuit} repliesLeft={over ? null : s.repliesLeft} />
       {news && drill.secondSender && <TextNotice name={drill.secondSender.name} text={news.text} onOpen={() => onSwitch("second")} />}
 
       <div className="flex shrink-0 flex-col items-center px-6 pt-4 text-center">
@@ -100,7 +101,10 @@ export default function VoiceCall(props: Omit<React.ComponentProps<typeof Conver
 
       <div className="shrink-0 bg-indigo-950 p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] text-center">
         {over ? (
-          <button type="button" className="btn-primary w-full" onClick={onSeeResult}>See how you did</button>
+          <div role="status">
+            <p className="mb-3 text-lg font-bold leading-snug">{overText(s.result!.reason, s.repliesLeft)}</p>
+            <button type="button" className="btn-primary w-full" onClick={onSeeResult}>See how you did</button>
+          </div>
         ) : (
           <>
             {s.error ? (

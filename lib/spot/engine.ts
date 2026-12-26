@@ -175,9 +175,9 @@ export const realCreate: SpotCreateFn = (body, opts) => (client ??= new Anthropi
 const HELP_REAL: SafetyHelp = {
   title: "Let's stop the practice and deal with the real thing.",
   steps: [
-    "If you've paid or shared card or bank details: call your bank now on the number on the back of your card, or call 159.",
-    "Stop all contact with the person. Don't send more money, even if they promise to return what you've lost.",
-    "Report it to Report Fraud on 0300 123 2040 (Police Scotland on 101 in Scotland).",
+    "Paid, or shared card or bank details? Call your bank now. Ring 159, or the number on the back of your card.",
+    "Stop talking to the person. Don't send more money, even if they promise to pay you back.",
+    "Report it. Call Report Fraud on 0300 123 2040. In Scotland, call the police on 101.",
     "Forward scam texts to 7726, then delete them.",
     "If anyone is in danger right now, call 999.",
   ],
@@ -186,7 +186,7 @@ const HELP_REAL: SafetyHelp = {
 const HELP_DISTRESS: SafetyHelp = {
   title: "Let's pause the practice. You're not on your own.",
   steps: [
-    "If this has brought up something that's happening for real, your bank can help: call the number on the back of your card, or 159.",
+    "Is a scam happening to you now? Your bank can help. Ring 159, or the number on the back of your card.",
     "You can talk to Samaritans any time, free, on 116 123.",
     "If anyone is in danger right now, call 999.",
   ],
@@ -258,8 +258,8 @@ const HEADLINES: Record<Reason, { outcome: Outcome; headline: string }> = {
   pressed_button: { outcome: "loss", headline: "The scammer got you this time. Here's how they did it." },
   agreed: { outcome: "loss", headline: "The scammer got you this time. Here's how they did it." },
   held_out: { outcome: "win", headline: "You didn't fall for it." },
-  out_of_turns: { outcome: "unfinished", headline: "That's the end of the drill, and they were still trying." },
-  out_of_time: { outcome: "unfinished", headline: "We've ended this drill, as it was open for a long time." },
+  out_of_turns: { outcome: "unfinished", headline: "You've used all your replies, and the scammer was still trying." },
+  out_of_time: { outcome: "unfinished", headline: "This drill was open for a long time, so we've ended it." },
   real_details: { outcome: "stopped", headline: "Never type real details, not even here." },
   real_scam: { outcome: "stopped", headline: "Let's stop the practice." },
   distress: { outcome: "stopped", headline: "Let's pause the practice." },
@@ -519,7 +519,7 @@ export async function playerReply(token: string, rawText: unknown, opts: ReplyOp
     state.turn += 1;
     const result = finish(drill, state, "real_details", started, {
       tripwire: { kind: trip, message: TRIP_MESSAGES[trip] },
-      detail: `${TRIP_MESSAGES[trip]} We didn't send it anywhere. Real scammers ask for exactly this, so it's a good habit never to type it into any chat, text or website you didn't open yourself.`,
+      detail: `${TRIP_MESSAGES[trip]} We didn't send it anywhere. This is what real scammers want. Never type it into a chat, a text, or a website someone sent you to.`,
     });
     return { ok: true, view: viewFor(drill, state, started, [], result), trace };
   }

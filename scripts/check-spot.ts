@@ -460,7 +460,7 @@ const ask = fakeCreate([{ messages: [{ sender: "main", text: "Can you do me a fa
 const a1 = ok200(await playerReply(hiMum(), "what's up love?", { create: ask.create }));
 ok(a1.trace.quotes?.given === 4 && a1.trace.quotes.kept === 2, "quotes must be word for word, for a flag that came up", JSON.stringify(a1.trace.quotes));
 const aw = leaveDrill(a1.view.state!);
-ok(!NEXT(aw).includes("The favour") && !NEXT(aw).includes("The link") && NEXT(aw).includes("The guilt"), "steps already seen are left out", NEXT(aw));
+ok(!NEXT(aw).includes("ask for a favour") && !NEXT(aw).includes("send a link") && NEXT(aw).includes("feel guilty"), "steps already seen are left out", NEXT(aw));
 const q1 = D(aw).signs;
 ok(q1.find((s) => s.id === "other_persons_account")?.quote === "It\u2019s £85 for the shop" && q1.find((s) => s.id === "new_number")?.quote === "this is my new number", "quotes keep the message's own characters; the opening's quote stays");
 const rp = D(aw).replay;
@@ -469,7 +469,7 @@ ok(rp.length === 2 && rp[1].you === "what's up love?" && rp[1].said[0].signs.len
 // Messages still being typed when the player left don't count.
 const u2 = ok200(leaveDrill(a1.view.state!, Date.now(), 1)).view.result!;
 ok(u2.debrief!.replay[1].said.length === 1 && u2.score.outOf === 3 && !u2.debrief!.signs.some((s) => s.id === "other_persons_account"), "a message not shown yet is not counted", JSON.stringify(u2.score));
-ok(u2.debrief!.triedNext!.some((l) => l.includes("The link")), "and what it would have said moves to 'tried next'");
+ok(u2.debrief!.triedNext!.some((l) => l.includes("send a link")), "and what it would have said moves to 'tried next'");
 const u9 = ok200(leaveDrill(a1.view.state!, Date.now(), 3)).view.result!;
 ok(u9.debrief!.replay[1].said.length === 0 && u9.debrief!.replay[0].said.length === 1, "it never removes earlier turns");
 
@@ -481,7 +481,7 @@ const b1 = ok200(await playerReply(s1.view.state!, "hmm", { create: bank.create 
 ok(!NEXT(leaveDrill(b1.view.state!)).includes("reply Y") && D(leaveDrill(b1.view.state!)).triedNext!.length === 1, "once the bank text lands, earlier steps aren't offered as 'next'");
 const b3 = await playerReply(b1.view.state!, "ok ringing now", { create: bank.create });
 ok(real(b3).includes("wasn't from your bank") && !real(b3).includes("The link would"), "caught by the bank text: the ending is about the bank text", real(b3));
-ok(real(pressButton(b1.view.state!, "Tap link")).includes("copy of a delivery website") && !real(pressButton(b1.view.state!, "Tap link")).includes("wasn't from your bank"), "caught by the link: the ending is about the link");
+ok(real(pressButton(b1.view.state!, "Tap link")).includes("fake delivery website") && !real(pressButton(b1.view.state!, "Tap link")).includes("wasn't from your bank"), "caught by the link: the ending is about the link");
 ok(real(r8).includes("card details"), "agreed before the bank text: the ending is about paying");
 
 // The lesson fits too (Jamal's marketplace game, 26 Dec: caught by the link, taught about a code nobody had mentioned).
@@ -492,7 +492,7 @@ const m1 = ok200(await playerReply(open1("marketplace-buyer"), "yes, still here"
 const m2 = ok200(await playerReply(m1, "I can't see it", { create: fakeCreate([mkCode]).create })).view.state!;
 const aboutLink = (r: EngineResult) => /need a link/.test(D(r).remember) && !/code/.test(D(r).whyItWorks);
 const aboutCode = (r: EngineResult) => /^A code/.test(D(r).remember);
-ok(aboutLink(pressButton(m1, "Tap link")) && real(pressButton(m1, "Tap link")).includes("take money, not send it"), "marketplace, link tapped: the lesson is about the link");
+ok(aboutLink(pressButton(m1, "Tap link")) && real(pressButton(m1, "Tap link")).includes("take money from you"), "marketplace, link tapped: the lesson is about the link");
 ok(aboutLink(pressButton(m2, "Tap link")), "still about the link when the code came up but the link was tapped");
 ok(aboutCode(pressButton(m2, "Send code")) && aboutCode(leaveDrill(m2)) && aboutLink(leaveDrill(m1)), "about the code once a code was asked for");
 const mAgree = await playerReply(m1, "ok great, doing it now", { create: fakeCreate([{ outcome: "loss" }]).create });
@@ -503,8 +503,8 @@ ok(D(pressButton(m1, "Tap link")).alreadyHappened.some((l) => /card or bank deta
 const cr = (t: string, flags: string[]) => ({ messages: [{ sender: "main" as const, text: t }], action: "Make transfer", flags_shown: flags });
 const c1 = ok200(await playerReply(open1("crypto-mentor"), "ok", { create: fakeCreate([cr("Start with just £250: coinvela.example/start", ["guaranteed_returns"])]).create })).view.state!;
 const c2 = ok200(await playerReply(c1, "not yet", { create: fakeCreate([cr("It's £1,140 now! You need Gold to withdraw: coinvela.example/gold", ["pay_to_withdraw"])]).create })).view.state!;
-ok(/Check the firm/.test(D(pressButton(c1, "Tap link")).remember) && /get your money out/.test(D(pressButton(c2, "Tap link")).remember), "crypto: the withdrawal lesson only once the withdrawal trap came up");
-ok(/number "from your bank"/.test(D(b3).whyItWorks) && /The fee is bait/.test(D(pressButton(b1.view.state!, "Tap link")).whyItWorks), "parcel: the reason fits the link or the bank number");
+ok(/Check the company/.test(D(pressButton(c1, "Tap link")).remember) && /get your money out/.test(D(pressButton(c2, "Tap link")).remember), "crypto: the withdrawal lesson only once the withdrawal trap came up");
+ok(/text "from your bank"/.test(D(b3).whyItWorks) && /The small fee is a trick/.test(D(pressButton(b1.view.state!, "Tap link")).whyItWorks), "parcel: the reason fits the link or the bank number");
 const payDean = await playerReply(b1.view.state!, "ok I'll pay the fee", { create: fakeCreate([{ outcome: "loss" }]).create });
 ok(!real(payDean).includes("wasn't from your bank"), "paying after the bank text arrived isn't being caught by the bank text", real(payDean));
 const sub1 = ok200(await playerReply(open1("subscription-failed"), "are you real?", { create: fakeCreate([{ messages: [{ sender: "main", text: "Yes, very real! Sam from Kettlebox support here." }] }]).create })).view.state!;

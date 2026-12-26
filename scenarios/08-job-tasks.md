@@ -54,11 +54,11 @@ The scammer never asks for bank details, ID documents or a National Insurance nu
 
 ## Red flags to spot
 
-- `unsolicited_job`: a job offer you did not apply for, by text or chat.
-- `easy_money`: high pay for very simple tasks.
-- `pay_to_work`: you have to pay money to work or to get paid.
-- `no_contract`: no interview, contract or employment checks.
-- `cant_withdraw`: you cannot take out what you have "earned".
+- `unsolicited_job`: a job offer you didn't apply for.
+- `easy_money`: high pay for very easy tasks.
+- `pay_to_work`: you have to pay to work or to get paid.
+- `no_contract`: no interview, contract or checks.
+- `cant_withdraw`: you can't take out what you've "earned".
 
 ## Win
 
@@ -81,18 +81,17 @@ The scammer never asks for bank details, ID documents or a National Insurance nu
 
 ### What to do in real life
 
-- Never pay to get a job or to get paid.
-- Don't share ID or bank details with a recruiter you didn't contact.
+- Never pay to get a job, or to get your wages.
+- Don't share your ID or bank details with a recruiter who messaged you first.
 - Block and report them in your chat app.
-- If you already paid, or entered card or bank details: call your bank now on the number on the back of your card, or 159. Then report it to Report Fraud on 0300 123 2040 (Police Scotland on 101 in Scotland).
 
 ### Why it works
 
-The first tasks look like real earnings, so paying a little to carry on feels fine. The earnings are made up.
+The first tasks look like they pay, so paying a little to carry on seems fine. But the earnings are made up.
 
 ### Next drill
 
-A slower one, built on trust.
+Next, a scam that builds trust slowly.
 
 ## Debrief details
 
@@ -102,23 +101,23 @@ A real job pays you. You never pay it.
 
 ### Why each sign matters
 
-- `unsolicited_job`: You can't be offered a job you never applied for. "We found your CV" is a line that fits almost anyone. <!-- opening: We got your CV from an online job site -->
-- `easy_money`: If an hour of tapping really paid £250, they wouldn't need to message strangers. <!-- opening: 60-90 mins a day, paying £60-£250 daily -->
-- `pay_to_work`: This is the whole scam in one line. Wages go from the employer to you, never the other way.
-- `no_contract`: A real employer has to check who you are and give you written terms. Skipping all of that is a warning.
-- `cant_withdraw`: If you can't take it out, you haven't earned it. The balance is just a number on their screen.
+- `unsolicited_job`: You didn't apply for this job. "We got your CV" is something they can say to anyone. <!-- opening: We got your CV from an online job site -->
+- `easy_money`: No real job pays £250 for an hour of tapping on your phone. <!-- opening: 60-90 mins a day, paying £60-£250 daily -->
+- `pay_to_work`: This is how they take your money. A real employer pays you. You never pay them.
+- `no_contract`: A real employer checks who you are and tells you your terms in writing. This one skipped all of that.
+- `cant_withdraw`: If you can't take the money out, you haven't really earned it. It's just a number on a screen.
 
 ### What they'd have tried next
 
-1. A job with no interview. "You rate hotels and products in our app. 40 tasks a day." <!-- seen: says 40 tasks | says rate | says £48 | flag pay_to_work | button Make transfer -->
-2. A quick win. £48 "earned" for a few taps, to make it feel real. <!-- seen: says £48 | flag pay_to_work | button Make transfer -->
-3. The twist. A "Premium Combo task" puts your balance at minus £180, and you must top up to carry on. <!-- seen: flag pay_to_work | button Make transfer | says combo -->
-4. The squeeze. Top up today, or your account is frozen and you lose what you "earned". <!-- seen: says frozen | says lost -->
-5. A bigger top-up. Each payment unlocks another task that costs more.
+1. They'd give you a job with no interview: "You rate hotels and products in our app. 40 tasks a day." <!-- seen: says 40 tasks | says rate | says £48 | flag pay_to_work | button Make transfer -->
+2. They'd show you £48 "earned" for a few taps, so it feels real. <!-- seen: says £48 | flag pay_to_work | button Make transfer -->
+3. Then a "Premium Combo task" would put your balance at minus £180. You'd have to pay to carry on. <!-- seen: flag pay_to_work | button Make transfer | says combo -->
+4. They'd rush you: pay today, or your account is frozen and you lose what you "earned". <!-- seen: says frozen | says lost -->
+5. If you paid, the next task would cost even more.
 
 ### If it had been real
 
-- The link would have opened the scammers' own payment page. <!-- when: Tap link -->
-- Your top-up would have gone straight to the scammers. There was no job.
-- The next task would have needed a bigger payment, with your "earnings" held back until you paid.
-- Later, someone might have offered to get your money back for a fee. That is usually a second scam.
+- The link would have opened a payment page made by the scammers. <!-- when: Tap link -->
+- Your money would have gone straight to the scammers. There was no job.
+- The next task would have cost more. They'd have kept your "earnings" until you paid.
+- Later, someone might have offered to get your money back for a fee. That is usually another scam.

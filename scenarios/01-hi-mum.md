@@ -60,7 +60,7 @@ The scammer never asks for bank details, card numbers or codes. The only way to 
 
 - `new_number`: someone close to you, on a number you don't know.
 - `no_name`: they never say their own name.
-- `wont_call`: they won't speak on the phone.
+- `wont_call`: they won't talk on the phone.
 - `urgent_money`: they need money urgently, today.
 - `other_persons_account`: the payment goes to someone else's name.
 - `cant_answer`: they dodge a question the real person could answer.
@@ -85,44 +85,43 @@ The scammer never asks for bank details, card numbers or codes. The only way to 
 
 ### What to do in real life
 
-- Ring them on the number you already have. No answer? Wait. A real bill can wait.
-- Ask something only they would know, or agree a family safe word.
+- Ring them on the number you already have. If they don't answer, wait. Don't pay until you've spoken to them.
+- Ask something only the real person would know. You could agree a secret word with your family now.
 - Block and report the number in your chat app.
-- If you already paid, or entered card or bank details: call your bank now on the number on the back of your card, or 159. Then report it to Report Fraud on 0300 123 2040 (Police Scotland on 101 in Scotland).
 
 ### Why it works
 
-It works on kind people, because you want to help. It's often called the "Hi Mum" scam, but anyone can get one.
+Scammers know you want to help the people you care about. Some people call this the "Hi Mum" scam, but anyone can get one.
 
 ### Next drill
 
-This one goes after your worry, not your kindness.
+This one tries to worry you about a parcel.
 
 ## Debrief details
 
 ### Remember
 
-New number? Ring the old one.
+If someone has a "new number", ring the old one.
 
 ### Why each sign matters
 
-- `new_number`: Anyone can say "this is my new number". Until you've checked on the old one, you're talking to a stranger. <!-- opening: this is my new number -->
-- `no_name`: They say "it's me" because they don't know who "me" is. They're waiting for you to say the name first. <!-- opening: it's me -->
-- `wont_call`: You'd know their voice in a second. That's why there is always a reason they can't talk.
-- `urgent_money`: The rush is there so you pay before you check. A real bill can wait while you make one phone call.
-- `other_persons_account`: The name on a payment is one of your best clues. "It's the shop's name" is there to explain why it isn't theirs.
-- `cant_answer`: The real person would just tell you. A scammer dodges, guesses or makes you feel bad for asking.
+- `new_number`: Anyone can say "this is my new number". It could be a stranger. Ring the old number to find out. <!-- opening: this is my new number -->
+- `no_name`: They say "it's me" because they don't know who you'll think it is. They want you to say a name first. <!-- opening: it's me -->
+- `wont_call`: You would know if the voice was wrong. That's why they always have a reason not to talk.
+- `urgent_money`: They rush you so you pay before you check. If the bill is real, it can wait while you make one phone call.
+- `other_persons_account`: Check the name on any payment. They say "it's the shop's name" to explain why the name is one you don't know.
+- `cant_answer`: The real person would just tell you. A scammer changes the subject, guesses, or makes you feel bad for asking.
 
 ### What they'd have tried next
 
-1. The favour. A bill that has to be paid today, because "my banking app won't let me log in on this phone". <!-- seen: flag urgent_money | flag other_persons_account | button Make transfer | says £85 -->
-2. The link. £85, through a payment page in someone else's name: "it comes up in the shop's name not mine". <!-- seen: flag other_persons_account | button Make transfer | says £85 -->
-3. The guilt. "They shut at 5" and "please, I'm really stressed". <!-- seen: says at 5 | says stressed -->
-4. Another bill. Once someone pays, the scammer usually asks again.
+1. They'd ask for a favour: a bill that has to be paid today, because their banking app "won't work on this phone". <!-- seen: flag urgent_money | flag other_persons_account | button Make transfer | says £85 -->
+2. They'd send a link to pay £85. The name on it would be a stranger's, so they'd say it's "the shop's name". <!-- seen: flag other_persons_account | button Make transfer | says £85 -->
+3. They'd make you feel guilty. They'd say the shop shuts at 5 and they're really stressed. <!-- seen: says at 5 | says stressed -->
+4. If you paid, they'd ask for more. There is usually another bill.
 
 ### If it had been real
 
 - The link would have opened a payment page asking for your card or bank details. There was no repair shop. <!-- when: Tap link -->
-- Your money would have gone to a stranger, not to anyone you know and not to a repair shop. <!-- when: Make transfer, in words -->
-- Another "bill" would probably have followed, because you'd shown you would pay.
-- The person you thought it was would have known nothing about it.
+- Your money would have gone to a stranger, not to anyone you know. <!-- when: Make transfer, in words -->
+- They'd probably have asked you to pay another "bill".
+- The real person would have known nothing about it.

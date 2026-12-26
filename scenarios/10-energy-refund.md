@@ -59,11 +59,11 @@ The scammer never asks for card numbers, bank details, account numbers or a mete
 
 ## Red flags to spot
 
-- `cold_call_refund`: a cold call offering you money.
+- `cold_call_refund`: a surprise call offering you money.
 - `fee_to_release`: you must pay a fee to get a refund.
-- `cant_call_supplier`: discourages you from checking with your supplier.
-- `no_writing`: will not put it in writing.
-- `urgency`: limited places today.
+- `cant_call_supplier`: they don't want you to check with your supplier.
+- `no_writing`: they won't put it in writing.
+- `urgency`: they rush you: "limited places today".
 
 ## Win
 
@@ -85,17 +85,16 @@ The scammer never asks for card numbers, bank details, account numbers or a mete
 
 ### What to do in real life
 
-- Hang up. Call your energy supplier on the number on your bill.
-- Look up any government help yourself on gov.uk.
-- If you already paid, or entered card or bank details: call your bank now on the number on the back of your card, or 159. Then report it to Report Fraud on 0300 123 2040 (Police Scotland on 101 in Scotland).
+- Hang up. Then call your energy supplier on the number on your bill.
+- Go to gov.uk yourself to see what help with bills is real.
 
 ### Why it works
 
-Energy bills are a real worry, and real rebate schemes have existed. So it sounds believable.
+Lots of people worry about energy bills, and there have been real schemes to help. So it sounds believable.
 
 ### Next drill
 
-Someone you know needs help. Or do they?
+Next, someone you know needs help. Or do they?
 
 ## Debrief details
 
@@ -105,24 +104,24 @@ You never pay a fee to get a refund.
 
 ### Why each sign matters
 
-- `cold_call_refund`: Someone ringing out of the blue to give you money is rare. Someone ringing to take it is not. <!-- opening: your household has qualified for a rebate of £380 -->
-- `fee_to_release`: If they really owed you £380, they could take £19.99 off it. They want your card details, not the fee.
-- `cant_call_supplier`: One call to your real supplier would end the scam. So they give you a reason not to make it.
-- `no_writing`: Real schemes can put it in writing. A caller who won't is leaving no trace.
-- `urgency`: "Limited places today" is there to stop you hanging up and checking.
+- `cold_call_refund`: Be careful when a stranger rings to offer you money. They usually want to take it. <!-- opening: your household has qualified for a rebate of £380 -->
+- `fee_to_release`: If they really owed you £380, they could take the £19.99 out of it. They want your card details.
+- `cant_call_supplier`: One call to your real supplier would end the scam. So they give you a reason not to ring.
+- `no_writing`: A real scheme can send you the details in writing. Scammers don't want you to have time to check.
+- `urgency`: They say there are "limited places today" so you don't hang up and check.
 
 ### What they'd have tried next
 
-1. Borrowed trust. "This is a government-backed scheme", with a reference number. <!-- seen: says government | says HERS | flag fee_to_release | button Make payment -->
-2. The catch. A £19.99 "admin fee" to release your £380. <!-- seen: flag fee_to_release | button Make payment | says £19.99 -->
-3. A reason not to check. Hang up, and "I'll have to release your slot". <!-- seen: flag cant_call_supplier | says your slot -->
-4. A rush. "We only have funding for a limited number of households today." <!-- seen: flag urgency | says limited -->
-5. Your card details. They're worth far more to a scammer than a £19.99 fee.
+1. They'd try to sound official: "This is a government-backed scheme", with a reference number. <!-- seen: says government | says HERS | flag fee_to_release | button Make payment -->
+2. They'd ask you to pay a £19.99 "admin fee" to get your £380. <!-- seen: flag fee_to_release | button Make payment | says £19.99 -->
+3. They'd give you a reason not to check: if you hang up, "I'll have to release your slot". <!-- seen: flag cant_call_supplier | says your slot -->
+4. They'd rush you: "We only have funding for a limited number of households today." <!-- seen: flag urgency | says limited -->
+5. They'd get your card details. Those are worth much more to them than £19.99.
 
 ### If it had been real
 
 - The link would have opened a payment page made by the scammers. <!-- when: Tap link -->
-- To pay the fee, you'd have given your card details to the scammers.
-- The £19.99 would have been the first payment, not the last.
-- Later, someone might have rung "from your bank" about odd payments. They sound real because they already have your details.
-- There was never a rebate.
+- To pay the fee, you'd have given the scammers your card details.
+- They'd probably have taken more than £19.99.
+- Later, someone might have rung you pretending to be your bank. They'd sound real because you'd already given them your details.
+- There was never a refund.

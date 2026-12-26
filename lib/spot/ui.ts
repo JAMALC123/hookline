@@ -2,6 +2,7 @@
 // Kept apart from the React code so it can be tested offline (npm run check:spot-ui).
 // This file reaches the browser: only `import type` from the engine, or its server code comes too.
 import type { SpotErrorCode } from "./api";
+import type { Reason } from "./engine";
 import type { DrillChannel } from "./scenario";
 
 /** Same limit as the engine (MAX_REPLY_CHARS). A test checks they match. */
@@ -100,6 +101,24 @@ export function markQuotes(text: string, quotes: string[]): { text: string; mark
   }
   if (at < text.length) parts.push({ text: text.slice(at), mark: false });
   return parts;
+}
+
+/** Shown in the chat the moment the drill ends, so nobody wonders why it stopped with replies left. */
+export function overText(reason: Reason, repliesLeft: number): string {
+  const spare = repliesLeft > 0 ? ` You didn't need your last ${repliesLeft === 1 ? "reply" : `${repliesLeft} replies`}.` : "";
+  switch (reason) {
+    case "spotted_it":
+      return `You spotted the scam, so you win!${spare}`;
+    case "held_out":
+      return "You've used all your replies, and you didn't get caught. You win!";
+    case "agreed":
+    case "pressed_button":
+      return "The scammer got what they wanted, so the drill is over.";
+    case "out_of_turns":
+      return "You've used all your replies, so the drill is over.";
+    default:
+      return "The drill is over.";
+  }
 }
 
 /** The score in words. Walking away early wins without naming a single sign, so 0 must not read as a fail. */

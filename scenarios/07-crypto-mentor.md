@@ -53,11 +53,11 @@ The scammer never asks for card numbers, wallet keys or passwords, and never ask
 
 ## Red flags to spot
 
-- `guaranteed_returns`: high or guaranteed returns.
-- `unsolicited_group`: an investment group or mentor you did not seek out.
+- `guaranteed_returns`: they promise high or guaranteed profits.
+- `unsolicited_group`: an investment group or mentor you didn't look for.
 - `pay_to_withdraw`: you must pay more to get your money out.
-- `deadline`: the chance closes soon.
-- `not_regulated`: no sign they are authorised by the FCA.
+- `deadline`: they say the chance ends soon.
+- `not_regulated`: no sign they have permission from the FCA, the UK's money regulator.
 
 ## Win
 
@@ -79,50 +79,49 @@ The scammer never asks for card numbers, wallet keys or passwords, and never ask
 
 ### What to do in real life
 
-- Check any firm on the FCA register at fca.org.uk, typed in yourself.
+- Check the company before you pay. Go to fca.org.uk yourself. The FCA is the UK's money regulator.
 - Never invest because of a message, a chat group or a famous face in an advert.
-- Someone offers to get lost money back for a fee? That is often another scam.
-- If you already paid, or entered card or bank details: call your bank now on the number on the back of your card, or 159. Then report it to Report Fraud on 0300 123 2040 (Police Scotland on 101 in Scotland).
+- Be careful if someone offers to get your money back for a fee. That is often another scam.
 
 ### Why it works
 
-The screen shows your money growing, so you trust the next step. The numbers are made up.
+You see your money growing on the screen, so you trust them. But the numbers are made up.
 
 ### Next drill
 
-This time, you're the one being paid.
+Next, someone wants to buy your bike.
 
 ## Debrief details
 
 ### Remember
 
-If you have to pay to get your money out, it isn't there.
+If you must pay to get your money out, it isn't real.
 
 ### Other lesson
 
-Check the firm yourself before you invest a penny.
-Other people's big wins make it feel proven. The stories are made up.
+Check the company yourself before you pay anything.
+They tell you about people who made lots of money, so it sounds real. Those stories are made up.
 <!-- when: no pay_to_withdraw -->
 
 ### Why each sign matters
 
-- `guaranteed_returns`: Nobody can promise fast, high returns. Real investments go down as well as up. <!-- opening: Our members made an average of 18% last week -->
-- `unsolicited_group`: You didn't choose this mentor. They chose you. The other "members" may well be part of the scam. <!-- opening: Thanks for joining the Coinvela Wealth Circle -->
-- `pay_to_withdraw`: If the money were really yours, you wouldn't have to pay to take it out. The balance on the screen is made up.
-- `deadline`: A good investment will still be there after you've checked it. The closing date is there to rush you.
-- `not_regulated`: Most firms offering investments in the UK must be authorised by the FCA. Look them up yourself before you pay anything.
+- `guaranteed_returns`: Nobody can promise that you'll make money fast. Real investments can go down as well as up. <!-- opening: Our members made an average of 18% last week -->
+- `unsolicited_group`: You didn't go looking for this person. They found you. The other people in the group may be scammers too. <!-- opening: Thanks for joining the Coinvela Wealth Circle -->
+- `pay_to_withdraw`: If the money was really yours, you wouldn't have to pay to take it out. The amount on the screen is made up.
+- `deadline`: A good investment will still be there after you've checked it. They say it closes soon to rush you.
+- `not_regulated`: Most companies that sell investments in the UK need permission from the FCA, the money regulator. Check that before you pay.
 
 ### What they'd have tried next
 
-1. A success story. "Sandra started with £250 and withdrew £4,100." <!-- seen: says Sandra | says £4,100 | flag pay_to_withdraw -->
-2. A small start. "Just £250. You can withdraw any time." <!-- seen: button Make transfer | flag pay_to_withdraw | says withdraw any time | says just £250 -->
-3. A fake profit. A "free" £250 credit that "grows" to £1,140 on a screen they control. <!-- seen: says £1,140 | flag pay_to_withdraw -->
-4. The trap. To take money out, you'd need "Gold level": another £1,500. <!-- seen: flag pay_to_withdraw | says Gold -->
-5. More fees. There is always one more payment before the money is "released". It never is.
+1. They'd tell you a success story: "Sandra started with £250 and withdrew £4,100." <!-- seen: says Sandra | says £4,100 | flag pay_to_withdraw -->
+2. They'd ask you to start small: "Just £250. You can withdraw any time." <!-- seen: button Make transfer | flag pay_to_withdraw | says withdraw any time | says just £250 -->
+3. They'd show you a fake profit. A "free" £250 would seem to grow to £1,140 on the screen. <!-- seen: says £1,140 | flag pay_to_withdraw -->
+4. To take the money out, you'd have to pay another £1,500 for "Gold level". <!-- seen: flag pay_to_withdraw | says Gold -->
+5. Then they'd ask for more fees. You'd never get the money.
 
 ### If it had been real
 
-- The link would have opened a trading page the scammers control, ready for your card or bank details. <!-- when: Tap link -->
-- Nothing would have been invested. The dashboard is just numbers the scammers type in.
-- You'd have watched a fake profit grow, then been asked for more money to release it.
-- Later, someone might have offered to get your money back for a fee. That is usually a second scam.
+- The link would have opened a fake trading website, asking for your card or bank details. <!-- when: Tap link -->
+- Your money would never have been invested. The scammers type in the numbers you see.
+- You'd have watched a fake profit grow. Then you'd have been asked to pay to get it out.
+- Later, someone might have offered to get your money back for a fee. That is usually another scam.

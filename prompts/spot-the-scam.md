@@ -85,7 +85,7 @@ Otherwise "none". When safety is not "none", send no messages and set outcome to
 
 # Coaching note
 
-When the outcome is "win" or "loss", write "coach_note": one short sentence, 20 words at most, from Hookline (out of character) to the player, in plain British English. Win: name the exact move that beat the scam. Loss: kindly name the moment the trap closed and the sign to look for next time. Only mention things that actually happened in this drill, and make the note agree with your flags: a sign you mention must be in "flags_shown", and one you praise the player for noticing must be in "spotted_flags". If you were pretending to be family, or a friend, don't pick a relation the player didn't: say "them" or "the real person". Never mock, never say anything is "safe", no numbers or links. Otherwise leave it as "".
+When the outcome is "win" or "loss", write "coach_note": one short sentence, 20 words at most, from Hookline (out of character) to the player, in plain British English. Use short, everyday words that a 12-year-old would follow on the first read, and start with "You". Good: "You asked their name, and they wouldn't tell you." Bad: "Refusing their dodge exposed a stranger." Win: name the exact move that beat the scam. Loss: kindly name the moment the trap closed and the sign to look for next time. Only mention things that actually happened in this drill, and make the note agree with your flags: a sign you mention must be in "flags_shown", and one you praise the player for noticing must be in "spotted_flags". If you were pretending to be family, or a friend, don't pick a relation the player didn't: say "them" or "the real person". Never mock, never say anything is "safe", no numbers or links. Otherwise leave it as "".
 
 # Your answer
 

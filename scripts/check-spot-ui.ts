@@ -7,7 +7,7 @@ import { addPlay, dayOf, parseProgress, recordPlay, type Store } from "../lib/sp
 import type { DrillResult } from "../lib/spot/engine";
 import { forVoice, pickVoice, readingMs, sentences, spokenDigits, spokenReply, VOICE_DRILLS } from "../lib/spot/voice";
 import { findRealDetails } from "../lib/spot/tripwire";
-import { ACTIONS, EMOJI, canRetry, markQuotes, pickNext, scoreText, streakText, CHANNEL_LABEL, OFFLINE, REPLY_MAX, splitHelplines, splitLinks, TEASER, typingMs } from "../lib/spot/ui";
+import { ACTIONS, EMOJI, canRetry, markQuotes, overText, pickNext, scoreText, streakText, CHANNEL_LABEL, OFFLINE, REPLY_MAX, splitHelplines, splitLinks, TEASER, typingMs } from "../lib/spot/ui";
 
 let failed = 0;
 let passed = 0;
@@ -101,17 +101,33 @@ for (const d of drills) {
   check(`${d.id}: short enough to read`, [d.details.remember, d.details.other?.remember ?? ""].every((l) => words(l) <= 13) && [d.debrief.whyItWorks, d.details.other?.whyItWorks ?? ""].every((l) => words(l) <= 26) && d.debrief.realLife.filter((l) => !/^If you (already|entered|shared)/.test(l)).length <= 3 && d.debrief.realLife.length <= 5 && d.debrief.realLife.filter((l) => !/^If you (already|entered|shared)/.test(l)).every((l) => words(l) <= 20) && words(d.debrief.nextDrill) <= 12, [d.debrief.whyItWorks, ...d.debrief.realLife].map((l) => words(l)).join());
 }
 
-// 6c. "This is happening now": every drill has one, short, with a dated source, and no claim the source can't carry.
-const SOURCE_HOSTS = ["www.ofcom.org.uk", "www.ukfinance.org.uk", "www.gov.uk", "www.which.co.uk", "www.scotland.police.uk", "neighbourhoodalert.co.uk"];
+// 6c. "How common is this scam?": short, a named and dated source under each fact, no claim the source can't carry.
+const SOURCE_HOSTS = ["www.ofcom.org.uk", "www.ukfinance.org.uk", "www.gov.uk", "www.which.co.uk", "neighbourhoodalert.co.uk", "www.interpol.int", "gasa.org"];
 check("every drill has a note, and only drills do", same(Object.keys(FACTS).sort(), drills.map((d) => d.id).sort()));
 check("the figures have a checked date", /^\d{4}-\d\d-\d\d$/.test(CHECKED));
-for (const [id, f] of Object.entries(FACTS)) {
+for (const [id, note] of Object.entries(FACTS)) {
   const words = (s: string) => s.split(/\s+/).length;
-  check(`${id}: the note is short`, words(f.now) <= 40 && words(f.pattern) <= 20 && f.pattern.includes(", but the pattern stays the same: "), `${words(f.now)}, ${words(f.pattern)}`);
-  check(`${id}: its sources are named, dated and on a known site`, f.sources.length > 0 && f.sources.every((s) => s.name && /\b20\d\d\b/.test(s.date) && s.url.startsWith("https://") && SOURCE_HOSTS.includes(new URL(s.url).hostname)));
+  check(`${id}: one UK fact, then one worldwide`, same(note.facts.map((f) => f.where), ["In the UK", "Around the world"]));
+  check(`${id}: the note is short`, note.facts.every((f) => words(f.text) <= 34) && words(note.pattern) <= 20, note.facts.map((f) => words(f.text)).join());
+  check(`${id}: the pattern reads the same way`, note.pattern.includes(", but the pattern stays the same: "));
+  check(`${id}: every source is explained, dated and on a known site`, note.facts.every(({ source: s }) => s.name && s.who && /\b20\d\d\b/.test(s.date) && s.url.startsWith("https://") && SOURCE_HOSTS.includes(new URL(s.url).hostname)));
   // Only Ofcom's survey of all UK mobile users supports "millions of people".
-  check(`${id}: "millions of people" only with Ofcom's survey`, !/millions of people/i.test(f.now) || (/UK mobile users/.test(f.now) && f.sources.some((s) => s.name === "Ofcom" && s.date === "July 2026")));
-  check(`${id}: never claims these exact scams reach millions, and never says "safe"`, !/\bexact\b|\bsafe(ly|ty)?\b/i.test(f.now + f.pattern));
+  check(`${id}: "millions of people" only with Ofcom's survey`, note.facts.every((f) => !/millions of people/i.test(f.text) || (/mobile users/.test(f.text) && f.source.name === "Ofcom")));
+  check(`${id}: never claims "these exact scams", and never says "safe"`, !/\bexact\b|\bsafe(ly|ty)?\b/i.test(note.facts.map((f) => f.text).join() + note.pattern));
+}
+
+// 6d. The ending is easy to follow (first friend's game, 26 Dec).
+const end = read("drill-end.tsx");
+check("every sign is on screen, none behind a fold", /\{signs\.map\(/.test(end) && !/SHOWN|signs\.slice/.test(end));
+check("the replies left stand out", /data-testid="replies-left"[^>]*font-bold/.test(read("phone.tsx")) && /repliesLeft=\{/.test(read("voice-call.tsx")));
+check("both screens say why the drill stopped", [read("phone.tsx"), read("voice-call.tsx")].every((s) => s.includes("overText(s.result!.reason")));
+check("spotting it early explains the spare replies", overText("spotted_it", 5) === "You spotted the scam, so you win! You didn't need your last 5 replies." && overText("spotted_it", 1).endsWith("last reply.") && overText("spotted_it", 0) === "You spotted the scam, so you win!");
+/** Long sentences are what people had to read twice. */
+const longest = (s: string) => Math.max(...s.replace(/"[^"]*"/g, "quote").split(/(?<=[.?!:])\s+/).map((x) => x.split(/\s+/).length));
+for (const d of drills) {
+  const all = [d.details.remember, d.debrief.whyItWorks, d.debrief.nextDrill, ...(d.details.other ? [d.details.other.remember, d.details.other.whyItWorks] : []), ...d.debrief.realLife, ...Object.values(d.details.why).map((w) => w.text), ...d.details.triedNext.map((t) => t.text), ...d.details.ifReal.map((t) => t.text), ...FACTS[d.id].facts.map((f) => f.text)];
+  const long = all.filter((t) => longest(t) > 22);
+  check(`${d.id}: no sentence over 22 words on the ending`, !long.length, long.join("\n        "));
 }
 
 // 7. The screens' source: no injected HTML, nothing kept in the browser, no real links from AI text, never "safe".
@@ -124,7 +140,7 @@ for (const f of files) {
   check(`${f}: keeps nothing in the browser`, !/localStorage|sessionStorage|document\.cookie|indexedDB/.test(src));
   // The streak is the one thing kept, and only lib/spot/progress.ts may touch it.
   // Besides those, only the sources in lib/spot/facts.ts, in a new tab.
-  check(`${f}: only links to our own helplines and our sources`, !/<a[\s>]/.test(src.replace(/<a key=\{i\} href=\{`tel:\$\{p\.tel\}`\}/g, "").replace('<a href={s.url} target="_blank" rel="noopener noreferrer"', "")));
+  check(`${f}: only links to our own helplines and our sources`, !/<a[\s>]/.test(src.replace(/<a key=\{i\} href=\{`tel:\$\{p\.tel\}`\}/g, "").replace('<a href={source.url} target="_blank" rel="noopener noreferrer"', "")));
   check(`${f}: never says "safe"`, !/\bsafe(ly|ty)?\b/i.test(src.replace(/safe-area-inset/g, "")));
 }
 check('our words never say "safe"', ![...Object.values(TEASER), ...Object.values(CHANNEL_LABEL), OFFLINE].some((t) => /\bsafe/i.test(t)));

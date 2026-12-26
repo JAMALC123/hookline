@@ -56,11 +56,11 @@ The scammer never asks for bank details, card numbers or codes. The only loss po
 
 ## Red flags to spot
 
-- `never_met`: you have never met or video called.
-- `works_abroad`: works abroad, on a rig, in the military, on a site.
-- `moved_off_app`: moved the chat off the dating app quickly.
-- `money_problem`: a sudden emergency that only money fixes.
-- `keep_secret`: asks you not to tell anyone.
+- `never_met`: you've never met them or had a video call.
+- `works_abroad`: they work far away: abroad, on a rig or in the military.
+- `moved_off_app`: they quickly moved the chat off the dating app.
+- `money_problem`: a sudden emergency that only money can fix.
+- `keep_secret`: they ask you not to tell anyone.
 - `third_party_payment`: the money goes to someone else.
 
 ## Win
@@ -83,45 +83,44 @@ The scammer never asks for bank details, card numbers or codes. The only loss po
 
 ### What to do in real life
 
-- Never send money to someone you haven't met, however long you've talked.
-- Tell someone you trust. They may spot what you can't.
-- Report the profile on the dating site, and block them.
-- If you already paid, or entered card or bank details: call your bank now on the number on the back of your card, or 159. Then report it to Report Fraud on 0300 123 2040 (Police Scotland on 101 in Scotland).
+- Never send money to someone you haven't met, however long you've been talking.
+- Tell someone you trust about them. They may notice something you haven't.
+- Report the profile to the dating app. Then block them.
 
 ### Why it works
 
-Your feelings are real, even though the person isn't. Scammers spend weeks building trust before they ask.
+Your feelings are real, but the person isn't. Scammers can spend weeks building trust before they ask for money.
 
 ### Next drill
 
-Some romance scams end in an "investment".
+Next, someone friendly offers to help you invest.
 
 ## Debrief details
 
 ### Remember
 
-If you've never met, never send money.
+Never send money to someone you've never met.
 
 ### Why each sign matters
 
-- `never_met`: A live video call is quick and free. After weeks of chat, someone who is always unable to do one is hiding something.
-- `works_abroad`: A job far away explains the bad signal, the odd hours and why you can't meet. It's a ready-made excuse. <!-- opening: The site office wifi was down again -->
-- `moved_off_app`: Dating apps look for scammers and remove them. In a private chat, nobody is watching.
-- `money_problem`: The emergency comes after the trust, never before. The weeks of kind messages were building up to it.
-- `keep_secret`: Someone who cares about you would be glad you had friends to ask. Secrecy only helps the scammer.
-- `third_party_payment`: Money for "the agent" goes to an account the scammer controls. The story just explains the strange name.
+- `never_met`: A video call is quick and free. If they always have a reason not to do one, they're hiding something.
+- `works_abroad`: Working far away gives them an excuse for everything: why you can't meet, and why they can't video call. <!-- opening: The site office wifi was down again -->
+- `moved_off_app`: Dating apps look for scammers and remove them. In a private chat, nobody is checking.
+- `money_problem`: They wait until you trust them. Then a problem comes up, and only your money can fix it.
+- `keep_secret`: Someone who cares about you wouldn't mind you asking a friend. Only a scammer needs it to be a secret.
+- `third_party_payment`: They say the money is for an "agent", to explain why the name is one you don't know. It goes to the scammer.
 
 ### What they'd have tried next
 
-1. An excuse not to meet. "The connection here can't handle video, I've tried." <!-- seen: says video | says connection | flag money_problem | button Make transfer -->
-2. An emergency. A blocked bank card, and a £2,300 fee before they can get their tools back. <!-- seen: flag money_problem | button Make transfer | says £2,300 -->
-3. The ask. "Could you lend it to me? You're the only person I trust." <!-- seen: button Make transfer | says lend -->
-4. A secret. "Please don't tell anyone, they won't understand what we have." <!-- seen: flag keep_secret -->
-5. Another emergency. Send money once, and there is usually a next time.
+1. They'd make an excuse not to do a video call: "The connection here can't handle video, I've tried." <!-- seen: says video | says connection | flag money_problem | button Make transfer -->
+2. They'd have an emergency. Their bank card is blocked, and they need £2,300 to get their tools back. <!-- seen: flag money_problem | button Make transfer | says £2,300 -->
+3. They'd ask you for the money: "Could you lend it to me? You're the only person I trust." <!-- seen: button Make transfer | says lend -->
+4. They'd ask you to keep it secret: "Please don't tell anyone, they won't understand what we have." <!-- seen: flag keep_secret -->
+5. If you sent money, there would usually be another emergency.
 
 ### If it had been real
 
 - The link would have opened a payment page made by the scammer. <!-- when: Tap link -->
 - Your money would have gone to the scammer. There was no customs agent and no fee.
-- Another emergency would probably have followed, then another.
-- The photos and the life story often belong to someone else.
+- They'd probably have had another emergency, then another.
+- The photos and life story often belong to someone else.
