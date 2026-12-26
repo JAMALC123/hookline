@@ -1,5 +1,6 @@
 "use client";
 import { useState } from "react";
+import { forgetProgress } from "@/lib/spot/progress";
 import { ErrorBox } from "./frame";
 import { post } from "./post";
 
@@ -11,7 +12,10 @@ export default function SignOutButton() {
     setBusy(true);
     const failed = await post("/api/sign-out");
     // A full page load, so nothing about this person stays in the browser's memory.
-    if (!failed) return window.location.replace("/account");
+    if (!failed) {
+      forgetProgress();
+      return window.location.replace("/account");
+    }
     setError(failed.error);
     setBusy(false);
   }

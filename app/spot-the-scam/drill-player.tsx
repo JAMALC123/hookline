@@ -13,7 +13,7 @@
 import { useLayoutEffect, useRef, useState } from "react";
 import type { SpotApiResponse } from "@/lib/spot/api";
 import type { DrillInfo, DrillResult, DrillView } from "@/lib/spot/engine";
-import { recordPlay, type Progress } from "@/lib/spot/progress";
+import { recordPlay, syncProgress, type Progress } from "@/lib/spot/progress";
 import { canRetry, LINK_OPENS_MS, OFFLINE, TAP_LINK, typingMs } from "@/lib/spot/ui";
 import { askForMic, NUDGE, speak, VOICE_DRILLS } from "@/lib/spot/voice";
 import { waitText } from "@/lib/check-ui";
@@ -138,7 +138,15 @@ export default function DrillPlayer({ drill, openDrills, drillCount }: {
   }
 
   /** The drill is over: save the streak (a date and drill ids, never the conversation) and show the debrief. */
-  const finish = (result: DrillResult) => setS({ ...FRESH, step: "end", result, progress: recordPlay(result, drill.id) });
+  const finish = (result: DrillResult) => {
+    const mine = recordPlay(result, drill.id);
+    setS({ ...FRESH, step: "end", result, progress: mine });
+    if (!mine) return;
+    // Signed in: join it with the account, then show the joined streak if this ending is still on screen.
+    void syncProgress().then(({ progress, inAccount }) => {
+      if (inAccount && progress) setS((old) => (old.result === result ? { ...old, progress } : old));
+    });
+  };
 
   async function start(voice: boolean) {
     const signal = begin();

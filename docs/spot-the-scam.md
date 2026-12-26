@@ -13,7 +13,8 @@ Files:
 | `lib/spot/tripwire.ts` | Step 3.3: stops real card numbers, bank details, codes, passwords and more |
 | `lib/spot/rules.ts` | Code checks on every scammer message before the player sees it |
 | `lib/spot/debrief.ts` | Step 3.5: builds the debrief from what happened |
-| `lib/spot/progress.ts` | The streak and beaten drills, kept on the device |
+| `lib/spot/progress.ts` | The streak and beaten drills: on the device, and joining devices |
+| `lib/spot/progress-api.ts` | Saves them to the account of a signed-in player |
 | `lib/spot/state.ts` | The encrypted drill state the browser carries between turns |
 | `lib/spot/api.ts`, `app/api/spot-the-scam/route.ts` | The API, limits and logs |
 
@@ -80,7 +81,9 @@ It is short on purpose (Jamal, 24 Dec). To add something, take something out: `c
 
 **"How common is this scam?"** (`lib/spot/facts.ts`) uses real, current facts only. Each one has its source under it: name, who they are, date. Say which months a figure covers, and the sums (such as "about 22 a day") are in the comments. "Millions of people" is used only for all suspicious texts or calls, because no source gives a figure that size for one scam. Where we found no official count (subscription, job, marketplace, energy), the note says so. All figures were read on 26 Dec 2026: **re-check them before launch, then every six months**.
 
-**The streak** counts days in a row with a finished drill, won or lost. It lives in the browser's local storage as a date, two counts and drill ids, until accounts exist (4.1). Anyone can edit it on their own device, so nothing paid may depend on it. Mention it in the privacy notice (Phase 7).
+**The streak** counts days in a row with a finished drill, won or lost. It lives in the browser's local storage as a date, two counts and drill ids. For signed-in people it is also saved in the `spot_progress` table (`lib/spot/progress-api.ts`), so it follows them between devices. After each drill, and when they open their account page, the two are joined: beaten drills are added together, and runs of days that overlap or touch become one. Someone who plays first and signs in later keeps what they had. Signing out clears it from the device, so it can't end up in the next person's account. Anyone can fake their own streak, so nothing paid may depend on it. Mention both places in the privacy notice (Phase 7).
+
+To set it up: Supabase → **SQL Editor → New query**, paste `supabase/migrations/20261226160000_spot_progress.sql`, **Run**. Until then the streak stays on the device and nothing breaks. To check the locks, run `select grantee, privilege_type from information_schema.role_table_grants where table_name = 'spot_progress' order by 1, 2;`. You want `authenticated` with INSERT, SELECT and UPDATE only, and no `anon` or `service_role`.
 
 The refund line is from the [Payment Systems Regulator](https://www.psr.org.uk/information-for-consumers/app-fraud-reimbursement-protections), checked 26 Dec 2026. It says "usually" because there are exceptions (gross negligence, payments abroad, card payments, reports after 13 months). The rules can change: re-check before launch.
 

@@ -21,6 +21,7 @@
     "check:ui": "tsx scripts/check-ui.ts",
     "check:store": "tsx scripts/check-store.ts",
     "check:auth": "tsx scripts/check-auth.ts",
+    "check:progress": "tsx scripts/check-progress.ts",
     "check:scenarios": "tsx scripts/check-scenarios.ts",
     "check:spot": "tsx scripts/check-spot.ts",
     "check:spot-ui": "tsx scripts/check-spot-ui.ts",
