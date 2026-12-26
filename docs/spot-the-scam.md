@@ -64,6 +64,7 @@ Our own words, from the drill files, picked by code to fit the playthrough. The 
 | The lesson: one line, and why it works | always. Drills with more than one trap have an `Other lesson`, so it fits how the player was caught |
 | The signs, one line each. Tap one for the scammer's words and why it matters | the signs that came up: three, then "more" |
 | If you get a message (or call) like this | always |
+| "This is happening now": how common the scam is, the pattern to look for, and the source with its date | always |
 | Folded: "already been caught by one?", what they'd have tried next (or what would have happened next), the chat again with the signs marked | always |
 | Next drill, streak, drills beaten | not after a stop |
 
@@ -75,6 +76,8 @@ It is short on purpose (Jamal, 24 Dec). To add something, take something out: `c
 - **Next drill:** the drill file's choice. If that one is locked, an open drill the player hasn't beaten comes first.
 - **No debrief** after a real scam, distress, misuse or our own fault. After real details are typed, the replay shows that reply as removed.
 - **Known gap:** if the player blocks while their own last reply is still waiting for an answer, that reply isn't in the replay or the score.
+
+**"This is happening now"** (`lib/spot/facts.ts`) uses real, current figures only. Each one names its source and date on screen, and the sums (such as "about 22 a day") are in the comments. "Millions of people" is used only for all suspicious texts or calls, because no source gives a figure that size for one scam. Where we found no official count (subscription, job, marketplace), the note says so. All figures were read on 26 Dec 2026: **re-check them before launch, then every six months**.
 
 **The streak** counts days in a row with a finished drill, won or lost. It lives in the browser's local storage as a date, two counts and drill ids, until accounts exist (4.1). Anyone can edit it on their own device, so nothing paid may depend on it. Mention it in the privacy notice (Phase 7).
 

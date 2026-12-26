@@ -3,11 +3,13 @@
 // (lib/spot/debrief.ts); this file only lays it out. The full visual redesign comes later (7.7).
 //
 // Security note: scammer lines, player lines and the coaching note are rendered as React text only.
-// The scammer's fake link is plain text here, not even a button. Only our own helplines can be tapped.
+// The scammer's fake link is plain text here, not even a button. Only our own helplines and the sources of our
+// figures (fixed addresses in lib/spot/facts.ts) can be tapped.
 import Link from "next/link";
 import { useEffect, useRef } from "react";
 import type { ReplayTurn, Sign } from "@/lib/spot/debrief";
 import type { DrillResult } from "@/lib/spot/engine";
+import { FACTS, type Fact } from "@/lib/spot/facts";
 import type { Progress } from "@/lib/spot/progress";
 import { EMOJI, markQuotes, pickNext, scoreText, splitHelplines, streakText } from "@/lib/spot/ui";
 import type { PlayerDrill } from "./drill-player";
@@ -76,6 +78,23 @@ function Fold({ title, children }: { title: string; children: React.ReactNode })
       </summary>
       <div className="px-4 pb-4">{children}</div>
     </details>
+  );
+}
+
+/** How common this scam is, why the pattern matters, and who says so. */
+function HappeningNow({ fact }: { fact: Fact }) {
+  return (
+    <section>
+      <h2 className="text-2xl font-bold leading-tight">This is happening now</h2>
+      <p className="mt-3">{fact.now}</p>
+      <p className="mt-3 font-semibold">{fact.pattern} Learn the pattern, and it&apos;s easier to tell when you&apos;re being targeted.</p>
+      <p className="mt-3 text-base text-neutral-700">
+        Source:{" "}
+        {fact.sources.map((s, i) => (
+          <span key={s.url}>{i > 0 && "; "}<a href={s.url} target="_blank" rel="noopener noreferrer" className="underline">{s.name}, {s.date}</a></span>
+        ))}
+      </p>
+    </section>
   );
 }
 
@@ -172,6 +191,8 @@ export default function DrillEnd({ drill, result, progress, openDrills, drillCou
             <h2 className="text-2xl font-bold leading-tight">{drill.channel === "call" ? "If you get a call like this" : "If you get a message like this"}</h2>
             <ul className={`mt-3 ${bullets}`}>{d.realLife.map((t) => <li key={t}><Advice text={t} /></li>)}</ul>
           </section>
+
+          {FACTS[drill.id] && <HappeningNow fact={FACTS[drill.id]} />}
 
           <div className="divide-y-2 divide-neutral-300 overflow-hidden rounded-2xl bg-white shadow-md shadow-indigo-950/10">
             <Fold title="Already been caught by one? What to do now">
