@@ -130,13 +130,14 @@ export default function CheckForm({ allowance }: { allowance: string }) {
   const nearLimit = count > MAX_TEXT_CHARS * 0.8;
 
   return (
-    <form onSubmit={submit} noValidate className="flex flex-col gap-5">
-      <div>
-        <h1 className="text-3xl font-bold leading-tight">Is this message a scam?</h1>
-        <p className="mt-2">Paste a text, email or WhatsApp message, or add a screenshot of it. We&apos;ll point out the warning signs and tell you what to do.</p>
-        <p className="mt-2 font-semibold">{allowance}</p>
-        <p className="mt-2 text-neutral-700">We keep the message for up to 30 days to check Hookline is working well, then delete it. Please don&apos;t paste passwords or card numbers.</p>
+    <form onSubmit={submit} noValidate className="check-grid">
+      <div className="lg:pt-6">
+        <h1>Is this message a scam?</h1>
+        <p className="mt-5 max-w-lg text-xl">Paste a text, email or WhatsApp message, or add a screenshot of it. We&apos;ll point out the warning signs and tell you what to do.</p>
+        <p className="mt-4 max-w-lg font-semibold">{allowance}</p>
       </div>
+
+      <div className="check-card flex flex-col gap-4">
 
       {state.error && (
         <div ref={errorBox} tabIndex={-1} role="alert" className="rounded-xl border-2 border-red-800 bg-red-50 p-4 text-red-950 outline-none focus-visible:ring-4 focus-visible:ring-blue-600">
@@ -154,11 +155,11 @@ export default function CheckForm({ allowance }: { allowance: string }) {
       ) : (
         <>
           <div className="flex flex-col gap-2">
-            <label htmlFor="message" className="font-semibold">Paste the message here</label>
+            <label htmlFor="message" className="text-xl font-bold">Paste the message here</label>
             <textarea
               id="message"
               name="message"
-              rows={7}
+              rows={5}
               value={text}
               onChange={(e) => setText(e.target.value)}
               onPaste={(e) => {
@@ -173,36 +174,37 @@ export default function CheckForm({ allowance }: { allowance: string }) {
               autoCorrect="off"
               spellCheck={false}
               aria-describedby="message-help"
-              className="w-full rounded-xl border-2 border-neutral-500 bg-white p-4 leading-relaxed outline-none focus:border-blue-700 focus:ring-4 focus:ring-blue-200"
+              className="w-full rounded-2xl border-2 border-indigo-400 bg-indigo-50/60 p-4 leading-relaxed outline-none focus:border-indigo-700 focus:bg-white focus:ring-4 focus:ring-indigo-200"
             />
             <p id="message-help" className={nearLimit ? "font-semibold text-red-800" : "text-neutral-700"}>
               {nearLimit
                 ? `${count.toLocaleString("en-GB")} of ${MAX_TEXT_CHARS.toLocaleString("en-GB")} characters`
-                : "You don't need to include your own passwords or card numbers."}
+                : "Please leave out passwords and card numbers. We keep the message for up to 30 days to check our checker works well, then delete it."}
             </p>
           </div>
 
-          <p className="text-center font-semibold text-neutral-700" aria-hidden="true">or</p>
-
-          <div>
-            <input
-              ref={fileInput}
-              id="screenshot"
-              type="file"
-              accept="image/*"
-              className="sr-only"
-              onChange={(e) => void addImage(e.target.files?.[0])}
-            />
-            <button type="button" className="btn-secondary w-full" onClick={() => fileInput.current?.click()} disabled={preparing}>
-              {preparing ? "Getting your screenshot ready…" : "Add a screenshot"}
-            </button>
-          </div>
+          <input
+            ref={fileInput}
+            id="screenshot"
+            type="file"
+            accept="image/*"
+            className="sr-only"
+            onChange={(e) => void addImage(e.target.files?.[0])}
+          />
         </>
       )}
 
-      <button type="submit" className="btn-primary w-full" disabled={preparing}>
-        Check this message
-      </button>
+      <div className="flex flex-col gap-4 sm:flex-row">
+        {!image && (
+          <button type="button" className="btn-shot sm:flex-auto" onClick={() => fileInput.current?.click()} disabled={preparing}>
+            {preparing ? "Getting your screenshot ready…" : "Add a screenshot"}
+          </button>
+        )}
+        <button type="submit" className="btn-go sm:flex-auto" disabled={preparing}>
+          Check this message
+        </button>
+      </div>
+      </div>
     </form>
   );
 }
@@ -227,7 +229,7 @@ const timeoutText = () =>
 
 function Checking({ kind }: { kind: "text" | "screenshot" }) {
   return (
-    <div role="status" aria-live="polite" className="flex flex-col items-center gap-5 py-16 text-center">
+    <div role="status" aria-live="polite" className="check-card mx-auto flex max-w-xl flex-col items-center gap-5 py-16 text-center">
       <div className="h-14 w-14 animate-spin rounded-full border-8 border-neutral-300 border-t-blue-700 motion-reduce:animate-none" aria-hidden="true" />
       <p className="text-2xl font-bold">{kind === "screenshot" ? "Reading your screenshot…" : "Checking your message…"}</p>
       <p>This usually takes about 5 seconds.</p>
@@ -242,7 +244,7 @@ const CARD: Record<Level, string> = {
 };
 
 /** Not a tick for "no red flags": a tick reads as "safe", which we never say. */
-function LevelIcon({ level }: { level: Level }) {
+export function LevelIcon({ level }: { level: Level }) {
   const common = { width: 56, height: 56, viewBox: "0 0 56 56", "aria-hidden": true as const, className: "shrink-0" };
   if (level === "scam")
     return (
@@ -290,7 +292,7 @@ function Result({ result, heading, onAgain }: { result: Ok; heading: React.RefOb
   }
 
   return (
-    <div className="flex flex-col gap-7">
+    <div data-calm className="flex flex-col gap-7">
       <section aria-labelledby="verdict-heading" className={`rounded-2xl border-4 p-5 ${CARD[v.verdict]}`}>
         <div className="flex items-start gap-4">
           <LevelIcon level={v.verdict} />
