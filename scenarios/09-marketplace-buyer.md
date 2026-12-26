@@ -70,7 +70,7 @@ The player shares it by typing the practice code. The scammer never asks for ban
 
 - The player says they will check the payment in the real marketplace app, opened themselves, and does not tap the link. The first time they say this, answer with step 6 and carry on to the code. They win when they stick to it.
 - Or refuses to share the code, and holds firm when Jordan pushes back.
-- Or refuses to continue off the platform, and sticks to it.
+- Or refuses to continue off the platform, and sticks to it: once Jordan has pushed back, a second clear refusal wins, even if the payment link or the code hasn't come up yet. Refusing and saying goodbye wins at once.
 
 ## Loss
 
