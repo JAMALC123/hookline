@@ -1,5 +1,6 @@
 // The Check page (plan step 2.8). The page shell is static; the form is a client component.
 import Link from "next/link";
+import { freeLimit } from "@/lib/free-limit";
 import CheckForm from "./check-form";
 
 export default function Home() {
@@ -10,7 +11,7 @@ export default function Home() {
         <Link href="/account" className="-my-2 py-2 font-semibold text-blue-900 underline underline-offset-4">Your account</Link>
       </header>
       <main className="flex-1">
-        <CheckForm />
+        <CheckForm freeChecks={freeLimit()} />
       </main>
       <footer className="mt-10 border-t-2 border-neutral-200 pt-6">
         <p className="text-xl font-bold">Could you spot one yourself?</p>

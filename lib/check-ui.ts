@@ -101,3 +101,9 @@ export const CLIENT_ERRORS = {
   badImage: "We couldn't open that picture. Please take a normal screenshot and try again, or paste the message text instead.",
   offline: "We couldn't reach Hookline. Check your internet connection and try again. If you're worried, don't click links, call numbers or reply.",
 } as const;
+
+/** Under a result: how many free checks are left, and when more come. */
+export function freeLeftText({ limit, left, resetsOn }: { limit: number; left: number; resetsOn: string }): string {
+  if (left > 0) return `You have ${left} free ${left === 1 ? "check" : "checks"} left this month.`;
+  return `That was your last free check this month. You get ${limit} more on ${resetsOn}.`;
+}

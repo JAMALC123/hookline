@@ -9,32 +9,37 @@
 //   which can hold the scammer's link or number (see shareText in lib/check-ui.ts).
 // - Screenshots are re-drawn in the browser before upload (lib/shrink-image.ts), which also strips
 //   hidden location data.
-// - Nothing is kept in localStorage or cookies. Reloading the page forgets the message and the result.
+// - The message and result are never kept in the browser. Reloading the page forgets them.
+//   One HttpOnly cookie, set by the server, holds the month and how many free checks were used (lib/free-limit.ts).
 import { useEffect, useRef, useState } from "react";
+import type { FreeLeft } from "@/lib/check-api";
 import type { Verdict } from "@/lib/verdict";
 import {
   CLIENT_ERRORS,
   LEVEL_COPY,
   MAX_TEXT_CHARS,
   charCount,
+  freeLeftText,
   scamTypeLabel,
   shareText,
   waitText,
   type Level,
 } from "@/lib/check-ui";
 import { shrinkImage } from "@/lib/shrink-image";
+import FreeLimit from "./free-limit";
 
-type Ok = { ok: true; kind: "text" | "screenshot"; verdict: Verdict; transcript?: string; checksLeftThisHour: number };
-type Fail = { ok: false; error: string; message: string };
+type Ok = { ok: true; kind: "text" | "screenshot"; verdict: Verdict; transcript?: string; checksLeftThisHour: number; free?: FreeLeft };
+type Fail = { ok: false; error: string; message: string; free?: FreeLeft };
 
 type State =
   | { step: "form"; error?: string }
   | { step: "checking"; kind: "text" | "screenshot" }
-  | { step: "result"; result: Ok };
+  | { step: "result"; result: Ok }
+  | { step: "limit"; free: FreeLeft };
 
 const CLIENT_TIMEOUT_MS = 20_000; // the server gives up at 10 s; this only catches a dead connection
 
-export default function CheckForm() {
+export default function CheckForm({ freeChecks }: { freeChecks: number }) {
   const [state, setState] = useState<State>({ step: "form" });
   const [text, setText] = useState("");
   const [image, setImage] = useState<{ file: Blob; preview: string } | null>(null);
@@ -45,7 +50,7 @@ export default function CheckForm() {
 
   // Move focus to the new screen's heading, so screen readers and keyboard users land in the right place.
   useEffect(() => {
-    if (state.step === "result") {
+    if (state.step === "result" || state.step === "limit") {
       window.scrollTo({ top: 0 });
       heading.current?.focus();
     }
@@ -101,6 +106,7 @@ export default function CheckForm() {
       const res = await fetch("/api/check", { method: "POST", body, headers, signal: abort.signal, cache: "no-store" });
       const data = (await res.json().catch(() => null)) as Ok | Fail | null;
       if (data && data.ok) return setState({ step: "result", result: data });
+      if (data?.error === "free_limit" && data.free) return setState({ step: "limit", free: data.free });
       setState({ step: "form", error: errorText(res, data) });
     } catch {
       setState({ step: "form", error: abort.signal.aborted ? timeoutText() : CLIENT_ERRORS.offline });
@@ -118,6 +124,7 @@ export default function CheckForm() {
 
   if (state.step === "checking") return <Checking kind={state.kind} />;
   if (state.step === "result") return <Result result={state.result} heading={heading} onAgain={startAgain} />;
+  if (state.step === "limit") return <FreeLimit free={state.free} heading={heading} />;
 
   const count = charCount(text);
   const nearLimit = count > MAX_TEXT_CHARS * 0.8;
@@ -127,6 +134,7 @@ export default function CheckForm() {
       <div>
         <h1 className="text-3xl font-bold leading-tight">Is this message a scam?</h1>
         <p className="mt-2">Paste a text, email or WhatsApp message, or add a screenshot of it. We&apos;ll point out the warning signs and tell you what to do.</p>
+        <p className="mt-2 font-semibold">You get {freeChecks} free checks a month.</p>
         <p className="mt-2 text-neutral-700">We keep the message for up to 30 days to check Hookline is working well, then delete it. Please don&apos;t paste passwords or card numbers.</p>
       </div>
 
@@ -343,7 +351,8 @@ function Result({ result, heading, onAgain }: { result: Ok; heading: React.RefOb
         </button>
       </div>
 
-      {result.checksLeftThisHour <= 5 && (
+      {result.free && <p className="font-semibold">{freeLeftText(result.free)}</p>}
+      {!result.free && result.checksLeftThisHour <= 5 && (
         <p className="text-neutral-700">
           {result.checksLeftThisHour === 0
             ? "That was your last check this hour."

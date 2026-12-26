@@ -127,6 +127,13 @@ export function memoryLimiter(perHour = PER_PERSON_PER_HOUR, dailyCap = DEFAULT_
   };
 }
 
+/** Redis from the env vars, or null if they aren't set. */
+export function redisFromEnv(): Redis | null {
+  const url = process.env.UPSTASH_REDIS_REST_URL || process.env.KV_REST_API_URL;
+  const token = process.env.UPSTASH_REDIS_REST_TOKEN || process.env.KV_REST_API_TOKEN;
+  return url && token ? new Redis({ url, token, retry: false, signal: () => AbortSignal.timeout(REDIS_TIMEOUT_MS) }) : null;
+}
+
 const shared = new Map<string, Limiter>();
 
 /**
