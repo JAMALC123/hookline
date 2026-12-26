@@ -15,11 +15,13 @@ import type { SpotApiResponse } from "@/lib/spot/api";
 import type { DrillInfo, DrillResult, DrillView } from "@/lib/spot/engine";
 import { recordPlay, type Progress } from "@/lib/spot/progress";
 import { canRetry, LINK_OPENS_MS, OFFLINE, TAP_LINK, typingMs } from "@/lib/spot/ui";
+import { askForMic, speak, VOICE_DRILLS } from "@/lib/spot/voice";
 import { waitText } from "@/lib/check-ui";
 import BeforeYouStart from "./before-you-start";
 import DrillEnd from "./drill-end";
 import { Conversation, Incoming, OpeningLink, PhoneFrame } from "./phone";
 import Shell from "./shell";
+import VoiceCall from "./voice-call";
 
 export type PlayerDrill = Pick<DrillInfo, "id" | "title" | "channel" | "maxTurns" | "maxMinutes" | "sender" | "secondSender" | "intro">;
 export type Thread = "main" | "second";
@@ -49,6 +51,10 @@ export type PlayState = {
   buttons: string[];
   /** The fake web address the player has just tapped, while the practice browser "loads" it. */
   opening: string | null;
+  /** A voice call: the scammer speaks and the player answers out loud. */
+  voice: boolean;
+  /** Voice call: the sentence being spoken now. */
+  caption: string | null;
   repliesLeft: number;
   startedAt: number;
   token: string | null;
@@ -66,6 +72,8 @@ const FRESH: PlayState = {
   waiting: false,
   buttons: [],
   opening: null,
+  voice: false,
+  caption: null,
   repliesLeft: 0,
   startedAt: 0,
   token: null,
@@ -132,9 +140,14 @@ export default function DrillPlayer({ drill, openDrills, drillCount }: {
   /** The drill is over: save the streak (a date and drill ids, never the conversation) and show the debrief. */
   const finish = (result: DrillResult) => setS({ ...FRESH, step: "end", result, progress: recordPlay(result, drill.id) });
 
-  async function start() {
+  async function start(voice: boolean) {
     const signal = begin();
     patch({ step: "starting", error: null });
+    if (voice && !(await askForMic())) {
+      if (signal.aborted) return;
+      return patch({ step: "before", error: { message: "We couldn't use your microphone. Allow it in your browser and try again, or type your replies instead.", restart: false } });
+    }
+    if (signal.aborted) return;
     const a = await post({ op: "start", drill: drill.id }, signal);
     if (signal.aborted) return;
     if (!a.ok) return patch({ step: "before", error: { message: a.message, restart: false } });
@@ -143,6 +156,7 @@ export default function DrillPlayer({ drill, openDrills, drillCount }: {
     setS({
       ...FRESH,
       step: "incoming",
+      voice,
       lines: a.view.messages.map((m) => ({ id: nextId.current++, who: "scammer", thread: m.from, text: m.text, ...(m.action && { action: m.action }) })),
       buttons: a.view.buttons,
       repliesLeft: drill.maxTurns,
@@ -152,10 +166,23 @@ export default function DrillPlayer({ drill, openDrills, drillCount }: {
     window.scrollTo({ top: 0 });
   }
 
-  async function send(text: string) {
-    if (s.waiting || !s.token) return;
+  /** Says a line on a voice call, with its subtitles. */
+  const sayAloud = (text: string, signal: AbortSignal) =>
+    speak(text, VOICE_DRILLS[drill.id] ?? "female", signal, (caption) => !signal.aborted && patch({ caption }));
+
+  /** Opens the message or answers the call. On a voice call the scammer speaks first. */
+  async function open() {
+    patch({ step: "talking", startedAt: clock(), error: null, waiting: s.voice });
+    if (!s.voice) return;
+    // Called straight from the tap on Answer: phones only let a page speak after a tap.
     const signal = begin();
-    const thread = s.viewing;
+    await sayAloud(s.lines[0]?.text ?? "", signal);
+    if (!signal.aborted) patch({ waiting: false, caption: null });
+  }
+
+  async function send(text: string, thread: Thread = s.viewing) {
+    if (s.waiting || !s.token || !text) return;
+    const signal = begin();
     const mine: Line = { id: nextId.current++, who: "you", thread, text };
     setS((old) => ({ ...old, lines: [...old.lines.filter((l) => !l.failed), mine], waiting: true, typing: null, error: null }));
 
@@ -187,12 +214,18 @@ export default function DrillPlayer({ drill, openDrills, drillCount }: {
       // An automatic text just arrives: nobody is typing it.
       const notice = m.from === "second" && !!drill.secondSender?.notice;
       patch({ typing: notice ? null : m.from });
-      const wait = i === 0 ? MIN_TYPING_MS - (clock() - sentAt) : typingMs(m.text);
+      const aloud = s.voice && m.from === "main";
+      const wait = aloud ? 0 : i === 0 ? MIN_TYPING_MS - (clock() - sentAt) : typingMs(m.text);
       if (wait > 0) await new Promise((r) => setTimeout(r, wait));
       if (signal.aborted) return;
       const line: Line = { id: nextId.current++, who: "scammer", thread: m.from, text: m.text, ...(m.action && { action: m.action }) };
       unseen.current--;
-      setS((old) => ({ ...old, typing: null, ...(m.from !== old.viewing && { unread: m.from }), lines: [...old.lines, line], buttons: m.action && !old.buttons.includes(m.action) ? [...old.buttons, m.action] : old.buttons }));
+      setS((old) => ({ ...old, typing: null, ...(m.from !== old.viewing && !aloud && { unread: m.from }), lines: [...old.lines, line], buttons: m.action && !old.buttons.includes(m.action) ? [...old.buttons, m.action] : old.buttons }));
+      if (aloud) {
+        await sayAloud(m.text, signal);
+        if (signal.aborted) return;
+        patch({ caption: null });
+      }
     }
     // If the drill ended on this turn, the last message stays up until the player taps "See how you did".
     setS((old) => ({ ...old, waiting: false, typing: null, buttons: v.buttons, result: v.result ?? null }));
@@ -202,7 +235,7 @@ export default function DrillPlayer({ drill, openDrills, drillCount }: {
   async function end(body: { op: "press"; action: string } | { op: "leave" }, opening: string | null = null) {
     if (!s.token) return;
     const signal = begin();
-    patch({ waiting: true, typing: null, error: null, opening });
+    patch({ waiting: true, typing: null, caption: null, error: null, opening });
     const [a] = await Promise.all([
       post({ ...body, state: s.token, unseen: unseen.current }, signal),
       new Promise((r) => setTimeout(r, opening ? LINK_OPENS_MS : 0)),
@@ -231,24 +264,27 @@ export default function DrillPlayer({ drill, openDrills, drillCount }: {
       </Shell>
     );
   }
+  const talking = {
+    drill,
+    s,
+    onSend: (text: string) => send(text),
+    onOpenLink: (address: string) => end({ op: "press", action: TAP_LINK }, address),
+    onLeave: () => end({ op: "leave" }),
+    onSwitch: (viewing: Thread) => setS((old) => ({ ...old, viewing, unread: old.unread === viewing ? null : old.unread })),
+    onSeeResult: () => s.result && finish(s.result),
+    onQuit: quit,
+  };
   return (
     <main>
       <PhoneFrame>
         {s.step === "incoming" ? (
-          <Incoming drill={drill} opening={s.lines[0]?.text ?? ""} busy={s.waiting} error={s.error?.message} onOpen={() => patch({ step: "talking", startedAt: clock(), error: null })} onDecline={() => end({ op: "leave" })} onQuit={quit} />
+          <Incoming drill={drill} opening={s.lines[0]?.text ?? ""} busy={s.waiting} error={s.error?.message} onOpen={open} onDecline={() => end({ op: "leave" })} onQuit={quit} />
         ) : s.opening ? (
           <OpeningLink address={s.opening} onQuit={quit} />
+        ) : s.voice ? (
+          <VoiceCall {...talking} onSay={(text) => send(text, "main")} />
         ) : (
-          <Conversation
-            drill={drill}
-            s={s}
-            onSend={send}
-            onOpenLink={(address) => end({ op: "press", action: TAP_LINK }, address)}
-            onLeave={() => end({ op: "leave" })}
-            onSwitch={(viewing) => setS((old) => ({ ...old, viewing, unread: old.unread === viewing ? null : old.unread }))}
-            onSeeResult={() => s.result && finish(s.result)}
-            onQuit={quit}
-          />
+          <Conversation {...talking} />
         )}
       </PhoneFrame>
     </main>

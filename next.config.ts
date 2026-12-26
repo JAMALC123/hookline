@@ -13,6 +13,8 @@ const nextConfig: NextConfig = {
   },
   partialPrefetching: true,
   // Basic security headers for every page (step 2.8).
+  // The microphone is for the Spot the Scam voice call, our own pages only; the browser still asks the player first.
+  // It has to be site-wide: moving between pages keeps the policy of the first page that was opened.
   // A full Content-Security-Policy needs nonces for Next's inline scripts; that's a later step.
   async headers() {
     return [
@@ -23,7 +25,7 @@ const nextConfig: NextConfig = {
           { key: "X-Frame-Options", value: "DENY" },
           { key: "Referrer-Policy", value: "no-referrer" },
           { key: "X-Content-Type-Options", value: "nosniff" },
-          { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=(), payment=()" },
+          { key: "Permissions-Policy", value: "camera=(), microphone=(self), geolocation=(), payment=()" },
         ],
       },
     ];

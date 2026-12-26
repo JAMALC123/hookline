@@ -4,6 +4,8 @@ import { MAX_REPLY_CHARS } from "../lib/spot/engine";
 import { allDrills } from "../lib/spot/scenario";
 import { addPlay, dayOf, parseProgress, recordPlay, type Store } from "../lib/spot/progress";
 import type { DrillResult } from "../lib/spot/engine";
+import { pickVoice, readingMs, sentences, spokenDigits, spokenReply, VOICE_DRILLS } from "../lib/spot/voice";
+import { findRealDetails } from "../lib/spot/tripwire";
 import { ACTIONS, EMOJI, canRetry, markQuotes, pickNext, scoreText, streakText, CHANNEL_LABEL, OFFLINE, REPLY_MAX, splitHelplines, splitLinks, TEASER, typingMs } from "../lib/spot/ui";
 
 let failed = 0;
@@ -110,6 +112,24 @@ for (const f of files) {
   check(`${f}: never says "safe"`, !/\bsafe(ly|ty)?\b/i.test(src.replace(/safe-area-inset/g, "")));
 }
 check('our words never say "safe"', ![...Object.values(TEASER), ...Object.values(CHANNEL_LABEL), OFFLINE].some((t) => /\bsafe/i.test(t)));
+
+// 7. Voice calls: subtitles, spoken digits and the choice of voice.
+check("voice drills are call drills", Object.keys(VOICE_DRILLS).every((id) => drills.find((d) => d.id === id)?.channel === "call"));
+check("subtitles split into sentences", same(sentences("Lovely. It's £19.99 today! Is that OK?"), ["Lovely.", "It's £19.99 today!", "Is that OK?"]));
+for (const id of Object.keys(VOICE_DRILLS)) {
+  const { opening } = drills.find((d) => d.id === id)!;
+  check(`${id}: subtitles keep every word`, sentences(opening).join(" ") === opening.replace(/\s+/g, " "));
+}
+check("a short line stays up long enough to read", readingMs("Hi") >= 1_500);
+check("spoken digits become digits", spokenDigits("it's one two double three oh") === "it's 12330");
+check("everyday numbers are left alone", ["one or two", "I've got two", "three four", "£19.99 and £380", "no one told me"].every((t) => spokenDigits(t) === t));
+check("a card number said out loud trips the tripwire", findRealDetails(spokenReply("it's four two four two four two four two four two four two four two four two")) === "card_number");
+check("a code said out loud trips the tripwire", findRealDetails(spokenReply("the code is four eight one nine two six")) === "code");
+check("a long speech is cut to the reply limit", [...spokenReply("word ".repeat(300))].length === REPLY_MAX);
+const v = (name: string, lang = "en-GB", localService = true) => ({ name, lang, localService });
+check("picks a British woman's voice for Karen", pickVoice([v("Google US English", "en-US"), v("Google UK English Male"), v("Google UK English Female")], "female")?.name === "Google UK English Female");
+check("prefers a natural voice", pickVoice([v("Microsoft Hazel"), v("Microsoft Sonia Online (Natural)")], "female")?.name === "Microsoft Sonia Online (Natural)");
+check("no English voice: the browser decides", pickVoice([v("Anna", "de-DE")], "female") === null);
 
 console.log(`\n${passed}/${passed + failed} passed`);
 if (failed) process.exit(1);

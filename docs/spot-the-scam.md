@@ -187,6 +187,7 @@ Each message: `{ from: "main" | "second", text, action? }`. `second` is the parc
 | `app/spot-the-scam/drill-player.tsx` | Holds the drill in memory and talks to the API |
 | `app/spot-the-scam/before-you-start.tsx` | Scene, one line on how to play |
 | `app/spot-the-scam/phone.tsx` | Lock screen, ringing call, chat bubbles, typing dots |
+| `app/spot-the-scam/voice-call.tsx`, `lib/spot/voice.ts` | The voice call: on-call screen, subtitles, speaking and listening |
 | `app/spot-the-scam/drill-end.tsx` | The ending: result, debrief, streak, real help |
 | `lib/spot/ui.ts` | Words and helpers. Tests: `npm run check:spot-ui` (offline) |
 
@@ -202,6 +203,26 @@ How it behaves:
 - If the engine stops for real help, the ending shows helplines that can be tapped to call, and doesn't push another drill.
 
 To play the paid drills on your machine: `SPOT_UNLOCK_PAID=1 npm run dev`, then open `/spot-the-scam`.
+
+## Voice calls
+
+The energy refund drill (`energy-refund`) can be played out loud. Which drills have a voice is set in `VOICE_DRILLS` (`lib/spot/voice.ts`). The other call drill still uses the typed screen until this one has been tried.
+
+How a call goes: Start asks for the microphone, the phone rings, Answer opens the same screen as "On a call with ...". The scammer's words are spoken with subtitles, a sentence at a time. Then the microphone opens, the player's words appear as they speak, and a pause of 1.6 seconds sends them. The payment link still arrives as a text. Type, Mute and Hang up are always there.
+
+| Question | Answer (checked 26 Dec 2026) |
+| --- | --- |
+| How | The browser's own speech tools (Web Speech API). No new account or key, and no extra cost per call |
+| Works in | Chrome, Safari and Samsung Internet list support for listening ([caniuse](https://caniuse.com/speech-recognition)). Firefox has it off by default, and Edge is listed as unsupported. Those players type |
+| Where the voice goes | Not to Hookline. The browser may send the sound to its maker's service ([MDN](https://developer.mozilla.org/en-US/docs/Web/API/Web_Speech_API/Using_the_Web_Speech_API)). On-device recognition is used when the browser already has it for British English. How long each maker keeps the sound: not confirmed |
+| Speed | The 1.6 s pause plus the AI's reply (3 to 4 s on average in the live runs) |
+
+For review:
+
+- **Microphone policy.** `Permissions-Policy` now says `microphone=(self)` for the whole site. It can't be limited to the drill page, because moving between pages keeps the first page's policy. The browser still asks the player.
+- **The microphone is open only on the player's turn**, never while the scammer speaks, and closes after 30 seconds of silence.
+- **Real details.** Spoken text goes through the same tripwire as typed text, and spoken digits ("four two double four") are written as digits first so it can see them. But a detail said out loud may already have reached the browser maker's service. The start page says never to say real details, and says where the sound may go.
+- **Before launch:** name this in the privacy notice, and decide whether to keep the browser's voices or pay for better ones.
 
 ## Still to do
 
