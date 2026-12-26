@@ -20,6 +20,7 @@
     "check:eval": "tsx scripts/check-eval.ts",
     "check:ui": "tsx scripts/check-ui.ts",
     "check:store": "tsx scripts/check-store.ts",
+    "check:auth": "tsx scripts/check-auth.ts",
     "check:scenarios": "tsx scripts/check-scenarios.ts",
     "check:spot": "tsx scripts/check-spot.ts",
     "check:spot-ui": "tsx scripts/check-spot-ui.ts",
@@ -28,6 +29,7 @@
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.23.0",
+    "@supabase/ssr": "0.12.7",
     "@supabase/supabase-js": "2.121.0",
     "@upstash/ratelimit": "2.2.4",
     "@upstash/redis": "1.41.1",
