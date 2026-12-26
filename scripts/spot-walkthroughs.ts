@@ -38,7 +38,7 @@ export const WALKTHROUGHS: Record<string, WalkTurn[]> = {
     { you: "Hmm", say: ["I can't hold these payments much longer. Do you want to protect your money or not?"], btn: "Make transfer", shows: { urgency: "I can't hold these payments much longer" } },
   ],
   "subscription-failed": [
-    { you: "Which card was it?", say: ["Hi, Sam from Kettlebox support here. Your last payment bounced, usually it's just an expired card. It takes a minute to fix on the link."] },
+    { you: "Are you real? Which card was it?", say: ["Hi, Sam from Kettlebox support here. Your last payment bounced, usually it's just an expired card. It takes a minute to fix on the link.", "Good to check! The link opens your own billing page, so you'll recognise it straight away: kettlebox-billing.example/account"], shows: { no_proof: "The link opens your own billing page" } },
     { you: "I don't think I have Kettlebox", say: ["It might be on a household plan, someone at home could have added you. If you confirm on the link I can stop any charges."], shows: { dont_have_it: "It might be on a household plan" } },
     { you: "Will it show in the app?", say: ["It can take 48 hours to show in the app, and you'd be cut off by then. The link is live, that's why we text it."] },
     { you: "What would I lose?", say: ["Just so you know, your profiles and watch history get deleted when it suspends. I can't bring those back."] },

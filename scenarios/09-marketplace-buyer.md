@@ -89,6 +89,7 @@ The player shares it by typing the practice code. The scammer never asks for ban
 - Keep the chat and the payment on the marketplace's own app.
 - Check for the money in the app or your bank account, never from a link.
 - Never share a code sent to your phone, whoever asks.
+- If you entered card or bank details: call your bank now on the number on the back of your card, or 159. Then report it to Report Fraud on 0300 123 2040 (Police Scotland on 101 in Scotland).
 - If you shared a code: change your password and turn on two-step verification now. If money was involved, call your bank on the number on the back of your card, or 159.
 
 ### Why it works
@@ -104,6 +105,12 @@ A surprise refund, by text.
 ### Remember
 
 A code sent to your phone is for you alone.
+
+### Other lesson
+
+You never need a link to get paid.
+You're getting money, not paying it, so it feels low-risk. The page behind the link asks for your card or bank details.
+<!-- when: Tap link, no code_request -->
 
 ### Why each sign matters
 
@@ -123,6 +130,7 @@ A code sent to your phone is for you alone.
 ### If it had been real
 
 - The link would have opened a fake payment page, asking for your card or bank details so you could "receive" the money. <!-- when: Tap link -->
+- With your card or bank details, the scammers could have tried to take money, not send it. <!-- when: Tap link -->
 - The code would have let the scammer into your account, or approved something in your name. <!-- when: Send code, in words -->
 - They could have locked you out and used your account to trick other people. <!-- when: Send code, in words -->
 - There was never a payment for the bike.

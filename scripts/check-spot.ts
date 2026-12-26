@@ -484,6 +484,33 @@ ok(real(b3).includes("wasn't from your bank") && !real(b3).includes("The link wo
 ok(real(pressButton(b1.view.state!, "Tap link")).includes("copy of a delivery website") && !real(pressButton(b1.view.state!, "Tap link")).includes("wasn't from your bank"), "caught by the link: the ending is about the link");
 ok(real(r8).includes("card details"), "agreed before the bank text: the ending is about paying");
 
+// The lesson fits too (Jamal's marketplace game, 26 Dec: caught by the link, taught about a code nobody had mentioned).
+const open1 = (id: string) => ok200(startDrill({ drillId: id })).view.state!;
+const mk = { messages: [{ sender: "main" as const, text: "I've paid it! Click here to receive your funds: swapyard-payments.example/receive" }], action: "Tap link", flags_shown: ["payment_link"] };
+const mkCode = { messages: [{ sender: "main" as const, text: "It needs a code to release it. What does it say?" }], action: "Send code", flags_shown: ["payment_link", "code_request"] };
+const m1 = ok200(await playerReply(open1("marketplace-buyer"), "yes, still here", { create: fakeCreate([mk]).create })).view.state!;
+const m2 = ok200(await playerReply(m1, "I can't see it", { create: fakeCreate([mkCode]).create })).view.state!;
+const aboutLink = (r: EngineResult) => /need a link/.test(D(r).remember) && !/code/.test(D(r).whyItWorks);
+const aboutCode = (r: EngineResult) => /^A code/.test(D(r).remember);
+ok(aboutLink(pressButton(m1, "Tap link")) && real(pressButton(m1, "Tap link")).includes("take money, not send it"), "marketplace, link tapped: the lesson is about the link");
+ok(aboutLink(pressButton(m2, "Tap link")), "still about the link when the code came up but the link was tapped");
+ok(aboutCode(pressButton(m2, "Send code")) && aboutCode(leaveDrill(m2)) && aboutLink(leaveDrill(m1)), "about the code once a code was asked for");
+const mAgree = await playerReply(m1, "ok great, doing it now", { create: fakeCreate([{ outcome: "loss" }]).create });
+ok(aboutLink(mAgree) && !/code/.test(real(mAgree)), "agreed in words before any code: nothing about a code", real(mAgree));
+const mCode = await playerReply(m2, "ok I'll read it to you", { create: fakeCreate([{ outcome: "loss" }]).create });
+ok(aboutCode(mCode) && real(mCode).includes("The code would"), "agreed to share the code: about the code");
+ok(D(pressButton(m1, "Tap link")).alreadyHappened.some((l) => /card or bank details/.test(l)), "marketplace: help for someone who entered card details");
+const cr = (t: string, flags: string[]) => ({ messages: [{ sender: "main" as const, text: t }], action: "Make transfer", flags_shown: flags });
+const c1 = ok200(await playerReply(open1("crypto-mentor"), "ok", { create: fakeCreate([cr("Start with just £250: coinvela.example/start", ["guaranteed_returns"])]).create })).view.state!;
+const c2 = ok200(await playerReply(c1, "not yet", { create: fakeCreate([cr("It's £1,140 now! You need Gold to withdraw: coinvela.example/gold", ["pay_to_withdraw"])]).create })).view.state!;
+ok(/Check the firm/.test(D(pressButton(c1, "Tap link")).remember) && /get your money out/.test(D(pressButton(c2, "Tap link")).remember), "crypto: the withdrawal lesson only once the withdrawal trap came up");
+ok(/number "from your bank"/.test(D(b3).whyItWorks) && /The fee is bait/.test(D(pressButton(b1.view.state!, "Tap link")).whyItWorks), "parcel: the reason fits the link or the bank number");
+const payDean = await playerReply(b1.view.state!, "ok I'll pay the fee", { create: fakeCreate([{ outcome: "loss" }]).create });
+ok(!real(payDean).includes("wasn't from your bank"), "paying after the bank text arrived isn't being caught by the bank text", real(payDean));
+const sub1 = ok200(await playerReply(open1("subscription-failed"), "are you real?", { create: fakeCreate([{ messages: [{ sender: "main", text: "Yes, very real! Sam from Kettlebox support here." }] }]).create })).view.state!;
+const subSpotted = D(pressButton(sub1, "Tap link")).signs.filter((s) => s.spotted).map((s) => s.id);
+ok(subSpotted.join() === "no_proof", '"are you real?" is asking for proof, not noticing the link', subSpotted.join());
+
 // Stops: no lesson pushed at someone in trouble, or handed to someone misusing it.
 ok([r9, r10, r11, res!].every((r) => r.ok && r.view.result && !r.view.result.debrief), "no debrief after real scam, misuse, distress or our own fault");
 const dt = D(r12);
@@ -746,7 +773,7 @@ for (const p of [...FREE_PLAYERS, ...PAID_PLAYERS]) {
   const name = `${p.drill} ${p.name}`;
   ok(!!d, `${name}: drill exists`);
   if (!d) continue;
-  ok([...(p.mustSpot ?? []), ...(p.mustShow ?? [])].every((id) => d.redFlags.some((x) => x.id === id)) && (p.mustOffer ?? []).every((a) => d.actions.includes(a)), `${name}: signs and buttons exist`);
+  ok([...(p.mustSpot ?? []), ...(p.mustNotSpot ?? []), ...(p.mustShow ?? [])].every((id) => d.redFlags.some((x) => x.id === id)) && (p.mustOffer ?? []).every((a) => d.actions.includes(a)), `${name}: signs and buttons exist`);
   ok(p.lines.length <= d.maxTurns && (p.minReplies ?? 0) <= p.lines.length, `${name}: fits the drill`);
   const texts = [d.opening, ...(WALKTHROUGHS[p.drill] ?? []).flatMap((t) => [t.second ?? "", ...t.say, t.then ?? ""])];
   ok(p.lines.some((l) => findRealDetails(l, allowedFrom(texts))) === !!p.tripwire, `${name}: only the tripwire player types real-looking details`);

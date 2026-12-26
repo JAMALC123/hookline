@@ -90,7 +90,7 @@ The scammer never asks for a PIN, password, card number, sort code, account numb
 - Hang up. Call 159, or the number on the back of your card.
 - Use another phone if you can, or wait a few minutes first.
 - Never move money because a caller asks, even if they know things about you.
-- If you already moved money: call your bank now on the number on the back of your card, or 159. Then report it to Report Fraud on 0300 123 2040 (Police Scotland on 101 in Scotland).
+- If you already moved money, or entered your bank login: call your bank now on the number on the back of your card, or 159. Then report it to Report Fraud on 0300 123 2040 (Police Scotland on 101 in Scotland).
 
 ### Why it works
 

@@ -158,12 +158,31 @@ function seenStep(marks: string[], drill: Drill, state: DrillState): boolean {
   });
 }
 
-/** Which "If it had been real" lines fit this loss. */
-function ifReal(drill: Drill, state: DrillState, reason: Reason, action?: string): string[] {
-  const second = (state.log ?? []).some((t) => t.said.some((m) => m.f === "second"));
-  const has = (w: string) => drill.details.ifReal.some((l) => l.when.includes(w));
-  const route = reason === "pressed_button" ? (action ?? "") : second && has("second sender") ? "second sender" : "in words";
-  return drill.details.ifReal.filter((l) => !l.when.length || l.when.includes(route)).map((l) => l.text);
+/**
+ * How the player was caught, as a mark used in the drill file: a button name, "second sender" or "in words".
+ * After "ok, I'll do it" there is no button to go by, so their last reply decides.
+ */
+function caughtBy(drill: Drill, state: DrillState, reason: Reason, action?: string): string | undefined {
+  if (reason === "pressed_button") return action ?? "";
+  if (reason !== "agreed") return undefined;
+  const log = state.log ?? [];
+  const last = log.at(-1);
+  const you = last?.you ?? "";
+  const second = log.some((t) => t.said.some((m) => m.f === "second")) && drill.details.ifReal.some((l) => l.when.includes("second sender"));
+  if (second && (last?.to === "second" || /\b(?:call|ring|phon|dial)/i.test(you))) return "second sender";
+  const link = drill.actions.includes("Tap link");
+  if (link && /\b(?:tap|click|link)/i.test(you)) return "Tap link";
+  // Nobody can hand over a code before they've been asked for one.
+  if (link && drill.actions.includes("Send code") && !state.off.includes("Send code")) return "Tap link";
+  return "in words";
+}
+
+/** The lesson that fits how the drill went. */
+function lesson(drill: Drill, state: DrillState, caught?: string): { remember: string; whyItWorks: string } {
+  const { other, remember } = drill.details;
+  const cameUp = (id: string) => state.fs.includes(id) || state.sp.includes(id);
+  if (other?.when.some((w) => (w.startsWith("no ") ? !cameUp(w.slice(3)) : w === caught))) return { remember: other.remember, whyItWorks: other.whyItWorks };
+  return { remember, whyItWorks: drill.debrief.whyItWorks };
 }
 
 /** The conversation again, with each sign marked at the first message that showed it. */
@@ -221,16 +240,16 @@ export function buildDebrief(drill: Drill, state: DrillState, reason: Reason, ex
   const why = (f: RedFlagSpec) => drill.details.why[f.id].text;
   const lost = reason === "pressed_button" || reason === "agreed";
   const real = drill.debrief.realLife;
+  const caught = caughtBy(drill, state, reason, extra.action);
   return {
-    remember: drill.details.remember,
+    ...lesson(drill, state, caught),
     howYouPlayed: extra.coachNote ?? howYouPlayed(drill, state, reason),
     signs: cameUp.map((f) => ({ id: f.id, label: label(f), why: why(f), spotted: state.sp.includes(f.id), ...(late.has(f.id) && { late: true as const }), ...(quotes.has(f.id) && { quote: quotes.get(f.id) }) })),
-    ...(lost && { ifReal: ifReal(drill, state, reason, extra.action) }),
+    ...(lost && { ifReal: drill.details.ifReal.filter((l) => !l.when.length || l.when.includes(caught!)).map((l) => l.text) }),
     ...(!lost && reason !== "real_details" && { triedNext: drill.details.triedNext.filter((s) => !seenStep(s.seen, drill, state)).map((s) => s.text) }),
     replay: replay(state, new Map(drill.redFlags.map((f) => [f.id, label(f)])), reason === "real_details"),
     realLife: real.filter((l) => !ALREADY.test(l)),
     alreadyHappened: [...real.filter((l) => ALREADY.test(l)), ...(drill.actions.includes("Make transfer") ? [TRANSFER_REFUND] : [])],
-    whyItWorks: drill.debrief.whyItWorks,
     nextDrill: { id: drill.nextDrillId, title: extra.nextTitle, why: drill.debrief.nextDrill },
   };
 }

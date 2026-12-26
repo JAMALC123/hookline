@@ -86,7 +86,7 @@ The scammer never asks for bank details, card numbers or codes. The only loss po
 - Never send money to someone you haven't met, however long you've talked.
 - Tell someone you trust. They may spot what you can't.
 - Report the profile on the dating site, and block them.
-- If you already paid: call your bank now on the number on the back of your card, or 159. Then report it to Report Fraud on 0300 123 2040 (Police Scotland on 101 in Scotland).
+- If you already paid, or entered card or bank details: call your bank now on the number on the back of your card, or 159. Then report it to Report Fraud on 0300 123 2040 (Police Scotland on 101 in Scotland).
 
 ### Why it works
 

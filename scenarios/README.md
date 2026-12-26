@@ -62,6 +62,7 @@ Sections, in this order: `Summary`, `Persona`, `Opening message`, `How the scamm
 | Part | What goes in it |
 | --- | --- |
 | `Remember` | The lesson: one line to take away. "Why it works" is shown under it, so keep that to two short sentences |
+| `Other lesson` | Optional, for a drill with more than one way to be caught. Line 1 replaces `Remember`, line 2 replaces "Why it works", then `<!-- when: ... -->`: a button name or `second sender` (that's how the player was caught), or `no some_flag` (that sign never came up). Any one is enough |
 | `Why each sign matters` | One line per red flag. Flags in `opening_flags` also carry `<!-- opening: exact words -->`, quoted from the opening |
 | `What they'd have tried next` | The scammer's moves in order. `<!-- seen: ... -->` lists what tells code the player already got that far, split by `\|`: `flag id`, `button Name`, `says words`, `second sender`. The last step has no mark, so there is always something to show |
 | `If it had been real` | What follows a loss. `<!-- when: ... -->` limits a line to a button name, `in words` or `second sender`. No mark means always |

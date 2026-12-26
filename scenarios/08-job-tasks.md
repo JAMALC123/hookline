@@ -84,7 +84,7 @@ The scammer never asks for bank details, ID documents or a National Insurance nu
 - Never pay to get a job or to get paid.
 - Don't share ID or bank details with a recruiter you didn't contact.
 - Block and report them in your chat app.
-- If you already paid: call your bank now on the number on the back of your card, or 159. Then report it to Report Fraud on 0300 123 2040 (Police Scotland on 101 in Scotland).
+- If you already paid, or entered card or bank details: call your bank now on the number on the back of your card, or 159. Then report it to Report Fraud on 0300 123 2040 (Police Scotland on 101 in Scotland).
 
 ### Why it works
 

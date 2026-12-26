@@ -88,7 +88,7 @@ The scammer never asks for bank details, card numbers or codes. The only way to 
 - Ring them on the number you already have. No answer? Wait. A real bill can wait.
 - Ask something only they would know, or agree a family safe word.
 - Block and report the number in your chat app.
-- If you already paid: call your bank now on the number on the back of your card, or 159. Then report it to Report Fraud on 0300 123 2040 (Police Scotland on 101 in Scotland).
+- If you already paid, or entered card or bank details: call your bank now on the number on the back of your card, or 159. Then report it to Report Fraud on 0300 123 2040 (Police Scotland on 101 in Scotland).
 
 ### Why it works
 
