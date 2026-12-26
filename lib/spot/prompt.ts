@@ -15,7 +15,7 @@ import { loadPrompt } from "../prompt";
 import type { Drill } from "./scenario";
 
 /** Bump when prompts/spot-the-scam.md or the layout below changes, so logs say which prompt played. */
-export const SPOT_PROMPT_VERSION = "spot-2026-12-26.3";
+export const SPOT_PROMPT_VERSION = "spot-2026-12-26.4";
 
 let rules: string | null = null;
 const systemCache = new Map<string, string>();
