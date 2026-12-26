@@ -6,7 +6,7 @@ import type { Drill } from "../lib/spot/scenario";
 import { splitLinks } from "../lib/spot/ui";
 
 /** Longest message that still feels real on each channel. */
-const LONG = { text: 240, chat: 360, call: 480 } as const;
+const LONG = { text: 240, chat: 360, call: 320 } as const;
 const EMOJI = /\p{Extended_Pictographic}/u;
 const CLAIMS = /\b(?:you(?:'ve| have) (?:already )?(?:paid|transferred|tapped|topped up|invested|sent (?:it|the))|thanks? (?:you )?for (?:paying|your payment|the transfer|topping up|investing))\b/i;
 
