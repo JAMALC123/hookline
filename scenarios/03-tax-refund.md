@@ -116,5 +116,5 @@ Real tax refunds don't need a link in a text.
 ### If it had been real
 
 - The link would have opened a copy of the tax office's website, asking for your personal and card details.
-- With those, the scammers could spend on your card, or ring you pretending to be your bank.
+- With your card details, the scammers could spend your money, or ring you pretending to be your bank.
 - There was never a refund.
