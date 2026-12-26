@@ -1,6 +1,7 @@
 // Offline checks for the Spot the Scam screens (plan step 3.4). Run: npm run check:spot-ui
 import { readdirSync, readFileSync } from "node:fs";
 import { MAX_REPLY_CHARS } from "../lib/spot/engine";
+import { CHECKED, FACTS } from "../lib/spot/facts";
 import { allDrills } from "../lib/spot/scenario";
 import { addPlay, dayOf, parseProgress, recordPlay, type Store } from "../lib/spot/progress";
 import type { DrillResult } from "../lib/spot/engine";
@@ -100,15 +101,30 @@ for (const d of drills) {
   check(`${d.id}: short enough to read`, [d.details.remember, d.details.other?.remember ?? ""].every((l) => words(l) <= 13) && [d.debrief.whyItWorks, d.details.other?.whyItWorks ?? ""].every((l) => words(l) <= 26) && d.debrief.realLife.filter((l) => !/^If you (already|entered|shared)/.test(l)).length <= 3 && d.debrief.realLife.length <= 5 && d.debrief.realLife.filter((l) => !/^If you (already|entered|shared)/.test(l)).every((l) => words(l) <= 20) && words(d.debrief.nextDrill) <= 12, [d.debrief.whyItWorks, ...d.debrief.realLife].map((l) => words(l)).join());
 }
 
+// 6c. "This is happening now": every drill has one, short, with a dated source, and no claim the source can't carry.
+const SOURCE_HOSTS = ["www.ofcom.org.uk", "www.ukfinance.org.uk", "www.gov.uk", "www.which.co.uk", "www.scotland.police.uk", "neighbourhoodalert.co.uk"];
+check("every drill has a note, and only drills do", same(Object.keys(FACTS).sort(), drills.map((d) => d.id).sort()));
+check("the figures have a checked date", /^\d{4}-\d\d-\d\d$/.test(CHECKED));
+for (const [id, f] of Object.entries(FACTS)) {
+  const words = (s: string) => s.split(/\s+/).length;
+  check(`${id}: the note is short`, words(f.now) <= 40 && words(f.pattern) <= 20 && f.pattern.includes(", but the pattern stays the same: "), `${words(f.now)}, ${words(f.pattern)}`);
+  check(`${id}: its sources are named, dated and on a known site`, f.sources.length > 0 && f.sources.every((s) => s.name && /\b20\d\d\b/.test(s.date) && s.url.startsWith("https://") && SOURCE_HOSTS.includes(new URL(s.url).hostname)));
+  // Only Ofcom's survey of all UK mobile users supports "millions of people".
+  check(`${id}: "millions of people" only with Ofcom's survey`, !/millions of people/i.test(f.now) || (/UK mobile users/.test(f.now) && f.sources.some((s) => s.name === "Ofcom" && s.date === "July 2026")));
+  check(`${id}: never claims these exact scams reach millions, and never says "safe"`, !/\bexact\b|\bsafe(ly|ty)?\b/i.test(f.now + f.pattern));
+}
+
 // 7. The screens' source: no injected HTML, nothing kept in the browser, no real links from AI text, never "safe".
 const DIR = "app/spot-the-scam";
 const files = readdirSync(DIR, { recursive: true, encoding: "utf8" }).filter((f) => f.endsWith(".tsx"));
 for (const f of files) {
   const src = readFileSync(`${DIR}/${f}`, "utf8").replace(/^\s*\/\/.*$|\/\*[\s\S]*?\*\//gm, "");
+  check(`${f}: no broken apostrophes`, !/(?<!&)apos;/.test(src));
   check(`${f}: no injected HTML`, !/dangerouslySetInnerHTML|innerHTML/.test(src));
   check(`${f}: keeps nothing in the browser`, !/localStorage|sessionStorage|document\.cookie|indexedDB/.test(src));
   // The streak is the one thing kept, and only lib/spot/progress.ts may touch it.
-  check(`${f}: only phone links to our own helplines`, !/<a[\s>]/.test(src.replace(/<a key=\{i\} href=\{`tel:\$\{p\.tel\}`\}/g, "")));
+  // Besides those, only the sources in lib/spot/facts.ts, in a new tab.
+  check(`${f}: only links to our own helplines and our sources`, !/<a[\s>]/.test(src.replace(/<a key=\{i\} href=\{`tel:\$\{p\.tel\}`\}/g, "").replace('<a href={s.url} target="_blank" rel="noopener noreferrer"', "")));
   check(`${f}: never says "safe"`, !/\bsafe(ly|ty)?\b/i.test(src.replace(/safe-area-inset/g, "")));
 }
 check('our words never say "safe"', ![...Object.values(TEASER), ...Object.values(CHANNEL_LABEL), OFFLINE].some((t) => /\bsafe/i.test(t)));
