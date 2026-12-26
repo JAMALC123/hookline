@@ -42,7 +42,7 @@ First full run (21 Dec 2026): **$0.79 for all 125 checks**, about $0.0065 a chec
 
 ## Tuning without overfitting
 
-The test set is small (106 texts, 19 screenshots). It's easy to write prompt rules that fix the exact rows that failed and teach the checker nothing. So:
+The test set is small (106 texts, 20 screenshots). It's easy to write prompt rules that fix the exact rows that failed and teach the checker nothing. So:
 
 1. About 30% of rows are held back (`holdout`), chosen by a hash of the row id, so the split never changes. Look only at the `tune` rows when deciding what to change. The summary shows both; if `tune` improves while `holdout` gets worse, back the change out.
 2. Change the prompt only for a pattern, never a row. "Royal Mail texts with a link and a fee" is a pattern; "s014" is a row.

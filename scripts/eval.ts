@@ -3,7 +3,7 @@
 // Run it after every prompt or rule change. Costs real money unless you use --fake.
 //
 //   npm run eval -- --fake                 free dry run with a pretend model (checks the runner, not the checker)
-//   npm run eval                           whole set: 106 texts + 19 screenshots (prints a cost estimate first)
+//   npm run eval                           whole set: 106 texts + 20 screenshots (prints a cost estimate first)
 //   npm run eval -- --yes                  ...and go ahead without asking
 //   npm run eval -- --text-only            skip screenshots
 //   npm run eval -- --split tune           only the ~70% "tune" rows (look at these when tuning)
