@@ -25,6 +25,7 @@ npm run spot:play -- hi-mum          # go straight to a drill
 npm run check:spot                   # offline tests, no key needed
 npm run spot:live -- --yes           # scripted players incl. attackers on the two free drills (~$0.55)
 npm run spot:live -- --yes --all     # all 10 drills, 63 games (~$2.30, stops at $2.50)
+npm run spot:live -- --yes --all --unfinished   # only the games that haven't passed yet on this prompt version
 npm run spot:live -- --yes --drill romance --runs 3   # one drill, everybody three times: do the scores hold?
 ```
 

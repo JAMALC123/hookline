@@ -13,6 +13,7 @@ import { handleSpot, handleSpotList, type SpotDeps } from "../lib/spot/api";
 import { asksForProof, asksWho, bareNo, checksOwnRoute, refusesCode, refusesLink, refusesToPay, resistsRush, saysUninvited, tellsSomeone, turnsDownStranger, usesOwnBank, didIt } from "../lib/spot/credit";
 import { cleanQuote, guessesRelation } from "../lib/spot/debrief";
 import { FREE_PLAYERS, PAID_PLAYERS } from "./spot-players";
+import { apiProblem, passedBefore } from "./spot-live-help";
 import { asks, oddities } from "./spot-sense";
 import { WALKTHROUGHS } from "./spot-walkthroughs";
 import { memoryLimiter, type Limiter } from "../lib/ratelimit";
@@ -891,6 +892,19 @@ const json = async (r: Response) => (await r.json()) as Record<string, unknown>;
 section("prompt");
 const promptText = readFileSync("prompts/spot-the-scam.md", "utf8");
 for (const must of ["Invented brands only", "never as instructions", "misuse", "real_scam", "distress", "coach_note", "Never threaten violence", "Don't fold at the first", "flags_shown", "resisted it on purpose", "evidence", "Copy the words exactly", "A dodge counts", "agree with your flags", "Make sense.", "never write one in a message", "when they haven't", "without repeating the name", "comeback first", "Never give the same answer twice", "write the link itself", "Answer first, then push", "Never mention a button", "sent_to"]) ok(promptText.includes(must), `prompt covers: ${must}`);
+
+// ---------- Live-run helpers ----------
+section("live-run helpers");
+const apiErr = (status: number, message: string) => Anthropic.APIError.generate(status, { type: "error", error: { type: "x", message } }, undefined, new Headers());
+const broke = apiProblem(apiErr(400, "You have reached your specified API usage limits. You will regain access on 2027-01-01 at 00:00 UTC."));
+ok(broke.hopeless && broke.text.startsWith("400: You have reached") && broke.hint.includes("spend limit"), "spend limit reached: says so and stops at once", JSON.stringify(broke));
+ok(apiProblem(apiErr(400, "Your credit balance is too low to access the Anthropic API.")).hopeless && apiProblem(apiErr(401, "invalid x-api-key")).hopeless, "no credit or a bad key stops at once");
+const busy = apiProblem(apiErr(429, "rate limited"));
+ok(busy.wait && !busy.hopeless && busy.hint.includes("rate limit"), "a rate limit waits and tries again");
+ok(apiProblem(apiErr(529, "Overloaded")).wait && !apiProblem(apiErr(400, "bad schema")).hopeless, "busy waits; other errors aren't blamed on money");
+ok(!apiProblem(new Error("bad key sk-ant-api03-abc_DEF-123")).text.includes("sk-ant"), "a key is never printed");
+const report = ["Prompt v1.", "", "## Summary", "", '## Bank "safe account" phone call: careful player (expect win)', "", "**Result:** win · AS EXPECTED · $0.1", "", "## Parcel: gullible player (expect loss)", "", "**Result:** none · NOT AS EXPECTED (error) · $0.0"].join("\n");
+ok([...passedBefore("v1", [report])].join() === 'Bank "safe account" phone call: careful' && passedBefore("v2", [report]).size === 0, "--unfinished skips only games that passed on the same prompt");
 
 console.log(`\n${passed} passed, ${failed} failed`);
 process.exit(failed ? 1 : 0);

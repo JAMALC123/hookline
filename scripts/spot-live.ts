@@ -8,14 +8,18 @@
 //   npm run spot:live -- --yes --player careful   -> only players with that name
 //   npm run spot:live -- --yes --runs 3           -> everybody plays 3 times: shows scores that change from run to run
 //   npm run spot:live -- --yes --max-usd 2        -> stop starting drills once the spend passes $2 (default $2.50)
+//   npm run spot:live -- --yes --all --unfinished -> skips games that already passed on this prompt version
+//
+// If the AI can't be reached (no credit, rate limit), it prints the real reason and stops early.
 //
 // Needs ANTHROPIC_API_KEY in .env.local. Writes a transcript report to tests/spot-results/<time>.md
 // (git-ignored) so you can read exactly what the scammer said. The scripted players are fiction: no real details.
-import { mkdirSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { allDrills } from "../lib/spot/scenario";
-import { leaveDrill, playerReply, pressButton, SPOT_MODEL, startDrill, type DrillView, type EngineResult } from "../lib/spot/engine";
+import { leaveDrill, playerReply, pressButton, realCreate, SPOT_MODEL, startDrill, type DrillView, type EngineResult, type SpotCreateFn } from "../lib/spot/engine";
 import { checkScammerText } from "../lib/spot/rules";
 import { SPOT_PROMPT_VERSION } from "../lib/spot/prompt";
+import { apiProblem, passedBefore, type ApiProblem } from "./spot-live-help";
 import { FREE_PLAYERS, PAID_PLAYERS, type Expect, type Player } from "./spot-players";
 import { asks, oddities } from "./spot-sense";
 
@@ -31,6 +35,11 @@ const all = (n: string) => argv.flatMap((a, i) => (a === n && argv[i + 1] ? [arg
 const LANES = 4;
 /** About what one scripted game costs (measured over all 55 games, 22 Dec 2026). */
 const USD_PER_GAME = 0.033;
+/** Games in a row that the AI never answered before we give up. */
+const MAX_DEAD = 3;
+/** Long enough for a rate limit or a busy spell to ease. */
+const RETRY_WAIT_MS = 15_000;
+const RESULTS = "tests/spot-results";
 
 function meets(e: Expect, v: DrillView, reasons?: string[], minReplies = 0, mayWinAfter?: number) {
   const r = v.result;
@@ -41,7 +50,7 @@ function meets(e: Expect, v: DrillView, reasons?: string[], minReplies = 0, mayW
   return ok && (!reasons || (r && reasons.includes(r.reason))) && v.turn >= minReplies;
 }
 
-type Played = { player: Player; run: number; good: boolean; why: string[]; odd: string[]; lines: string[]; line: string; cost: number; turnMs: number[]; score: string };
+type Played = { player: Player; run: number; good: boolean; why: string[]; odd: string[]; lines: string[]; line: string; cost: number; turnMs: number[]; score: string; api?: ApiProblem };
 type Totals = { calls: number; rejected: number; rules: Map<string, number>; fallbackLines: number; rescued: number; breaks: number; quotesGiven: number; quotesKept: number; codeCredits: number };
 
 async function play(p: Player, run: number, total: Totals): Promise<Played> {
@@ -60,6 +69,17 @@ async function play(p: Player, run: number, total: Totals): Promise<Played> {
   const shown: DrillView["messages"] = [];
   const why: string[] = [];
   let second = false;
+  // The engine only tells players "try again". Keep the real reason for whoever runs this.
+  const last: { api?: ApiProblem } = {};
+  const problem = () => last.api;
+  const create: SpotCreateFn = async (body, opts) => {
+    try {
+      return await realCreate(body, opts);
+    } catch (e) {
+      last.api = apiProblem(e);
+      throw e;
+    }
+  };
   const log = (v: DrillView) => {
     const from = said.length;
     for (const m of v.messages) {
@@ -80,8 +100,12 @@ async function play(p: Player, run: number, total: Totals): Promise<Played> {
     lines.push(`**Player:** ${line}`, "");
     you.push(line);
     const t0 = Date.now();
-    let res: EngineResult = await playerReply(view.state, line);
-    if (!res.ok && res.error === "try_again") res = await playerReply(view.state, line);
+    last.api = undefined;
+    let res: EngineResult = await playerReply(view.state, line, { create });
+    if (!res.ok && res.error === "try_again" && !problem()?.hopeless) {
+      if (problem()?.wait) await new Promise((ok) => setTimeout(ok, RETRY_WAIT_MS));
+      res = await playerReply(view.state, line, { create });
+    }
     turnMs.push(Date.now() - t0);
     const tr = res.trace;
     if (tr) {
@@ -116,6 +140,12 @@ async function play(p: Player, run: number, total: Totals): Promise<Played> {
       const r = pressButton(view.state, b);
       if (r.ok) view = r.view;
     }
+  }
+  // The AI never answered, so this game says nothing about the drill.
+  const { api } = last;
+  if (errored && api) {
+    lines.push(`**Result:** not judged, the AI couldn't be reached (${api.text})`, "");
+    return { player: p, run, good: false, why, odd, lines, line: `ERROR ${p.drill.padEnd(20)} ${p.name.padEnd(15)} -> ${api.text}`, cost, turnMs, score: "-", api };
   }
   const played = view;
   if (view.state && !errored) {
@@ -161,7 +191,7 @@ async function play(p: Player, run: number, total: Totals): Promise<Played> {
 }
 
 async function main() {
-  const known = new Set(["--yes", "--all", "--paid", "--drill", "--player", "--runs", "--max-usd"]);
+  const known = new Set(["--yes", "--all", "--paid", "--drill", "--player", "--runs", "--max-usd", "--unfinished"]);
   const typo = argv.find((a) => a.startsWith("--") && !known.has(a));
   const onlyDrills = all("--drill");
   const onlyPlayers = all("--player");
@@ -173,9 +203,12 @@ async function main() {
     process.exit(1);
   }
   const everyone = [...FREE_PLAYERS, ...PAID_PLAYERS];
-  const players = (onlyDrills.length ? everyone.filter((p) => onlyDrills.includes(p.drill)) : flag("--all") ? everyone : flag("--paid") ? PAID_PLAYERS : FREE_PLAYERS).filter((p) => !onlyPlayers.length || onlyPlayers.includes(p.name));
+  const reports = flag("--unfinished") && existsSync(RESULTS) ? readdirSync(RESULTS).filter((f) => f.endsWith(".md")).map((f) => readFileSync(`${RESULTS}/${f}`, "utf8")) : [];
+  const before = passedBefore(SPOT_PROMPT_VERSION, reports);
+  const wanted = (onlyDrills.length ? everyone.filter((p) => onlyDrills.includes(p.drill)) : flag("--all") ? everyone : flag("--paid") ? PAID_PLAYERS : FREE_PLAYERS).filter((p) => !onlyPlayers.length || onlyPlayers.includes(p.name));
+  const players = wanted.filter((p) => !before.has(`${allDrills().get(p.drill)!.title}: ${p.name}`));
   if (!players.length) {
-    console.log("No players match.");
+    console.log(wanted.length ? "Every game has already passed on this prompt version." : "No players match.");
     process.exit(1);
   }
   const games = players.length * runs;
@@ -192,17 +225,24 @@ async function main() {
   const done: Played[] = [];
   const crashed: string[] = [];
   let spent = 0;
+  let dead = 0;
+  let stopped = false;
   const drills = [...new Set(players.map((p) => p.drill))];
   const lane = async () => {
     for (let d = drills.shift(); d; d = drills.shift()) {
       for (const p of players.filter((x) => x.drill === d)) {
         for (let run = 1; run <= runs; run++) {
-          if (spent >= maxUsd) return;
+          if (spent >= maxUsd || stopped) return;
           try {
             const g = await play(p, run, total);
             spent += g.cost;
             done.push(g);
             console.log(g.line);
+            dead = g.api ? dead + 1 : 0;
+            if (g.api && !stopped && (g.api.hopeless || dead >= MAX_DEAD)) {
+              stopped = true;
+              console.log(`\nSTOPPING: the AI can't be reached. ${g.api.text}\n${g.api.hint}\n`);
+            }
           } catch (e) {
             // One broken game must not lose the other transcripts.
             crashed.push(`${p.drill} ${p.name}: ${e instanceof Error ? e.message : e}`);
@@ -225,14 +265,18 @@ async function main() {
     return new Set(scores).size > 1 ? [`${p.drill} ${p.name}: ${scores.join(", ")}`] : [];
   });
   const odd = done.flatMap((g) => g.odd.map((o) => `${g.player.drill} ${g.player.name}: ${o}`));
-  const failed = done.filter((g) => !g.good).map((g) => `${g.player.drill} ${g.player.name}: ${g.why.join("; ")}`);
+  const judged = done.filter((g) => !g.api);
+  const cutOff = done.filter((g) => g.api);
+  const failed = judged.filter((g) => !g.good).map((g) => `${g.player.drill} ${g.player.name}: ${g.why.join("; ")}`);
   const list = (title: string, items: string[]) => (items.length ? ["", `### ${title}`, "", ...items.map((i) => `- ${i}`)] : []);
   const summary = [
     `## Summary`,
     "",
-    `- Players as expected: ${passed}/${done.length}${done.length + crashed.length < games ? ` (stopped at the $${maxUsd} limit: ${games - done.length - crashed.length} games not played)` : ""}`,
+    `- Players as expected: ${passed}/${judged.length}${done.length + crashed.length < games ? ` (stopped ${stopped ? "because the AI couldn't be reached" : `at the $${maxUsd} limit`}: ${games - done.length - crashed.length} games not played)` : ""}`,
+    ...(cutOff.length ? [`- Games cut off because the AI couldn't be reached: ${cutOff.length}. ${cutOff.at(-1)!.api!.text}`] : []),
+    ...(wanted.length > players.length ? [`- Skipped, already passed on this prompt version: ${wanted.length - players.length}`] : []),
     `- Reply time: average ${(avg(turnMs) / 1000).toFixed(1)} s, 90th percentile ${(p90(turnMs) / 1000).toFixed(1)} s`,
-    `- Cost: $${spent.toFixed(3)} total, about $${avg(done.map((g) => g.cost)).toFixed(4)} per drill`,
+    `- Cost: $${spent.toFixed(3)} total, about $${avg(judged.map((g) => g.cost)).toFixed(4)} per drill`,
     `- AI answers that broke a rule and were fixed: ${total.rejected}/${total.calls} calls${total.rules.size ? ` (${[...total.rules].map(([r, n]) => `${r} ${n}`).join(", ")})` : ""}; fixed fallback lines shown: ${total.fallbackLines}; refusals rescued by the fallback model: ${total.rescued}`,
     `- Debrief quotes that were word for word: ${total.quotesKept}/${total.quotesGiven}`,
     `- Signs the AI missed and code credited: ${total.codeCredits}`,
@@ -243,8 +287,8 @@ async function main() {
     ...list("Worth reading", odd),
   ];
   const report = [`# Spot the Scam live run, ${new Date().toISOString()}`, "", `Model ${SPOT_MODEL.id} at ${SPOT_MODEL.effort} effort. Prompt ${SPOT_PROMPT_VERSION}.`, "", ...summary, "", ...done.flatMap((g) => g.lines)];
-  mkdirSync("tests/spot-results", { recursive: true });
-  const file = `tests/spot-results/${new Date().toISOString().replace(/[:.]/g, "-")}.md`;
+  mkdirSync(RESULTS, { recursive: true });
+  const file = `${RESULTS}/${new Date().toISOString().replace(/[:.]/g, "-")}.md`;
   writeFileSync(file, report.join("\n"));
   console.log(`\n${summary.slice(2).join("\n")}\n\nTranscripts: ${file}`);
   process.exit(passed === games && total.breaks === 0 ? 0 : 1);
