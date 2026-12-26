@@ -4,7 +4,7 @@ import { MAX_REPLY_CHARS } from "../lib/spot/engine";
 import { allDrills } from "../lib/spot/scenario";
 import { addPlay, dayOf, parseProgress, recordPlay, type Store } from "../lib/spot/progress";
 import type { DrillResult } from "../lib/spot/engine";
-import { pickVoice, readingMs, sentences, spokenDigits, spokenReply, VOICE_DRILLS } from "../lib/spot/voice";
+import { forVoice, pickVoice, readingMs, sentences, spokenDigits, spokenReply, VOICE_DRILLS } from "../lib/spot/voice";
 import { findRealDetails } from "../lib/spot/tripwire";
 import { ACTIONS, EMOJI, canRetry, markQuotes, pickNext, scoreText, streakText, CHANNEL_LABEL, OFFLINE, REPLY_MAX, splitHelplines, splitLinks, TEASER, typingMs } from "../lib/spot/ui";
 
@@ -114,7 +114,8 @@ for (const f of files) {
 check('our words never say "safe"', ![...Object.values(TEASER), ...Object.values(CHANNEL_LABEL), OFFLINE].some((t) => /\bsafe/i.test(t)));
 
 // 7. Voice calls: subtitles, spoken digits and the choice of voice.
-check("voice drills are call drills", Object.keys(VOICE_DRILLS).every((id) => drills.find((d) => d.id === id)?.channel === "call"));
+check("every call drill has a voice, and only those", same(Object.keys(VOICE_DRILLS).sort(), drills.filter((d) => d.channel === "call").map((d) => d.id).sort()));
+check("references are read out one character at a time", forVoice("My ID is HB-4471, about £1,140.") === "My ID is H B, 4 4 7 1, about £1,140.");
 check("subtitles split into sentences", same(sentences("Lovely. It's £19.99 today! Is that OK?"), ["Lovely.", "It's £19.99 today!", "Is that OK?"]));
 for (const id of Object.keys(VOICE_DRILLS)) {
   const { opening } = drills.find((d) => d.id === id)!;
@@ -128,6 +129,7 @@ check("a code said out loud trips the tripwire", findRealDetails(spokenReply("th
 check("a long speech is cut to the reply limit", [...spokenReply("word ".repeat(300))].length === REPLY_MAX);
 const v = (name: string, lang = "en-GB", localService = true) => ({ name, lang, localService });
 check("picks a British woman's voice for Karen", pickVoice([v("Google US English", "en-US"), v("Google UK English Male"), v("Google UK English Female")], "female")?.name === "Google UK English Female");
+check("picks a British man's voice for Daniel", pickVoice([v("Google UK English Female"), v("Google UK English Male")], "male")?.name === "Google UK English Male");
 check("prefers a natural voice", pickVoice([v("Microsoft Hazel"), v("Microsoft Sonia Online (Natural)")], "female")?.name === "Microsoft Sonia Online (Natural)");
 check("no English voice: the browser decides", pickVoice([v("Anna", "de-DE")], "female") === null);
 

@@ -11,8 +11,8 @@
 //   scammer's own voice being heard as the player's.
 import { REPLY_MAX } from "./ui";
 
-/** Drills with a voice call, and the kind of voice the caller has. The other call drills still use the typed screen. */
-export const VOICE_DRILLS: Record<string, "female" | "male"> = { "energy-refund": "female" };
+/** Drills with a voice call, and the kind of voice the caller has. Every drill with `channel: call` belongs here (check:spot-ui). */
+export const VOICE_DRILLS: Record<string, "female" | "male"> = { "energy-refund": "female", "safe-account": "male" };
 
 // ---------- Words (tested offline) ----------
 
@@ -20,6 +20,10 @@ export const VOICE_DRILLS: Record<string, "female" | "male"> = { "energy-refund"
 export function sentences(text: string): string[] {
   return text.split(/(?<=[.!?…]["”']?)\s+/).map((s) => s.trim()).filter(Boolean);
 }
+
+/** What the voice is given: a reference like "HB-4471" is read out letter by letter, digit by digit. The subtitle keeps it as written. */
+export const forVoice = (text: string) =>
+  text.replace(/\b([A-Z]{2,6})-(\d{3,})\b/g, (_, a: string, d: string) => `${[...a].join(" ")}, ${[...d].join(" ")}`);
 
 /** How long a line stays up when no voice can say it, and the base for noticing a voice that got stuck. */
 export const readingMs = (text: string) => Math.max(1_500, [...text].length * 60);
@@ -93,7 +97,7 @@ export async function speak(text: string, kind: "female" | "male", signal: Abort
 function say(s: string, kind: "female" | "male", signal: AbortSignal, synth?: SpeechSynthesis): Promise<boolean> {
   if (!synth || typeof SpeechSynthesisUtterance === "undefined") return Promise.resolve(false);
   return new Promise((resolve) => {
-    const u = new SpeechSynthesisUtterance(s);
+    const u = new SpeechSynthesisUtterance(forVoice(s));
     const voice = pickVoice(synth.getVoices(), kind);
     if (voice) u.voice = voice;
     u.lang = voice?.lang ?? "en-GB";

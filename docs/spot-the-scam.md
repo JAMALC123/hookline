@@ -206,7 +206,7 @@ To play the paid drills on your machine: `SPOT_UNLOCK_PAID=1 npm run dev`, then 
 
 ## Voice calls
 
-The energy refund drill (`energy-refund`) can be played out loud. Which drills have a voice is set in `VOICE_DRILLS` (`lib/spot/voice.ts`). The other call drill still uses the typed screen until this one has been tried.
+Both call drills can be played out loud: the energy refund (`energy-refund`, a woman's voice) and the bank call (`safe-account`, a man's voice). The voices are set in `VOICE_DRILLS` (`lib/spot/voice.ts`). If a device has no such British voice, it uses the closest English one it has.
 
 How a call goes: Start asks for the microphone, the phone rings, Answer opens the same screen as "On a call with ...". The scammer's words are spoken with subtitles, a sentence at a time. Then the microphone opens, the player's words appear as they speak, and a pause of 1.6 seconds sends them. The payment link still arrives as a text. Type, Mute and Hang up are always there.
 
