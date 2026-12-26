@@ -47,6 +47,9 @@ export default function FreeLimit({ free, heading }: { free: FreeLeft; heading: 
             Lost money? Call Report Fraud on <a href="tel:03001232040" className="whitespace-nowrap font-bold underline">0300 123 2040</a>. In Scotland, call the police on <a href="tel:101" className="font-bold underline">101</a>.
           </li>
         </ol>
+        <p className="mt-4">
+          Paid, clicked or shared something? <Link href="/scammed" className="font-bold underline underline-offset-4">Get free step-by-step help</Link>. It never uses up a check.
+        </p>
       </section>
 
       {!more && (
