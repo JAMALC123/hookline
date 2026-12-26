@@ -215,7 +215,7 @@ How a call goes: Start asks for the microphone, the phone rings, Answer opens th
 | How | The browser's own speech tools (Web Speech API). No new account or key, and no extra cost per call |
 | Works in | Chrome, Safari and Samsung Internet list support for listening ([caniuse](https://caniuse.com/speech-recognition)). Firefox has it off by default, and Edge is listed as unsupported. Those players type |
 | Where the voice goes | Not to Hookline. The browser may send the sound to its maker's service ([MDN](https://developer.mozilla.org/en-US/docs/Web/API/Web_Speech_API/Using_the_Web_Speech_API)). On-device recognition is used when the browser already has it for British English. How long each maker keeps the sound: not confirmed |
-| Speed | The 1.6 s pause plus the AI's reply (3 to 4 s on average in the live runs) |
+| Speed | The 1.6 s pause plus the AI's reply (3 to 4 s on average in the live runs). The start page says to wait a few seconds, and the call shows "Heard you. Wait a few seconds" with the player's words |
 
 For review:
 

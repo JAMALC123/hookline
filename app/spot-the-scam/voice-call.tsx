@@ -44,7 +44,11 @@ export default function VoiceCall(props: Omit<React.ComponentProps<typeof Conver
   }, [s.caption, words, s.lines.length, s.unread, s.viewing, typing]);
 
   const theirName = drill.sender.name;
-  const status = over ? "Call ended" : s.caption ? "Speaking" : s.waiting ? "…" : listening ? "Listening. Say your reply" : s.error ? "" : typing || mic === "blocked" ? "Your turn" : "Your microphone is off";
+  // The player has spoken and the answer is on its way. Say so, or the silence feels like a broken call.
+  const mine = s.lines.findLast((l) => l.thread === "main");
+  const answering = s.waiting && !s.caption && mine?.who === "you";
+  const heard = words || (answering ? mine.text : "");
+  const status = over ? "Call ended" : s.caption ? "Speaking" : answering ? "Heard you. Wait a few seconds" : s.waiting ? "" : listening ? "Listening. Say your reply" : s.error ? "" : typing || mic === "blocked" ? "Your turn" : "Your microphone is off";
 
   // Reading the text that arrived mid-call. The call carries on, so say so, and that the microphone may be open.
   if (s.viewing === "second") {
@@ -76,7 +80,7 @@ export default function VoiceCall(props: Omit<React.ComponentProps<typeof Conver
       <div ref={subtitles} tabIndex={0} aria-label="Subtitles" role="region" className="flex min-h-0 flex-1 flex-col overflow-y-auto px-4 py-3 outline-none focus-visible:ring-4 focus-visible:ring-white focus-visible:ring-inset">
         <div className="mt-auto flex flex-col gap-2 text-center">
           {(s.caption || last) && <p data-testid="subtitle" className="rounded-2xl bg-black/55 px-4 py-2.5 leading-snug [overflow-wrap:anywhere]">{s.caption || last?.text}</p>}
-          {words && <p data-testid="heard" className="rounded-2xl bg-amber-200 px-4 py-2 text-black [overflow-wrap:anywhere]"><span className="font-semibold">You: </span>{words}</p>}
+          {heard && <p data-testid="heard" className="rounded-2xl bg-amber-200 px-4 py-2 text-black [overflow-wrap:anywhere]"><span className="font-semibold">You: </span>{heard}</p>}
         </div>
       </div>
 
@@ -95,7 +99,10 @@ export default function VoiceCall(props: Omit<React.ComponentProps<typeof Conver
                 )}
               </div>
             ) : (
-              <p className="mb-2 min-h-7 font-semibold">{status}</p>
+              <p className={`mb-2 flex min-h-7 items-center justify-center gap-2 font-semibold ${answering ? "text-amber-200" : ""}`}>
+                {status}
+                {answering && <span aria-hidden="true" className="spot-dots flex items-center gap-1"><i /><i /><i /></span>}
+              </p>
             )}
             {mic === "blocked" && <p className="mb-2">We can&apos;t hear you in this browser. Type what you&apos;d say instead.</p>}
             {(typing || mic === "blocked") && <div className="mb-3 text-left"><Composer channel="call" waiting={!myTurn} onSend={onSay} /></div>}

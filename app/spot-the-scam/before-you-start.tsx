@@ -54,7 +54,7 @@ export default function BeforeYouStart({ drill, starting, error, onStart }: {
       {voice && (
         <>
           <button type="button" className="btn-secondary -mt-2 w-full" disabled={starting} onClick={() => onStart(false)}>Type instead</button>
-          <p className="-mt-2 text-center">Turn your sound up. Your browser will ask to use your microphone. It turns your voice into text, and may send the sound to its maker (such as Google or Apple) to do that. Hookline only gets the text.</p>
+          <p className="-mt-2 text-center"><strong>When you finish talking, wait a few seconds for the answer.</strong> Turn your sound up. Your browser will ask to use your microphone. It turns your voice into text, and may send the sound to its maker (such as Google or Apple) to do that. Hookline only gets the text.</p>
         </>
       )}
       {spoken && !listens && <p className="-mt-2 text-center">This browser can&apos;t listen to you, so you&apos;ll type your side of the call. To talk instead, try Chrome or Safari.</p>}
