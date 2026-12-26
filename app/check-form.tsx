@@ -16,6 +16,7 @@ import type { FreeLeft } from "@/lib/check-api";
 import type { Verdict } from "@/lib/verdict";
 import {
   CLIENT_ERRORS,
+  KEEP_NOTE,
   LEVEL_COPY,
   MAX_TEXT_CHARS,
   charCount,
@@ -27,8 +28,9 @@ import {
 } from "@/lib/check-ui";
 import { shrinkImage } from "@/lib/shrink-image";
 import FreeLimit, { SignUpButton } from "./free-limit";
+import WasThisRight from "./was-this-right";
 
-type Ok = { ok: true; kind: "text" | "screenshot"; verdict: Verdict; transcript?: string; checksLeftThisHour: number; free?: FreeLeft };
+type Ok = { ok: true; id: string; kind: "text" | "screenshot"; verdict: Verdict; transcript?: string; checksLeftThisHour: number; free?: FreeLeft };
 type Fail = { ok: false; error: string; message: string; free?: FreeLeft };
 
 type State =
@@ -135,7 +137,7 @@ export default function CheckForm({ allowance }: { allowance: string }) {
         <h1 className="text-3xl font-bold leading-tight">Is this message a scam?</h1>
         <p className="mt-2">Paste a text, email or WhatsApp message, or add a screenshot of it. We&apos;ll point out the warning signs and tell you what to do.</p>
         <p className="mt-2 font-semibold">{allowance}</p>
-        <p className="mt-2 text-neutral-700">We keep the message for up to 30 days to check Hookline is working well, then delete it. Please don&apos;t paste passwords or card numbers.</p>
+        <p className="mt-2 text-neutral-700">{KEEP_NOTE}</p>
       </div>
 
       {state.error && (
@@ -350,6 +352,8 @@ function Result({ result, heading, onAgain }: { result: Ok; heading: React.RefOb
           Check another message
         </button>
       </div>
+
+      <WasThisRight id={result.id} />
 
       {result.free && <p className="font-semibold">{freeLeftText(result.free)}</p>}
       {result.free?.left === 0 && result.free.withAccount && <SignUpButton />}

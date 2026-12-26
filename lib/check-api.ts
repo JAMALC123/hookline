@@ -18,6 +18,7 @@
 // - Saving (step 2.9): a finished check is handed to deps.save, which the route runs after the
 //   response is sent. The raw message goes to the `checks` table (deleted after 30 days) and
 //   anonymised signs to `patterns`. See lib/store.ts. Errors, timeouts and refused requests are not saved.
+// - The check's random id goes back with the verdict, so the person can say if it was right (lib/feedback-api.ts).
 // - Errors to the browser are fixed, friendly sentences. No stack traces, model names or costs.
 import { randomUUID } from "node:crypto";
 import { CHANNELS, type Channel, type CheckInput } from "./prompt";
@@ -58,7 +59,7 @@ export type ErrorCode =
   | "error";
 
 export type CheckApiResponse =
-  | { ok: true; kind: "text" | "screenshot"; verdict: Verdict; transcript?: string; checksLeftThisHour: number; free?: FreeLeft }
+  | { ok: true; id: string; kind: "text" | "screenshot"; verdict: Verdict; transcript?: string; checksLeftThisHour: number; free?: FreeLeft }
   | { ok: false; error: ErrorCode; message: string; free?: FreeLeft };
 
 /**
@@ -312,14 +313,14 @@ export async function handleCheck(req: Request, deps: CheckApiDeps): Promise<Res
       queueSave(deps, id, "screenshot", { text: shot.transcript, channel: shot.channel, sender: shot.sender }, shot.check, log);
       const counted = charge(shot.check);
       return done(
-        json({ ok: true, kind: "screenshot", verdict: shot.check.verdict, transcript: shot.transcript, checksLeftThisHour: limit.remaining, ...counted }, 200, left),
+        json({ ok: true, id, kind: "screenshot", verdict: shot.check.verdict, transcript: shot.transcript, checksLeftThisHour: limit.remaining, ...counted }, 200, left),
         { kind: "screenshot", readMs: shot.readMs, readCostUsd: shot.readCostUsd, ...summary(shot.check) },
       );
     }
 
     if (parsed.kind === "text") queueSave(deps, id, "text", parsed.input, outcome.check, log);
     const counted = charge(outcome.check);
-    return done(json({ ok: true, kind: "text", verdict: outcome.check.verdict, checksLeftThisHour: limit.remaining, ...counted }, 200, left), {
+    return done(json({ ok: true, id, kind: "text", verdict: outcome.check.verdict, checksLeftThisHour: limit.remaining, ...counted }, 200, left), {
       kind: "text",
       ...summary(outcome.check),
     });
