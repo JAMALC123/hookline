@@ -15,7 +15,7 @@ import { loadPrompt } from "../prompt";
 import type { Drill } from "./scenario";
 
 /** Bump when prompts/spot-the-scam.md or the layout below changes, so logs say which prompt played. */
-export const SPOT_PROMPT_VERSION = "spot-2026-12-25.3";
+export const SPOT_PROMPT_VERSION = "spot-2026-12-26.1";
 
 let rules: string | null = null;
 const systemCache = new Map<string, string>();
@@ -72,6 +72,9 @@ export const SHOW_IT = "The player only sees what is written in your messages. W
 
 /** For the retry when an answer says what was already said. */
 export const SAID_BEFORE = "One of your messages says nearly the same as one you already sent. Say something new that answers the player's last reply.";
+
+/** For the retry when an answer ends by asking the player to wait. */
+export const DONT_STALL = "You ended by asking the player to wait, but you only speak again after they do, so nothing would happen. Do the next step now, in this answer, or end with a question.";
 
 /** A player reply, wrapped. */
 export function playerTurn(text: string, nonce: string, info: TurnInfo): string {

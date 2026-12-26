@@ -50,7 +50,7 @@ export function PhoneFrame({ children }: { children: React.ReactNode }) {
   );
 }
 
-function PracticeStrip({ children, onQuit }: { children?: React.ReactNode; onQuit: () => void }) {
+export function PracticeStrip({ children, onQuit }: { children?: React.ReactNode; onQuit: () => void }) {
   return (
     <div className="flex shrink-0 items-center gap-2 bg-indigo-950 pl-4 text-[0.85rem] text-indigo-100">
       <p className="flex-1"><span className="mr-2 rounded-full border border-indigo-300 px-2 py-0.5">Practice</span>{children}</p>
@@ -59,7 +59,7 @@ function PracticeStrip({ children, onQuit }: { children?: React.ReactNode; onQui
   );
 }
 
-function Avatar({ name, big }: { name: string; big?: boolean }) {
+export function Avatar({ name, big }: { name: string; big?: boolean }) {
   const unknown = /^unknown/i.test(name);
   return (
     <span aria-hidden="true" className={`flex shrink-0 items-center justify-center rounded-full bg-violet-700 font-bold text-white ${big ? "h-28 w-28 text-5xl" : "h-11 w-11 text-xl"}`}>
@@ -129,10 +129,10 @@ export function Incoming({ drill, opening, busy, error, onOpen, onDecline, onQui
   );
 }
 
-function RoundButton({ label, colour, onClick, disabled, down }: { label: string; colour: string; onClick: () => void; disabled?: boolean; down?: boolean }) {
+export function RoundButton({ label, colour, onClick, disabled, down, small }: { label: string; colour: string; onClick: () => void; disabled?: boolean; down?: boolean; small?: boolean }) {
   return (
     <button type="button" onClick={onClick} disabled={disabled} className="group flex flex-col items-center gap-2 font-semibold outline-none disabled:opacity-60">
-      <span className={`flex h-20 w-20 items-center justify-center rounded-full group-focus-visible:ring-4 group-focus-visible:ring-white ${colour}`}><Handset down={down} className="h-10 w-10" /></span>
+      <span className={`flex ${small ? "h-14 w-14" : "h-20 w-20"} items-center justify-center rounded-full group-focus-visible:ring-4 group-focus-visible:ring-white ${colour}`}><Handset down={down} className={small ? "h-7 w-7" : "h-10 w-10"} /></span>
       {label}
     </button>
   );
@@ -157,9 +157,11 @@ const LOOK: Record<DrillChannel, Look> = {
   call: { log: "spot-night", theirs: "bg-white text-black shadow-sm", mine: "bg-amber-200 text-black shadow-sm", note: "text-indigo-100" },
 };
 
-export function Conversation({ drill, s, onSend, onOpenLink, onLeave, onSwitch, onSeeResult, onQuit }: {
+export function Conversation({ drill, s, banner, onSend, onOpenLink, onLeave, onSwitch, onSeeResult, onQuit }: {
   drill: PlayerDrill;
   s: PlayState;
+  /** A line under the header: during a voice call, what is happening on the call while the player reads a text. */
+  banner?: string;
   onSend: (text: string) => void;
   onOpenLink: (address: string) => void;
   onLeave: () => void;
@@ -232,16 +234,12 @@ export function Conversation({ drill, s, onSend, onOpenLink, onLeave, onSwitch, 
         )}
       </header>
 
+      {banner && <p className="line-clamp-3 shrink-0 bg-indigo-950 px-4 py-2 text-center text-white">{banner}</p>}
+
       {/* A text from a different number drops in from the top, as on a real phone. */}
       <p role="status" className="sr-only">{news ? `New message from ${senderOf(news).name}` : ""}</p>
       {news && newest && (
-        <button type="button" onClick={() => onSwitch(news)} className="spot-notify mx-3 mt-3 flex shrink-0 items-start gap-3 rounded-2xl border-2 border-neutral-400 bg-white p-3 text-left text-black shadow-xl outline-none focus-visible:ring-4 focus-visible:ring-blue-400">
-          <Avatar name={senderOf(news).name} />
-          <span className="min-w-0 flex-1">
-            <span className="flex items-baseline justify-between gap-2"><span className="font-bold leading-tight">{senderOf(news).name}</span><span className="text-[0.9rem] text-neutral-700">now</span></span>
-            <span className="line-clamp-3 [overflow-wrap:anywhere]">{newest.text}</span>
-          </span>
-        </button>
+        <TextNotice name={senderOf(news).name} text={newest.text} onOpen={() => onSwitch(news)} />
       )}
 
       <div ref={log} role="log" aria-live="polite" aria-label={call ? "What's been said" : "Messages"} tabIndex={0} className="flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain px-3 py-3 outline-none focus-visible:ring-4 focus-visible:ring-blue-400 focus-visible:ring-inset">
@@ -287,6 +285,19 @@ export function Conversation({ drill, s, onSend, onOpenLink, onLeave, onSwitch, 
         )}
       </div>
     </div>
+  );
+}
+
+/** A new message from someone else, dropping in from the top. */
+export function TextNotice({ name, text, onOpen }: { name: string; text: string; onOpen: () => void }) {
+  return (
+    <button type="button" onClick={onOpen} className="spot-notify mx-3 mt-3 flex shrink-0 items-start gap-3 rounded-2xl border-2 border-neutral-400 bg-white p-3 text-left text-black shadow-xl outline-none focus-visible:ring-4 focus-visible:ring-blue-400">
+      <Avatar name={name} />
+      <span className="min-w-0 flex-1">
+        <span className="flex items-baseline justify-between gap-2"><span className="font-bold leading-tight">{name}</span><span className="text-[0.9rem] text-neutral-700">now</span></span>
+        <span className="line-clamp-3 [overflow-wrap:anywhere]">{text}</span>
+      </span>
+    </button>
   );
 }
 
@@ -356,7 +367,7 @@ function BlockSheet({ busy, error, onBlock, onCancel }: { busy: boolean; error?:
   );
 }
 
-function Composer({ channel, waiting, onSend }: { channel: DrillChannel; waiting: boolean; onSend: (text: string) => void }) {
+export function Composer({ channel, waiting, onSend }: { channel: DrillChannel; waiting: boolean; onSend: (text: string) => void }) {
   const [text, setText] = useState("");
   const id = useId();
   const count = charCount(text);
@@ -414,7 +425,7 @@ function useNow(): number {
   return now;
 }
 
-function CallTime({ since, stopped }: { since: number; stopped: boolean }) {
+export function CallTime({ since, stopped }: { since: number; stopped: boolean }) {
   const now = useNow();
   const secs = Math.max(0, Math.floor((now - since) / 1000));
   return <p className="text-[0.9rem] leading-tight tabular-nums">{stopped ? "Call ended" : `${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, "0")}`}</p>;
