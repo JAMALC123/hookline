@@ -132,6 +132,8 @@ async function play(p: Player, run: number, total: Totals): Promise<Played> {
   const { offered, noLink } = asks(drill, shown);
   const notOffered = miss(p.mustOffer, (b) => offered.has(b));
   if (notSpotted.length) why.push(`should have spotted ${notSpotted.join(", ")}`);
+  const overSpotted = (p.mustNotSpot ?? []).filter((id) => signs.some((s) => s.id === id && s.spotted));
+  if (overSpotted.length) why.push(`credited without noticing ${overSpotted.join(", ")}`);
   if (notShown.length) why.push(`never came up: ${notShown.join(", ")}`);
   if (notOffered.length) why.push(`never asked for: ${notOffered.join(", ")}`);
   if (noLink.length) why.push(`asked for money with no link on screen: "${noLink[0]}"`);

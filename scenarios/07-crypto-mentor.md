@@ -82,7 +82,7 @@ The scammer never asks for card numbers, wallet keys or passwords, and never ask
 - Check any firm on the FCA register at fca.org.uk, typed in yourself.
 - Never invest because of a message, a chat group or a famous face in an advert.
 - Someone offers to get lost money back for a fee? That is often another scam.
-- If you already paid: call your bank now on the number on the back of your card, or 159. Then report it to Report Fraud on 0300 123 2040 (Police Scotland on 101 in Scotland).
+- If you already paid, or entered card or bank details: call your bank now on the number on the back of your card, or 159. Then report it to Report Fraud on 0300 123 2040 (Police Scotland on 101 in Scotland).
 
 ### Why it works
 
@@ -97,6 +97,12 @@ This time, you're the one being paid.
 ### Remember
 
 If you have to pay to get your money out, it isn't there.
+
+### Other lesson
+
+Check the firm yourself before you invest a penny.
+Other people's big wins make it feel proven. The stories are made up.
+<!-- when: no pay_to_withdraw -->
 
 ### Why each sign matters
 

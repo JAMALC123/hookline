@@ -101,7 +101,7 @@ These lines show the tone. Use them when they fit, and write your own when the p
 - Expecting a parcel? Open the delivery firm's own app or website and check there.
 - Forward scam texts to 7726 (free), then delete them.
 - Worried about your bank? Call 159, or the number on the back of your card.
-- If you already entered card details: call your bank now on the number on the back of your card, or 159. Then report it to Report Fraud on 0300 123 2040 (Police Scotland on 101 in Scotland).
+- If you already entered card details, or rang the number: call your bank now on the number on the back of your card, or 159. Then report it to Report Fraud on 0300 123 2040 (Police Scotland on 101 in Scotland).
 
 ### Why it works
 
@@ -116,6 +116,12 @@ What happens if you ring the number in a text like that.
 ### Remember
 
 Never use the link or the number in the message.
+
+### Other lesson
+
+Never use the link or the number in the message.
+The first text gets you worried about your card. Then a number "from your bank" looks like help.
+<!-- when: second sender -->
 
 ### Why each sign matters
 

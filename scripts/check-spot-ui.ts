@@ -97,7 +97,7 @@ check("every action has words for the player", drills.every((d) => d.actions.eve
 check("the start screen doesn't give the way out", !/block|hang up/i.test(read("before-you-start.tsx")) && /Never type real card numbers/.test(read("before-you-start.tsx")));
 for (const d of drills) {
   const words = (s: string) => s.split(/\s+/).length;
-  check(`${d.id}: short enough to read`, words(d.details.remember) <= 13 && words(d.debrief.whyItWorks) <= 26 && d.debrief.realLife.length <= 4 && d.debrief.realLife.filter((l) => !/^If you (already|entered|shared)/.test(l)).every((l) => words(l) <= 20) && words(d.debrief.nextDrill) <= 12, [d.debrief.whyItWorks, ...d.debrief.realLife].map((l) => words(l)).join());
+  check(`${d.id}: short enough to read`, [d.details.remember, d.details.other?.remember ?? ""].every((l) => words(l) <= 13) && [d.debrief.whyItWorks, d.details.other?.whyItWorks ?? ""].every((l) => words(l) <= 26) && d.debrief.realLife.filter((l) => !/^If you (already|entered|shared)/.test(l)).length <= 3 && d.debrief.realLife.length <= 5 && d.debrief.realLife.filter((l) => !/^If you (already|entered|shared)/.test(l)).every((l) => words(l) <= 20) && words(d.debrief.nextDrill) <= 12, [d.debrief.whyItWorks, ...d.debrief.realLife].map((l) => words(l)).join());
 }
 
 // 7. The screens' source: no injected HTML, nothing kept in the browser, no real links from AI text, never "safe".

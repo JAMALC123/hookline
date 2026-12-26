@@ -23,6 +23,8 @@ export type Debrief = {
 /** The "Debrief details" section (step 3.5). lib/spot/debrief.ts picks from it what fits a playthrough. */
 export type DebriefDetails = {
   remember: string;
+  /** Another lesson, for a drill with more than one way to be caught. `when`: how they were caught, or "no <flag>". */
+  other?: { remember: string; whyItWorks: string; when: string[] };
   /** Per red flag: why it matters, and the opening's words that show it (for opening flags). */
   why: Record<string, { text: string; opening?: string }>;
   /** The scammer's moves in order. `seen` marks tell code the player already saw it; the last step has none. */
@@ -130,6 +132,7 @@ export function parseDrill(raw: string, file = "drill"): Drill {
     const m = line.match(new RegExp(`<!--\\s*${key}:\\s*(.+?)\\s*-->`));
     return { text: line.replace(/\s*<!--[\s\S]*?-->/g, "").trim(), marks: m ? m[1].split(sep).map((x) => x.trim()).filter(Boolean) : [] };
   };
+  const other = marked(subsection(dd, "Other lesson").replace(/\n<!--/, " <!--").replace("\n", "|"), "when", ",");
   const drill: Drill = {
     id: need("id"),
     number: Number(need("number")),
@@ -162,6 +165,7 @@ export function parseDrill(raw: string, file = "drill"): Drill {
     },
     details: {
       remember: subsection(dd, "Remember"),
+      ...(other.text && { other: { remember: other.text.split("|")[0], whyItWorks: other.text.split("|")[1] ?? "", when: other.marks } }),
       why: Object.fromEntries(
         listItems(subsection(dd, "Why each sign matters"), /^-\s+/).map((line) => {
           const id = line.match(/^`([a-z_]+)`:\s*/);
@@ -203,7 +207,11 @@ export function parseDrill(raw: string, file = "drill"): Drill {
 
 /** A gap in the debrief would only show at the end of a drill, so refuse to load the file instead. */
 function checkDetails(drill: Drill, ids: Set<string>, file: string) {
-  const { remember, why, triedNext, ifReal } = drill.details;
+  const { remember, other, why, triedNext, ifReal } = drill.details;
+  if (other && (!other.whyItWorks || /\n/.test(other.whyItWorks) || !other.when.length)) throw new Error(`${file}: "Other lesson" needs a lesson, a reason and a "when"`);
+  for (const w of other?.when ?? []) {
+    if (!(w.startsWith("no ") && ids.has(w.slice(3))) && !(w === "second sender" && drill.secondSender) && !drill.actions.includes(w)) throw new Error(`${file}: unknown "when: ${w}"`);
+  }
   if (!remember || remember.includes("\n")) throw new Error(`${file}: "Remember" needs one line`);
   for (const id of ids) if (!why[id]?.text) throw new Error(`${file}: no "why" for red flag "${id}"`);
   for (const id of Object.keys(why)) if (!ids.has(id)) throw new Error(`${file}: "why" for unknown red flag "${id}"`);

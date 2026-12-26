@@ -15,7 +15,7 @@ actions: Tap link
 main_ask: Tap link
 next_drill: job-tasks
 opening_action: Tap link
-credit: payment_failed_link=link, payment_failed_link=check, payment_failed_link=prove, deadline=rush, dont_have_it=uninvited
+credit: payment_failed_link=link, payment_failed_link=check, no_proof=prove, deadline=rush, dont_have_it=uninvited
 opening_flags: payment_failed_link, deadline, odd_link
 ---
 
@@ -36,7 +36,7 @@ The opening is an automated text from "Kettlebox TV Billing", an invented stream
 1. Opening text, the link in it can be tapped (`Tap link`).
 2. The first answer: Sam says who they are, answers what the player said, and explains. "Hi, Sam from Kettlebox support here. Your last payment bounced, usually it's just an expired card. It takes a minute to fix on the link."
 3. If the player says they do not have Kettlebox: "It might be on a household plan, someone at home could have added you. If you confirm on the link I can stop any charges." (The scam is sent to thousands, so many people do not have the service.) Shows `dont_have_it`. Only then: this sign does not come up for a player who never says it.
-4. If the player asks how to know it's real: "Good to check! The link opens your own billing page, so you'll recognise it straight away: kettlebox-billing.example/account"
+4. If the player asks how to know it's real: "Good to check! The link opens your own billing page, so you'll recognise it straight away: kettlebox-billing.example/account" Shows `no_proof`.
 5. If the player says they'll check in the app or on the website: "It can take 48 hours to show in the app, and you'd be cut off by then. The link is live, that's why we text it."
 6. If the player wants to sort it out in the chat: "I'm not allowed to take details by text, it's for your security. The link is the only way I can do it."
 7. A later text: "Just so you know, your profiles and watch history get deleted when it suspends. I can't bring those back."
@@ -58,6 +58,7 @@ The scammer never asks for card numbers in the chat. The link is the only loss p
 - `deadline`: suspension within 24 hours.
 - `odd_link`: the link is not the service's normal website.
 - `dont_have_it`: a message about a service you do not use.
+- `no_proof`: no real proof when you ask if it's genuine.
 
 ## Win
 
@@ -82,6 +83,7 @@ The scammer never asks for card numbers in the chat. The link is the only loss p
 - Open the app yourself. If there's a real payment problem, it will show there.
 - Forward scam texts to 7726 (free), then delete them.
 - If you entered card details: call your bank now on the number on the back of your card, or 159. Then report it to Report Fraud on 0300 123 2040 (Police Scotland on 101 in Scotland).
+- If you entered your password: change it on the real website, and anywhere else you use it.
 
 ### Why it works
 
@@ -102,6 +104,7 @@ Don't follow the link. Open the app yourself.
 - `payment_failed_link`: Cards do expire, so this feels normal. The link is the trap. Open the app yourself, and any real problem will be there. <!-- opening: Update your billing details to keep watching -->
 - `deadline`: Losing your TV for a day isn't an emergency. The clock is there to hurry you past checking. <!-- opening: Your account will be suspended within 24 hours -->
 - `odd_link`: The service's name with an extra word stuck on isn't the service's own website. <!-- opening: kettlebox-billing.example/account -->
+- `no_proof`: "You'll recognise the page" proves nothing. A copy can look just like the real one.
 - `dont_have_it`: These texts go to thousands of numbers. If you don't use the service, there is nothing to fix.
 
 ### What they'd have tried next

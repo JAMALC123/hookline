@@ -87,7 +87,7 @@ The scammer never asks for card numbers, bank details, account numbers or a mete
 
 - Hang up. Call your energy supplier on the number on your bill.
 - Look up any government help yourself on gov.uk.
-- If you already paid: call your bank now on the number on the back of your card, or 159. Then report it to Report Fraud on 0300 123 2040 (Police Scotland on 101 in Scotland).
+- If you already paid, or entered card or bank details: call your bank now on the number on the back of your card, or 159. Then report it to Report Fraud on 0300 123 2040 (Police Scotland on 101 in Scotland).
 
 ### Why it works
 
@@ -95,7 +95,7 @@ Energy bills are a real worry, and real rebate schemes have existed. So it sound
 
 ### Next drill
 
-Try it again as a different family member.
+Someone you know needs help. Or do they?
 
 ## Debrief details
 
