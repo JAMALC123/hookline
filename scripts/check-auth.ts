@@ -31,7 +31,7 @@ async function signIn(req: Request, over: { address?: Limiter; email?: Limiter; 
   const sent: string[][] = [];
   const logs: string[] = [];
   const res = await handleSignIn(req, {
-    addressLimiter: over.address ?? allow,
+    connectionLimiter: over.address ?? allow,
     emailLimiter: over.email ?? allow,
     send: over.none
       ? null
@@ -53,6 +53,33 @@ async function confirm(req: Request, error: AuthError = null, limiter = allow) {
 }
 
 async function main() {
+  // ---------- Throwaway services and one inbox with many spellings ----------
+  {
+    const seen: string[] = [];
+    const spy: Limiter = { check: async (k) => (seen.push(k), { ok: true, remaining: 9 }) };
+    const r = await signIn(post({ email: "canary@mailinator.com" }), { address: spy, email: spy });
+    ok(r.res.status === 400 && r.body.error === "throwaway" && !r.sent.length && !seen.length && !r.logs.includes("mailinator"), "throwaway address: refused, nothing sent, not logged");
+    const a = await signIn(post({ email: "j.ane+1@gmail.com" }), { email: spy });
+    await signIn(post({ email: "jane@googlemail.com" }), { email: spy });
+    ok(seen.length === 2 && seen[0] === seen[1], "email limit: one Gmail inbox is one inbox, however it's spelled");
+    ok(a.sent[0][0] === "j.ane+1@gmail.com", "the email still goes to the address as typed");
+  }
+
+  {
+    const day = memoryLimiter(10, 100, undefined, "1 d");
+    const got = [];
+    for (let i = 0; i < 11; i++) got.push(await signIn(post({ email: `canary${i}@example.com` }, { "x-real-ip": "203.0.113.9" }), { address: day }));
+    ok(got[9].res.status === 200 && got[10].body.error === "connection_limit" && !got[10].sent.length, "connection limit: the 11th new address in a day from one connection is refused");
+    ok((await signIn(post({ email: EMAIL }, { "x-real-ip": "203.0.113.10" }), { address: day })).res.status === 200, "connection limit: another connection isn't affected");
+    let t = 0;
+    const clock = memoryLimiter(1, 100, () => t, "1 d");
+    await clock.check("k");
+    t = 23 * 3_600_000;
+    const early = await clock.check("k");
+    t = 24 * 3_600_000;
+    ok(!early.ok && (await clock.check("k")).ok, "connection limit: lasts a day, not an hour");
+  }
+
   // ---------- Email addresses ----------
   ok(cleanEmail("  Jane.Smith+hl@Example.CO.UK ") === "jane.smith+hl@example.co.uk", "email: trimmed and lower-cased");
   for (const bad of ["", "jane", "jane@", "@x.com", "jane@x", "a b@x.com", "a@x.com,b@x.com", "a@x.com\nbcc:b@x.com", "<a@x.com>", `${"a".repeat(250)}@x.com`, 5, null, ["a@x.com"]]) {

@@ -10,16 +10,19 @@
 // - Opening the emailed link does nothing by itself. Some email apps open every link to scan it, which would
 //   use up a one-time link before the person taps it. Only the button on /auth/confirm (a POST) uses it.
 // - Everyone gets the same answer whether or not they have an account, so this can't be used to look people up.
-// - Three limits on sending: per network address, per email address (so nobody can flood a stranger's inbox
+// - Three limits on sending: per network address (10 a day, so one connection can't keep making accounts; we
+//   can't count new accounts only, because Supabase doesn't say which emails are new), per inbox, however it is spelled (so nobody can flood a stranger's inbox
 //   through us), and a daily total, which protects our email allowance. All fail closed.
+// - Throwaway email services are refused, so free checks can't be had by the hundred (lib/same-inbox.ts).
 // - Someone could send their own link to a victim, to get them using the attacker's account. The button, and the
 //   account page saying which email is signed in, make that visible. It can't be ruled out with links that work
 //   on a different device from the one that asked.
 // - Logs: one JSON line per request with outcome and Supabase's error code. No email, token, or IP.
 import { readCapped, sameOrigin, TooLarge } from "./check-api";
+import { inboxOf, isThrowaway } from "./same-inbox";
 import { clientAddress, personKey, type Limiter } from "./ratelimit";
 
-export const SIGN_IN_PER_ADDRESS_PER_HOUR = 10;
+export const SIGN_IN_PER_CONNECTION_PER_DAY = 10; // Env SIGN_IN_PER_CONNECTION_PER_DAY overrides.
 export const SIGN_IN_PER_EMAIL_PER_HOUR = 5;
 export const SIGN_IN_DAILY_CAP = 90; // emails a day, whole service. Env SIGN_IN_DAILY_CAP overrides.
 export const CONFIRM_PER_ADDRESS_PER_HOUR = 30;
@@ -30,9 +33,11 @@ export type AuthErrorCode =
   | "bad_origin"
   | "bad_request"
   | "bad_email"
+  | "throwaway"
   | "not_open"
   | "too_soon"
   | "rate_limited"
+  | "connection_limit"
   | "busy"
   | "link_dead"
   | "other_browser"
@@ -42,9 +47,11 @@ const ERRORS: Record<AuthErrorCode, { status: number; message: string }> = {
   bad_origin: { status: 403, message: "Please use the Hookline website to sign in." },
   bad_request: { status: 400, message: "Something didn't look right. Please try again." },
   bad_email: { status: 400, message: "That doesn't look like an email address. Please check it and try again." },
+  throwaway: { status: 400, message: "Please use your everyday email address. We can't send links to temporary ones." },
   not_open: { status: 403, message: "We can't send sign-in emails to that address yet. Accounts are still being tested." },
   too_soon: { status: 429, message: "We can't send another email just yet. If you've already asked for one, look in your inbox and your junk folder. Otherwise, try again in a few minutes." },
   rate_limited: { status: 429, message: "That's a lot of tries in one hour. Please try again later." },
+  connection_limit: { status: 429, message: "A lot of sign-in links have been sent to this internet connection today. Please try again tomorrow, or switch to another connection, such as mobile data." },
   busy: { status: 503, message: "Hookline is very busy right now. Please try again in a few minutes." },
   link_dead: { status: 410, message: "This link has already been used or has run out. Ask for a new one." },
   other_browser: { status: 409, message: "Please open the link in the same browser you asked for it from, or ask for a new one here." },
@@ -63,7 +70,7 @@ type Log = (line: Record<string, unknown>) => void;
 const defaultLog: Log = (line) => console.info(JSON.stringify(line));
 
 export type SignInDeps = {
-  addressLimiter: Limiter;
+  connectionLimiter: Limiter;
   emailLimiter: Limiter;
   /** Null when the Supabase env vars are missing. */
   send: ((email: string, redirectTo: string) => Promise<AuthError>) | null;
@@ -147,10 +154,13 @@ export function handleSignIn(req: Request, deps: SignInDeps): Promise<Response> 
     if (!body || Object.keys(body).some((k) => k !== "email")) return { error: "bad_request" };
     const email = cleanEmail(body.email);
     if (!email) return { error: "bad_email" };
+    if (isThrowaway(email)) return { error: "throwaway" };
     if (!deps.send) return { error: "busy", why: "supabase_not_configured" };
 
     // The address first, so one computer can't use up other people's allowance or the daily total.
-    const over = (await overLimit(deps.addressLimiter, clientAddress(req.headers))) ?? (await overLimit(deps.emailLimiter, `email:${email}`));
+    const connection = await overLimit(deps.connectionLimiter, clientAddress(req.headers));
+    if (connection) return connection.error === "rate_limited" ? { ...connection, error: "connection_limit" } : connection;
+    const over = await overLimit(deps.emailLimiter, `email:${inboxOf(email)}`);
     if (over) return over;
 
     const e = await deps.send(email, confirmUrl(req));

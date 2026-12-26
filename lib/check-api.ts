@@ -5,7 +5,7 @@
 //   1. Same-site check (Origin header)        -> 403
 //   2. Size limit, before and while reading     -> 413
 //   3. Shape check (JSON text or one image)     -> 400 / 415
-//   4. Free checks left this month? (step 4.2)  -> 402, with what to do right now and the plans
+//   4. Free checks left this month? (step 4.2)  -> 402, with what to do right now, then sign-up or the plans
 //   5. Rate limit                               -> 429 (person) / 503 (service cap or limiter down)
 //   6. The check itself (steps 2.3 to 2.5), raced against a 10-second clock -> 504 "try again"
 //
@@ -50,6 +50,7 @@ export type ErrorCode =
   | "bad_request"
   | "unsupported_type"
   | "rate_limited"
+  | "sign_up"
   | "free_limit"
   | "busy"
   | "unreadable"
@@ -60,8 +61,11 @@ export type CheckApiResponse =
   | { ok: true; kind: "text" | "screenshot"; verdict: Verdict; transcript?: string; checksLeftThisHour: number; free?: FreeLeft }
   | { ok: false; error: ErrorCode; message: string; free?: FreeLeft };
 
-/** The monthly allowance, for the screen. resetsOn is a date in words: "1 January". */
-export type FreeLeft = { limit: number; left: number; resetsOn: string };
+/**
+ * The monthly allowance, for the screen. resetsOn is a date in words: "1 January".
+ * withAccount: only for someone signed out, when signing up would give them this many a month.
+ */
+export type FreeLeft = { limit: number; left: number; resetsOn: string; withAccount?: number };
 
 const SAFETY = "If you're worried, don't click links, call numbers or reply. Contact the company through a route you already trust.";
 
@@ -71,6 +75,7 @@ const MESSAGES: Record<ErrorCode, string> = {
   bad_request: "Please paste a message or add a screenshot to check.",
   unsupported_type: "Please add a screenshot as a PNG, JPEG, WebP or GIF image.",
   rate_limited: `You've done a lot of checks this hour. Please try again later. ${SAFETY}`,
+  sign_up: `Sign up free to check more messages. ${SAFETY}`,
   free_limit: `You've used your free checks for this month. ${SAFETY}`,
   busy: `Hookline is very busy right now. Please try again in a few minutes. ${SAFETY}`,
   unreadable: "We couldn't read the text in that screenshot. Please paste the message text instead.",
@@ -84,6 +89,7 @@ const STATUS: Record<ErrorCode, number> = {
   bad_request: 400,
   unsupported_type: 415,
   rate_limited: 429,
+  sign_up: 402,
   free_limit: 402,
   busy: 503,
   unreadable: 422,
@@ -258,7 +264,7 @@ export async function handleCheck(req: Request, deps: CheckApiDeps): Promise<Res
     // Before the rate limit, so people who have run out don't use up the whole service's daily total.
     const free = await deps.allowance?.(req);
     if (free && !free.ok) {
-      return done(free.reason === "used_up" ? fail("free_limit", {}, free.free) : fail("busy", { "Retry-After": "60" }), { kind: parsed.kind, limit: `free_${free.reason}` });
+      return done(free.reason === "unavailable" ? fail("busy", { "Retry-After": "60" }) : fail(free.reason === "sign_up" ? "sign_up" : "free_limit", {}, free.free), { kind: parsed.kind, limit: `free_${free.reason}` });
     }
     giveBack = free?.giveBack;
 

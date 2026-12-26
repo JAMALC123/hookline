@@ -102,8 +102,17 @@ export const CLIENT_ERRORS = {
   offline: "We couldn't reach Hookline. Check your internet connection and try again. If you're worried, don't click links, call numbers or reply.",
 } as const;
 
-/** Under a result: how many free checks are left, and when more come. */
-export function freeLeftText({ limit, left, resetsOn }: { limit: number; left: number; resetsOn: string }): string {
-  if (left > 0) return `You have ${left} free ${left === 1 ? "check" : "checks"} left this month.`;
+const checks = (n: number) => `${n} free ${n === 1 ? "check" : "checks"}`;
+
+/** On the form: the allowance, before anyone has checked anything. */
+export function allowanceText({ signUpsOpen, perMonth, withoutAccount }: { signUpsOpen: boolean; perMonth: number; withoutAccount: number }): string {
+  if (!signUpsOpen) return `You get ${checks(perMonth)} a month.`;
+  return `Your first ${withoutAccount === 1 ? "check is" : `${withoutAccount} checks are`} free, no account needed. After that, a free account gives you ${checks(perMonth)} a month.`;
+}
+
+/** Under a result: how many free checks are left, and how to get more. */
+export function freeLeftText({ limit, left, resetsOn, withAccount }: { limit: number; left: number; resetsOn: string; withAccount?: number }): string {
+  if (left > 0) return `You have ${checks(left)} left${withAccount ? " without an account" : " this month"}.`;
+  if (withAccount) return `That was your ${limit === 1 ? "" : "last "}free check without an account. Sign up free and you get ${checks(withAccount)} a month.`;
   return `That was your last free check this month. You get ${limit} more on ${resetsOn}.`;
 }

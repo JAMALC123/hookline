@@ -3,12 +3,13 @@
 import { readFileSync } from "node:fs";
 import type { CheckResult } from "../lib/check";
 import { handleCheck, type CheckApiDeps } from "../lib/check-api";
-import { freeLeftText } from "../lib/check-ui";
-import { FREE_CHECKS_PER_MONTH, freeAllowance, memoryCounter, ukMonth, usedInBrowser, type Counter } from "../lib/free-limit";
+import { allowanceText, freeLeftText } from "../lib/check-ui";
+import { BETA_CHECKS_PER_MONTH, FREE_CHECKS_PER_MONTH, FREE_CHECKS_WITHOUT_ACCOUNT, freeAllowance, memoryCounter, ukMonth, usedInBrowser, type Counter } from "../lib/free-limit";
+import { inboxOf, isThrowaway } from "../lib/same-inbox";
 import type { Limiter } from "../lib/ratelimit";
 import { FALLBACK } from "../lib/verdict";
 
-delete process.env.FREE_CHECKS_PER_MONTH;
+for (const name of ["SIGN_UPS_OPEN", "BETA_CHECKS_PER_MONTH", "FREE_CHECKS_PER_MONTH", "FREE_CHECKS_WITHOUT_ACCOUNT"]) delete process.env[name];
 
 let failed = 0;
 let passed = 0;
@@ -61,13 +62,13 @@ function browser(counter: Counter | null = memoryCounter()) {
 }
 
 async function main() {
-  ok(FREE_CHECKS_PER_MONTH === 4, "the limit is 4 (Jamal, 26 Dec 2026)");
+  ok([BETA_CHECKS_PER_MONTH, FREE_CHECKS_WITHOUT_ACCOUNT, FREE_CHECKS_PER_MONTH].join() === "4,1,1", "the numbers are 4 for now, then 1 and 1 (Jamal, 26 Dec 2026)");
 
   // ---------- Months ----------
   ok(JSON.stringify(ukMonth(DEC)) === JSON.stringify({ month: "2026-12", resetsOn: "1 January" }), "month: December leads to 1 January");
   ok(ukMonth(new Date("2027-03-31T23:30:00Z")).month === "2027-04", "month: UK time in summer, not UTC");
-  for (const [cookie, want] of [["hl_checks=2026-12.3", 3], ["a=1; hl_checks=2026-12.4; b=2", 4], ["hl_checks=2026-11.4", 0], ["xhl_checks=2026-12.4", 0], ["hl_checks=2026-12.-4", 0], ["hl_checks=2026-12.4x", 0], ["", 0]] as const)
-    ok(usedInBrowser(cookie, "2026-12") === want, `cookie: "${cookie}" means ${want}`);
+  for (const [cookie, want] of [["hl_checks=2026-12.3.1", "3,1"], ["a=1; hl_checks=2026-12.4.0; b=2", "4,0"], ["hl_checks=2026-11.4.1", "0,1"], ["xhl_checks=2026-12.4.1", "0,0"], ["hl_checks=2026-12.-4.1", "0,0"], ["hl_checks=2026-12.4.1x", "0,0"], ["", "0,0"]] as const)
+    ok(Object.values(usedInBrowser(cookie, "2026-12")).join() === want, `cookie: "${cookie}" means ${want}`);
 
   // ---------- Without an account ----------
   {
@@ -84,7 +85,7 @@ async function main() {
   }
   {
     const { set } = await browser().check();
-    ok(set && /^hl_checks=2026-12\.1; /.test(set) && /HttpOnly/.test(set) && /SameSite=Lax/.test(set) && /Path=\/api\/check/.test(set), "cookie: month and number only, HttpOnly", String(set));
+    ok(set && /^hl_checks=2026-12\.1\.0; /.test(set) && /HttpOnly/.test(set) && /SameSite=Lax/.test(set) && /Path=\/api\/check/.test(set), "cookie: month and two numbers only, HttpOnly", String(set));
   }
 
   // ---------- With an account ----------
@@ -120,11 +121,91 @@ async function main() {
   {
     const keys: string[] = [];
     const inner = memoryCounter();
-    const b = browser({ add: (k, n) => (keys.push(k), inner.add(k, n)) });
+    const b = browser({ add: (k, n, ttl) => (keys.push(k), inner.add(k, n, ttl)) });
     b.user = JANE;
     await b.check();
     ok(keys.length === 1 && /^hl:free:2026-12:[0-9a-f]{32}$/.test(keys[0]), "counter key: month and a hash, no user id", keys.join());
   }
+
+  // ---------- Sign-ups open: one without an account, then one a month with one (Jamal, 26 Dec 2026) ----------
+  process.env.SIGN_UPS_OPEN = "1";
+  {
+    const b = browser();
+    const first = (await b.check()).body.free;
+    ok(first.left === 0 && first.withAccount === 1, "open: the first check needs no account", JSON.stringify(first));
+    const r = await b.check();
+    ok(r.status === 402 && r.body.error === "sign_up" && r.body.free.withAccount === 1 && b.ai === 1, "open: the second asks for a sign-up, no AI call", JSON.stringify(r.body));
+    ok(!JSON.stringify(r.body).includes("CANARY") && !b.logs.join().includes("CANARY") && b.logs[1].includes("free_sign_up"), "open: message not echoed or logged");
+    b.now = new Date("2027-01-02T12:00:00Z");
+    ok((await b.check()).body.error === "sign_up", "open: a new month doesn't bring another check without an account");
+    b.user = JANE;
+    const mine = (await b.check()).body.free;
+    ok(mine.left === 0 && !mine.withAccount, "open: signed up, one check", JSON.stringify(mine));
+    ok((await b.check()).body.error === "free_limit", "open: then the plans");
+    b.user = null;
+    ok((await b.check()).body.error === "free_limit", "open: signing out shows the plans, not another sign-up");
+    b.user = { id: "user-new", email: "someone.else@example.com" };
+    ok((await b.check()).body.error === "free_limit" && b.ai === 2, "open: a second new account in the same browser gets nothing more");
+    b.now = new Date("2027-02-02T12:00:00Z");
+    ok((await b.check()).status === 200, "open: next month, one more");
+  }
+  {
+    const b = browser();
+    const r = await b.check({ checkText: async () => { throw new Error("x"); } });
+    ok(r.body.error === "error" && (await b.check()).status === 200, "open: our own failure doesn't use up the first check");
+  }
+  {
+    const counter = memoryCounter();
+    const seen = [];
+    for (let i = 0; i < 6; i++) {
+      const b = browser(counter); // private window after private window, on one connection
+      seen.push((await b.check()).status);
+    }
+    ok(seen.join() === "200,200,200,200,200,402", "open: 5 first checks a day from one connection, then sign up", seen.join());
+    const c = browser(counter);
+    c.user = JANE;
+    ok((await c.check()).status === 200, "open: someone signed in on that connection isn't shut out");
+    const d = browser(counter);
+    d.now = new Date("2026-12-27T12:00:00Z");
+    ok((await d.check()).status === 200, "open: the connection starts again the next day");
+  }
+  {
+    const b = browser({ add: async () => { throw new Error("down"); } });
+    ok((await b.check()).status === 503 && b.ai === 0, 'open: counter down, "busy" without an account too');
+    process.env.FREE_CHECKS_PER_MONTH = "3";
+    process.env.FREE_CHECKS_WITHOUT_ACCOUNT = "2";
+    const c = browser();
+    const left = [(await c.check()).body.free.left, (await c.check()).body.free.left];
+    c.user = JANE;
+    for (let i = 0; i < 3; i++) left.push((await c.check()).body.free.left);
+    ok(left.join() === "1,0,2,1,0", "open: both numbers can be changed with environment variables", left.join());
+    delete process.env.FREE_CHECKS_PER_MONTH;
+    delete process.env.FREE_CHECKS_WITHOUT_ACCOUNT;
+  }
+  delete process.env.SIGN_UPS_OPEN;
+
+  // ---------- Many addresses, one inbox ----------
+  for (const [email, want] of [
+    ["j.a.n.e+hl2@gmail.com", "jane@gmail.com"],
+    ["Jane@GoogleMail.com", "jane@gmail.com"],
+    ["jane.smith+x+y@outlook.com", "jane.smith@outlook.com"],
+    ["+x@example.com", "+x@example.com"],
+  ]) ok(inboxOf(email) === want, `inbox: ${email} is ${want}`, inboxOf(email));
+  ok(inboxOf("jane.smith@example.com") !== inboxOf("janesmith@example.com"), "inbox: dots matter outside Gmail");
+  {
+    const counter = memoryCounter();
+    const statuses = [];
+    for (const [i, email] of ["jane@gmail.com", "j.ane@gmail.com", "jane+1@gmail.com", "jane@googlemail.com", "ja.ne+9@gmail.com"].entries()) {
+      const b = browser(counter); // a fresh browser each time, as if in a private window
+      b.user = { id: `user-${i}`, email };
+      statuses.push((await b.check()).status);
+    }
+    ok(statuses.join() === "200,200,200,200,402", "5 accounts on one Gmail inbox share 4 checks", statuses.join());
+  }
+  for (const d of ["mailinator.com", "sub.mailinator.com", "yopmail.com", "guerrillamail.com", "10minutemail.com"]) ok(isThrowaway(`a@${d}`), `throwaway: ${d}`);
+  const real = "gmail.com googlemail.com outlook.com hotmail.com hotmail.co.uk live.co.uk msn.com yahoo.com yahoo.co.uk ymail.com icloud.com me.com aol.com btinternet.com btopenworld.com sky.com talktalk.net tiscali.co.uk virginmedia.com ntlworld.com blueyonder.co.uk plus.com o2.co.uk orange.net nhs.net proton.me protonmail.com tuta.com fastmail.com gmx.co.uk privaterelay.appleid.com mozmail.com duck.com simplelogin.com";
+  const wrong = real.split(" ").filter((d) => isThrowaway(`a@${d}`));
+  ok(!wrong.length, "throwaway: no ordinary or private-relay service is refused (check after updating the package)", wrong.join());
 
   // ---------- Our failures are free ----------
   for (const user of [null, JANE])
@@ -146,14 +227,17 @@ async function main() {
   }
   ok((await browser().check({ allowance: undefined })).body.free === undefined, "no allowance (paid plans later): no limit, no countdown");
   {
-    process.env.FREE_CHECKS_PER_MONTH = "50";
+    process.env.BETA_CHECKS_PER_MONTH = "50";
     ok((await browser().check()).body.free.left === 49, "the limit can be raised with an environment variable");
-    delete process.env.FREE_CHECKS_PER_MONTH;
+    delete process.env.BETA_CHECKS_PER_MONTH;
   }
 
   // ---------- Words ----------
   ok(freeLeftText({ limit: 4, left: 1, resetsOn: "1 January" }) === "You have 1 free check left this month.", "words: one left");
   ok(freeLeftText({ limit: 4, left: 0, resetsOn: "1 January" }) === "That was your last free check this month. You get 4 more on 1 January.", "words: none left");
+  ok(freeLeftText({ limit: 1, left: 0, resetsOn: "1 January", withAccount: 1 }) === "That was your free check without an account. Sign up free and you get 1 free check a month.", "words: sign up for more");
+  ok(allowanceText({ signUpsOpen: false, perMonth: 4, withoutAccount: 1 }) === "You get 4 free checks a month.", "words: form, for now");
+  ok(allowanceText({ signUpsOpen: true, perMonth: 1, withoutAccount: 1 }) === "Your first check is free, no account needed. After that, a free account gives you 1 free check a month.", "words: form, sign-ups open");
   const screen = readFileSync("app/free-limit.tsx", "utf8");
   ok(screen.indexOf("Do this now") > 0 && screen.indexOf("Do this now") < screen.indexOf("Want more checks?"), "screen: what to do comes before the plans");
   ok(!/\bsafe\b/i.test(screen), 'screen: never says "safe"');

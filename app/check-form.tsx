@@ -26,7 +26,7 @@ import {
   type Level,
 } from "@/lib/check-ui";
 import { shrinkImage } from "@/lib/shrink-image";
-import FreeLimit from "./free-limit";
+import FreeLimit, { SignUpButton } from "./free-limit";
 
 type Ok = { ok: true; kind: "text" | "screenshot"; verdict: Verdict; transcript?: string; checksLeftThisHour: number; free?: FreeLeft };
 type Fail = { ok: false; error: string; message: string; free?: FreeLeft };
@@ -39,7 +39,7 @@ type State =
 
 const CLIENT_TIMEOUT_MS = 20_000; // the server gives up at 10 s; this only catches a dead connection
 
-export default function CheckForm({ freeChecks }: { freeChecks: number }) {
+export default function CheckForm({ allowance }: { allowance: string }) {
   const [state, setState] = useState<State>({ step: "form" });
   const [text, setText] = useState("");
   const [image, setImage] = useState<{ file: Blob; preview: string } | null>(null);
@@ -106,7 +106,7 @@ export default function CheckForm({ freeChecks }: { freeChecks: number }) {
       const res = await fetch("/api/check", { method: "POST", body, headers, signal: abort.signal, cache: "no-store" });
       const data = (await res.json().catch(() => null)) as Ok | Fail | null;
       if (data && data.ok) return setState({ step: "result", result: data });
-      if (data?.error === "free_limit" && data.free) return setState({ step: "limit", free: data.free });
+      if (data && (data.error === "free_limit" || data.error === "sign_up") && data.free) return setState({ step: "limit", free: data.free });
       setState({ step: "form", error: errorText(res, data) });
     } catch {
       setState({ step: "form", error: abort.signal.aborted ? timeoutText() : CLIENT_ERRORS.offline });
@@ -134,7 +134,7 @@ export default function CheckForm({ freeChecks }: { freeChecks: number }) {
       <div>
         <h1 className="text-3xl font-bold leading-tight">Is this message a scam?</h1>
         <p className="mt-2">Paste a text, email or WhatsApp message, or add a screenshot of it. We&apos;ll point out the warning signs and tell you what to do.</p>
-        <p className="mt-2 font-semibold">You get {freeChecks} free checks a month.</p>
+        <p className="mt-2 font-semibold">{allowance}</p>
         <p className="mt-2 text-neutral-700">We keep the message for up to 30 days to check Hookline is working well, then delete it. Please don&apos;t paste passwords or card numbers.</p>
       </div>
 
@@ -352,6 +352,7 @@ function Result({ result, heading, onAgain }: { result: Ok; heading: React.RefOb
       </div>
 
       {result.free && <p className="font-semibold">{freeLeftText(result.free)}</p>}
+      {result.free?.left === 0 && result.free.withAccount && <SignUpButton />}
       {!result.free && result.checksLeftThisHour <= 5 && (
         <p className="text-neutral-700">
           {result.checksLeftThisHour === 0

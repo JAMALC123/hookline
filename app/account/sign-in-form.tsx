@@ -47,7 +47,7 @@ export default function SignInForm() {
       <div>
         <h1 className="text-3xl font-bold leading-tight">Sign in or create an account</h1>
         <p className="mt-2">Type your email and we&apos;ll send you a link. There&apos;s no password to remember.</p>
-        <p className="mt-2 text-neutral-700">You don&apos;t need an account to check a message or play the two free drills.</p>
+        <p className="mt-2 text-neutral-700">You don&apos;t need an account for your first check or the two free drills.</p>
       </div>
       {error && <ErrorBox>{error}</ErrorBox>}
       <div className="flex flex-col gap-2">
