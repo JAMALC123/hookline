@@ -16,7 +16,7 @@ export function SignUpButton() {
 export default function FreeLimit({ free, heading }: { free: FreeLeft; heading: React.RefObject<HTMLHeadingElement | null> }) {
   const more = free.withAccount;
   return (
-    <div className="flex flex-col gap-7">
+    <div data-calm className="flex flex-col gap-7">
       <div>
         <h1 ref={heading} tabIndex={-1} className="text-3xl font-bold leading-tight outline-none">
           {more ? "Sign up free to check this one" : `You've used your free ${free.limit === 1 ? "check" : "checks"} this month`}

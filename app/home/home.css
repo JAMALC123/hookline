@@ -1,0 +1,623 @@
+/*
+ * The front page's look (docs/design.md). It starts at dusk, when the message arrives, and ends the next morning.
+ * - Yellow is only for the next thing to press. Red, amber and green keep their verdict meanings.
+ * - Every movement sits in the "no-preference" block at the end, so asking for less motion switches all of it off.
+ * - Text is never hidden waiting for a scroll, and nothing changes how fast the page scrolls.
+ * - .home:has([data-calm]) is a result or "no free checks left": plain, still, nothing else on the page.
+ */
+.home {
+  --ink: #1b1650;
+  --night: #1d1a63;
+  color: var(--ink);
+  overflow-x: clip;
+}
+.home-wrap {
+  width: 100%;
+  max-width: 74rem;
+  margin-inline: auto;
+  padding-inline: clamp(1.1rem, 4vw, 3rem);
+}
+.home-h2 {
+  font-size: clamp(2rem, 1.3rem + 2.6vw, 3.4rem);
+  font-weight: 800;
+  line-height: 1.06;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+.home-lead {
+  margin-top: 1rem;
+  max-width: 36rem;
+  font-size: 1.2rem;
+  text-wrap: pretty;
+}
+.home a:focus-visible,
+.home button:focus-visible {
+  outline: 4px solid #60a5fa;
+  outline-offset: 3px;
+}
+
+/* ---------- Top of the page ---------- */
+.home-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0 1.5rem;
+  padding: 0 clamp(1.1rem, 4vw, 3rem) 0.5rem;
+  background: var(--night);
+  color: #fff;
+}
+.home-name {
+  font-size: 1.5rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+.home nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 1.75rem;
+}
+.home-link {
+  display: inline-flex;
+  min-height: 3rem;
+  align-items: center;
+  font-weight: 600;
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-decoration-color: rgb(255 255 255 / 0.45);
+  text-underline-offset: 0.35em;
+}
+@media (max-width: 639px) {
+  .home-wide {
+    display: none;
+  }
+}
+.home-link:hover {
+  text-decoration-color: currentColor;
+}
+.home-help {
+  flex: 0 0 calc(100% + 2 * clamp(1.1rem, 4vw, 3rem));
+  margin-inline: calc(-1 * clamp(1.1rem, 4vw, 3rem));
+  margin-bottom: 0.5rem;
+  padding: 0.75rem 1rem;
+  background: #fef2f2;
+  color: #7f1d1d;
+  text-align: center;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 0.25em;
+}
+@media (min-width: 1024px) {
+  .home-header {
+    padding-block: 1rem;
+  }
+  .home-help {
+    order: 3;
+    flex: none;
+    margin: 0;
+    padding: 0.6rem 1.25rem;
+    border-radius: 99px;
+  }
+  .home-header nav {
+    margin-left: auto;
+  }
+}
+
+/* ---------- The checker, on the street at dusk ---------- */
+.hero {
+  position: relative;
+  padding-top: clamp(1.25rem, 3vw, 2.75rem);
+  background: linear-gradient(var(--night) 0%, #3a2b98 42%, #7a47b4 68%, #d97c9d 86%, #ffb48f 100%);
+  color: #fff;
+}
+.hero h1 {
+  font-size: clamp(2.6rem, 1.4rem + 4.6vw, 5rem);
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.03em;
+  text-wrap: balance;
+}
+.check-grid {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  gap: 1.75rem;
+}
+.check-card {
+  border-radius: 1.75rem;
+  background: #fff;
+  color: var(--ink);
+  padding: clamp(1.1rem, 2.4vw, 1.9rem);
+  box-shadow: 0 1.5rem 3.5rem rgb(20 12 70 / 0.4);
+}
+@media (min-width: 1024px) {
+  .check-grid {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr);
+    gap: clamp(2.5rem, 5vw, 5rem);
+  }
+}
+
+/* ---------- Buttons: solid keys that go down when pressed ---------- */
+.btn-go,
+.btn-dark {
+  display: inline-flex;
+  min-height: 4rem;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+  border-radius: 1.1rem;
+  padding: 0.75rem 1.75rem;
+  font-size: 1.2rem;
+  font-weight: 800;
+  text-align: center;
+  cursor: pointer;
+}
+.btn-go {
+  background: #fcd34d;
+  color: var(--ink);
+  box-shadow: 0 6px 0 #b7791f, 0 14px 24px rgb(20 12 70 / 0.28);
+}
+.btn-go:hover {
+  background: #fde68a;
+}
+.btn-go:active {
+  transform: translateY(5px);
+  box-shadow: 0 1px 0 #b7791f, 0 4px 8px rgb(20 12 70 / 0.3);
+}
+.btn-go:disabled {
+  opacity: 0.7;
+  cursor: not-allowed;
+}
+.btn-dark {
+  background: var(--ink);
+  color: #fff;
+}
+.btn-dark:hover {
+  background: #2f2787;
+}
+.btn-shot {
+  display: inline-flex;
+  min-height: 4rem;
+  align-items: center;
+  justify-content: center;
+  border: 2px solid #4338ca;
+  border-radius: 1.1rem;
+  padding: 0.75rem 1.25rem;
+  background: #fff;
+  color: #312e81;
+  font-size: 1.1rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+.btn-shot:hover {
+  background: #eef2ff;
+}
+.btn-shot:active {
+  background: #e0e7ff;
+}
+.btn-arrow {
+  width: 1.5rem;
+  height: 1.5rem;
+}
+
+/* ---------- The street ---------- */
+.street {
+  position: relative;
+  height: clamp(10rem, 19vw, 17rem);
+  margin-top: 1.5rem;
+  overflow: hidden;
+}
+.street svg {
+  position: absolute;
+  inset-inline: 0;
+  bottom: 0;
+  width: 100%;
+}
+.street-near {
+  height: 88%;
+}
+.street-far {
+  height: 100%;
+}
+.street-dusk {
+  --w0: #3d3190;
+  --w1: #352a82;
+  --w2: #463798;
+  --w3: #30267a;
+  --roof: #1c1756;
+  --frame: #6d5fc4;
+  --glass: #241d66;
+  --lit: #ffd3a0;
+  --door: #241d66;
+  --path: #17124a;
+  --kerb: #4a3d9e;
+}
+.street-dusk .street-far {
+  fill: #6a419f;
+}
+.street-morning {
+  --w0: #c8674f;
+  --w1: #f3dcc0;
+  --w2: #b5573f;
+  --w3: #e7b48f;
+  --roof: #5d5476;
+  --frame: #fffaf3;
+  --glass: #a9cbe6;
+  --lit: #cfe5f4;
+  --door: #35508f;
+  --path: #1b1650;
+  --kerb: #d9cfd6;
+}
+.street-morning .street-far {
+  fill: #e9b3a4;
+}
+.st-h0 .st-wall { fill: var(--w0); }
+.st-h1 .st-wall { fill: var(--w1); }
+.st-h2 .st-wall { fill: var(--w2); }
+.st-h3 .st-wall { fill: var(--w3); }
+.st-roof,
+.st-chimney { fill: var(--roof); }
+.st-pot { fill: var(--w0); }
+.st-shade { fill: rgb(15 8 50 / 0.18); }
+.st-frame { fill: var(--frame); }
+.st-glass { fill: var(--glass); }
+.st-lit { fill: var(--lit); }
+.st-bar { fill: none; stroke: var(--frame); stroke-width: 2.5; }
+.st-door { fill: var(--door); }
+.st-cat,
+.st-post { fill: #17124a; }
+.st-path { fill: var(--path); }
+.st-kerb { fill: var(--kerb); }
+.st-lamp { fill: var(--lit); }
+.street-morning .st-glow { display: none; }
+
+/* ---------- The phone ---------- */
+.handset {
+  position: relative;
+  width: min(100%, 25rem);
+  margin: 0 auto;
+  overflow: hidden;
+  border: 12px solid #120e3d;
+  border-radius: 3rem;
+  background: #120e3d;
+  color: #17124a;
+  box-shadow: 0 2rem 4rem rgb(27 22 80 / 0.28);
+}
+.handset-bar {
+  background: #120e3d;
+  color: #e6e3ff;
+  padding: 0.3rem 1rem 0.7rem;
+  text-align: center;
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+.handset-screen {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  padding: 1.25rem 1rem;
+  background: #e6e3ff;
+}
+.handset-from {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  font-weight: 700;
+}
+.handset-from span {
+  display: grid;
+  width: 2.75rem;
+  height: 2.75rem;
+  place-items: center;
+  border-radius: 50%;
+  background: #6d28d9;
+  color: #fff;
+}
+.handset-bubble {
+  border-radius: 1.4rem 1.4rem 1.4rem 0.35rem;
+  background: #fff;
+  padding: 1rem 1.1rem;
+  font-size: 1.15rem;
+  line-height: 1.65;
+}
+.story-mark {
+  background: linear-gradient(#fecaca, #fecaca) no-repeat 0 0 / 100% 100%;
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+  border-radius: 0.3rem;
+  padding: 0.1rem 0.2rem;
+}
+.handset-verdict {
+  background: #b91c1c;
+  color: #fff;
+  padding: 1.4rem 1.25rem 1.75rem;
+}
+
+/* ---------- Story ---------- */
+/* The night carries on from the pavement, so the lit phone is the brightest thing on the screen. */
+.home-night {
+  padding-block: clamp(3.5rem, 8vw, 7rem);
+  background: #17124a;
+  color: #fff;
+}
+.home-night .handset {
+  border-color: #6d5fc4;
+  box-shadow: 0 0 7rem rgb(150 130 255 / 0.4);
+}
+.answers {
+  padding-top: clamp(3.5rem, 7vw, 6rem);
+}
+.story {
+  display: grid;
+  gap: 2.5rem;
+  margin-top: 2.5rem;
+}
+.story-steps {
+  display: grid;
+  gap: 2rem;
+}
+.story-steps h3 {
+  font-size: clamp(1.5rem, 1.1rem + 1.4vw, 2.3rem);
+  font-weight: 800;
+  line-height: 1.12;
+  letter-spacing: -0.015em;
+  text-wrap: balance;
+}
+.story-steps p {
+  margin-top: 0.75rem;
+  max-width: 32rem;
+  font-size: 1.15rem;
+  text-wrap: pretty;
+}
+@media (min-width: 1024px) {
+  .story {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 5rem;
+    margin-top: 0;
+  }
+  .story-stage {
+    position: sticky;
+    top: 0;
+    display: grid;
+    height: 100vh;
+    align-items: center;
+    align-self: start;
+  }
+  .handset {
+    width: 25rem;
+  }
+  .story .handset {
+    display: flex;
+    flex-direction: column;
+    min-height: min(34rem, 88vh);
+  }
+  .story .handset-screen {
+    flex: 1;
+  }
+  .story-steps {
+    gap: 0;
+    padding-block: 14vh;
+  }
+  .story-steps li {
+    display: flex;
+    min-height: 72vh;
+    flex-direction: column;
+    justify-content: center;
+    color: #b3addf;
+  }
+  .story-steps li.is-now {
+    color: #fff;
+  }
+  .story-mark {
+    background-size: 0 100%;
+  }
+  .story-mark.is-on {
+    background-size: 100% 100%;
+  }
+  .story-mark.is-now {
+    background-image: linear-gradient(#fca5a5, #fca5a5);
+  }
+  .handset-verdict {
+    position: absolute;
+    inset-inline: 0;
+    bottom: 0;
+    visibility: hidden;
+    transform: translateY(100%);
+  }
+  .handset-verdict.is-on {
+    visibility: visible;
+    transform: none;
+  }
+}
+
+/* ---------- Three answers ---------- */
+.answers ul {
+  display: grid;
+  margin-top: 2.5rem;
+}
+.answers li {
+  padding: clamp(1.75rem, 3.5vw, 3.25rem) clamp(1.1rem, 4vw, 3rem);
+}
+@media (min-width: 900px) {
+  .answers ul {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+/* ---------- Spot the Scam ---------- */
+.home-spot {
+  overflow: hidden;
+  background: linear-gradient(115deg, #1e3a9e, #3d2aa3 45%, #6322b8);
+  color: #fff;
+  padding-top: clamp(3.5rem, 7vw, 6rem);
+}
+.home-spot .home-wrap {
+  display: grid;
+  gap: 3rem;
+}
+.chat {
+  margin-bottom: -3.5rem;
+}
+.chat .handset-screen {
+  min-height: 27rem;
+  padding-bottom: 5rem;
+}
+.chat-them,
+.chat-me {
+  max-width: 85%;
+  border-radius: 1.4rem;
+  padding: 0.8rem 1.1rem;
+  font-size: 1.1rem;
+}
+.chat-them {
+  align-self: flex-start;
+  border-bottom-left-radius: 0.35rem;
+  background: #fff;
+}
+.chat-me {
+  align-self: flex-end;
+  border-bottom-right-radius: 0.35rem;
+  background: #6d28d9;
+  color: #fff;
+}
+@media (min-width: 900px) {
+  .home-spot .home-wrap {
+    grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+    align-items: center;
+  }
+}
+
+/* ---------- Already been scammed, and the morning ---------- */
+.home-scammed {
+  background: #ffe9db;
+  padding-block: clamp(3.5rem, 7vw, 6rem) 2rem;
+}
+.home-scammed .home-wrap {
+  display: grid;
+  gap: 2rem;
+}
+@media (min-width: 900px) {
+  .home-scammed .home-wrap {
+    grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+    align-items: center;
+    gap: 5rem;
+  }
+}
+.home-foot {
+  background: linear-gradient(#ffe9db, #ffd0b5);
+}
+.home-foot .street {
+  margin-top: 0;
+}
+.home-foot-bar {
+  background: var(--ink);
+  color: #fff;
+  padding-block: 1rem 1.5rem;
+}
+.home-foot-bar .home-wrap {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0 2rem;
+}
+
+/* ---------- A result: calm and plain ---------- */
+.home:has([data-calm]) .home-header {
+  background: #fff;
+  color: var(--ink);
+}
+.home:has([data-calm]) .home-link {
+  text-decoration-color: currentColor;
+}
+.home:has([data-calm]) .hero {
+  background: #fff;
+  color: #111;
+  padding-bottom: 3rem;
+}
+.home:has([data-calm]) .hero h1 {
+  font-size: 2rem;
+  line-height: 1.15;
+  letter-spacing: -0.01em;
+}
+.home:has([data-calm]) .street,
+.home:has([data-calm]) .home-more {
+  display: none;
+}
+[data-calm] {
+  max-width: 44rem;
+  margin-inline: auto;
+}
+
+/* ---------- Movement ---------- */
+@media (prefers-reduced-motion: no-preference) {
+  .btn-go,
+  .btn-dark,
+  .btn-shot,
+  .btn-arrow {
+    transition: transform 0.16s ease-out, box-shadow 0.16s ease-out, background-color 0.16s;
+  }
+  .btn-go:hover:not(:active, :disabled) {
+    transform: translateY(-3px);
+    box-shadow: 0 9px 0 #b7791f, 0 20px 30px rgb(20 12 70 / 0.32);
+  }
+  .btn-go:hover .btn-arrow {
+    transform: translateX(6px);
+  }
+
+  /* The street's lights come on, once. */
+  .street-dusk .st-lit {
+    animation: st-on 0.45s ease-out backwards;
+  }
+  .story-steps li {
+    transition: color 0.3s;
+  }
+  .story-mark {
+    transition: background-size 0.45s ease-out;
+  }
+  .handset-verdict {
+    transition: transform 0.45s cubic-bezier(0.2, 0.9, 0.3, 1), visibility 0.45s;
+  }
+  .chat.is-waiting .handset-screen p {
+    opacity: 0;
+  }
+  .chat.is-playing .chat-them,
+  .chat.is-playing .chat-me {
+    animation: chat-in 0.35s cubic-bezier(0.2, 0.9, 0.3, 1.1) backwards;
+  }
+
+  /* Depth as you scroll: laptops only, a few pixels, and only in browsers that can do it without scripts. */
+  @media (min-width: 1024px) {
+    @supports (animation-timeline: view()) {
+      .street-far {
+        animation: st-sink linear both;
+        animation-timeline: view();
+      }
+      .answers li,
+      .home-spot .chat {
+        animation: rise linear both;
+        animation-timeline: view();
+        animation-range: entry 0% entry 90%;
+      }
+      .answers li:nth-child(2) { --rise: 5rem; }
+      .answers li:nth-child(3) { --rise: 8rem; }
+      .answers { overflow: clip; }
+    }
+  }
+}
+@keyframes st-on {
+  from { opacity: 0; }
+}
+@keyframes st-sink {
+  from { transform: translateY(24px); }
+  to { transform: translateY(-24px); }
+}
+@keyframes rise {
+  from { transform: translateY(var(--rise, 2.5rem)); }
+}
+@keyframes chat-in {
+  from {
+    opacity: 0;
+    transform: translateY(1rem) scale(0.96);
+  }
+}

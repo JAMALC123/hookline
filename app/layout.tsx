@@ -1,5 +1,10 @@
 import type { Metadata, Viewport } from "next";
+import { Atkinson_Hyperlegible_Next } from "next/font/google";
 import "./globals.css";
+
+// Made for people with low vision: letters that scammers swap, like l, I and 1, look clearly different.
+// Next.js downloads it when it builds the site, so visitors' browsers never contact Google.
+const font = Atkinson_Hyperlegible_Next({ subsets: ["latin"], display: "swap", variable: "--font-main", adjustFontFallback: false });
 
 export const metadata: Metadata = {
   title: "Hookline: is this message a scam?",
@@ -19,7 +24,7 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en-GB" className="h-full antialiased">
+    <html lang="en-GB" className={`h-full antialiased ${font.variable}`}>
       <body className="flex min-h-full flex-col">{children}</body>
     </html>
   );
