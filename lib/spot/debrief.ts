@@ -59,9 +59,19 @@ export type SpotDebrief = {
 /** Drills that ended because of real trouble, misuse or our own fault get no debrief. */
 const NO_DEBRIEF: ReadonlySet<Reason> = new Set<Reason>(["real_scam", "distress", "misuse", "engine_problem"]);
 
-/** Payment Systems Regulator, app-fraud-reimbursement-protections, checked 22 Dec 2026. Limit £85,000; some exceptions. */
-const TRANSFER_REFUND =
-  "If you sent a bank transfer, ask your bank about getting your money back. UK banks must refund many scam victims, up to £85,000. Report it as soon as you can.";
+/**
+ * What to do after a real scam: one action per step, in the order to do them. Drills add their own steps in between.
+ *
+ * The refund line says "usually" because there are exceptions: Payment Systems Regulator,
+ * app-fraud-reimbursement-protections, checked 26 Dec 2026. It covers UK bank transfers, up to £85,000, reported within
+ * 13 months. Not covered: gross negligence (a high bar), payments abroad and card payments. A bank may keep up to £100.
+ */
+const CALL_BANK = [
+  "Paid, or typed in card or bank details? Call your bank now. Ring 159, or the number on the back of your card.",
+  "Tell them it was a scam. Ask them to stop the payment and protect your account.",
+];
+const TRANSFER_REFUND = "Sent a bank transfer? Ask for your money back. UK banks usually have to refund scam victims, up to £85,000.";
+const REPORT = "Report it. Call Report Fraud on 0300 123 2040. In Scotland, call the police on 101.";
 
 /** Lines in "What to do in real life" that are for people who have already been caught. */
 const ALREADY = /^If you (?:already|entered|shared)\b/;
@@ -120,22 +130,22 @@ function howYouPlayed(drill: Drill, state: DrillState, reason: Reason): string {
   switch (reason) {
     case "walked_away": {
       const left = call ? "hung up" : "blocked them";
-      if (state.turn === 0) return `That gave them nothing to work with. For more practice, play again and ${call ? "answer" : "reply"}. You'll see the tricks they use.`;
+      if (state.turn === 0) return `They had no chance to trick you. To see how they do it, play again and ${call ? "talk to them" : "reply"}.`;
       return got
-        ? `You noticed ${count(got, "sign")}, then ${left}. You don't have to win the argument.`
-        : `You ${left}. You don't have to prove it's a scam before you leave.`;
+        ? `You noticed ${count(got, "sign")}, then ${left}. That's all you need to do.`
+        : `You ${left}. You don't need to be sure it's a scam to do that.`;
     }
     case "pressed_button":
     case "agreed":
       return got
-        ? `You'd already noticed ${count(got, "sign")}. Next time, trust that feeling: one sign is enough to stop and check.`
-        : "Next time, ask who started this conversation. If it was them, check it yourself first.";
+        ? `You noticed ${count(got, "sign")}. Next time, stop as soon as you notice one, and check.`
+        : "Next time, ask yourself who contacted who. If they contacted you, check before you do anything.";
     case "spotted_it":
-      return "They pushed, and you didn't give them what they wanted.";
+      return "They kept trying, and you didn't give them what they wanted.";
     case "real_details":
-      return `You typed something that looked like a real detail, so we stopped and threw it away. If a stranger's message ever gets you that far, stop and check before you send anything.`;
+      return `You typed something that looked like a real detail, so we stopped and deleted it.`;
     default:
-      return `They'd have kept going. In real life you can just stop: ${call ? "hang up" : "block them"}, then check for yourself.`;
+      return `A real scammer would keep trying. You can stop at any time: just ${call ? "hang up" : "block them"}.`;
   }
 }
 
@@ -249,7 +259,7 @@ export function buildDebrief(drill: Drill, state: DrillState, reason: Reason, ex
     ...(!lost && reason !== "real_details" && { triedNext: drill.details.triedNext.filter((s) => !seenStep(s.seen, drill, state)).map((s) => s.text) }),
     replay: replay(state, new Map(drill.redFlags.map((f) => [f.id, label(f)])), reason === "real_details"),
     realLife: real.filter((l) => !ALREADY.test(l)),
-    alreadyHappened: [...real.filter((l) => ALREADY.test(l)), ...(drill.actions.includes("Make transfer") ? [TRANSFER_REFUND] : [])],
+    alreadyHappened: [...CALL_BANK, ...(drill.actions.includes("Make transfer") ? [TRANSFER_REFUND] : []), ...real.filter((l) => ALREADY.test(l)), REPORT],
     nextDrill: { id: drill.nextDrillId, title: extra.nextTitle, why: drill.debrief.nextDrill },
   };
 }

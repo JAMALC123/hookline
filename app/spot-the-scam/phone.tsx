@@ -7,7 +7,7 @@
 import { Fragment, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { charCount } from "@/lib/check-ui";
 import type { DrillChannel } from "@/lib/spot/scenario";
-import { REPLY_MAX, splitLinks, TAP_LINK } from "@/lib/spot/ui";
+import { overText, REPLY_MAX, splitLinks, TAP_LINK } from "@/lib/spot/ui";
 import type { Line, PlayerDrill, PlayState, Thread } from "./drill-player";
 
 // ---------- The frame ----------
@@ -50,10 +50,18 @@ export function PhoneFrame({ children }: { children: React.ReactNode }) {
   );
 }
 
-export function PracticeStrip({ children, onQuit }: { children?: React.ReactNode; onQuit: () => void }) {
+/** `repliesLeft`: null once the drill is over, absent before it starts. */
+export function PracticeStrip({ repliesLeft, onQuit }: { repliesLeft?: number | null; onQuit: () => void }) {
   return (
     <div className="flex shrink-0 items-center gap-2 bg-indigo-950 pl-4 text-[0.85rem] text-indigo-100">
-      <p className="flex-1"><span className="mr-2 rounded-full border border-indigo-300 px-2 py-0.5">Practice</span>{children}</p>
+      <p className="flex flex-1 flex-wrap items-center gap-2 py-1.5">
+        <span className="rounded-full border border-indigo-300 px-2 py-0.5">Practice</span>
+        {repliesLeft !== undefined && (
+          <span data-testid="replies-left" className="rounded-full bg-white px-3 py-0.5 text-[1.05rem] font-bold text-indigo-950">
+            {repliesLeft === null ? "Drill over" : `${repliesLeft} ${repliesLeft === 1 ? "reply" : "replies"} left`}
+          </span>
+        )}
+      </p>
       <button type="button" onClick={onQuit} className="min-h-11 px-4 underline outline-none focus-visible:ring-4 focus-visible:ring-blue-400 focus-visible:ring-inset">Quit</button>
     </div>
   );
@@ -204,9 +212,7 @@ export function Conversation({ drill, s, banner, onSend, onOpenLink, onLeave, on
 
   return (
     <div className={`relative flex min-h-0 flex-1 flex-col ${look.log}`}>
-      <PracticeStrip onQuit={onQuit}>
-        {over ? " Drill over" : ` ${s.repliesLeft} ${s.repliesLeft === 1 ? "reply" : "replies"} left`}
-      </PracticeStrip>
+      <PracticeStrip onQuit={onQuit} repliesLeft={over ? null : s.repliesLeft} />
 
       <header className={`flex shrink-0 items-center gap-3 border-b px-4 py-2 ${call ? "border-indigo-700 bg-indigo-950 text-white" : "border-indigo-200 bg-white"}`}>
         {twoChats && !reading && (
@@ -260,7 +266,7 @@ export function Conversation({ drill, s, banner, onSend, onOpenLink, onLeave, on
       <div className={`shrink-0 border-t p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] ${call ? "border-indigo-700 bg-indigo-950 text-white" : "border-indigo-200 bg-white"}`}>
         {over ? (
           <div role="status">
-            <p className="mb-2 text-center font-semibold">That&apos;s the end of this drill.</p>
+            <p className="mb-3 text-center text-lg font-bold leading-snug">{overText(s.result!.reason, s.repliesLeft)}</p>
             <button type="button" className="btn-primary w-full" onClick={onSeeResult}>See how you did</button>
           </div>
         ) : s.error?.restart ? (

@@ -9,7 +9,7 @@ import Link from "next/link";
 import { useEffect, useRef } from "react";
 import type { ReplayTurn, Sign } from "@/lib/spot/debrief";
 import type { DrillResult } from "@/lib/spot/engine";
-import { FACTS, type Fact } from "@/lib/spot/facts";
+import { FACTS, type Note } from "@/lib/spot/facts";
 import type { Progress } from "@/lib/spot/progress";
 import { EMOJI, markQuotes, pickNext, scoreText, splitHelplines, streakText } from "@/lib/spot/ui";
 import type { PlayerDrill } from "./drill-player";
@@ -55,7 +55,7 @@ function SignRow({ sign }: { sign: Sign }) {
         <div className="pb-4 pl-11">
           {sign.quote && <p className="mb-2 rounded bg-neutral-100 px-3 py-2 [overflow-wrap:anywhere]">“{sign.quote}”</p>}
           <p>{sign.why}</p>
-          {sign.late && <p className="mt-2 text-neutral-700">This came in their last message, so it isn&apos;t in your score.</p>}
+          {sign.late && <p className="mt-2 text-neutral-700">They only did this in their last message, so we didn&apos;t count it in your score.</p>}
         </div>
       </details>
     </li>
@@ -81,25 +81,25 @@ function Fold({ title, children }: { title: string; children: React.ReactNode })
   );
 }
 
-/** How common this scam is, why the pattern matters, and who says so. */
-function HappeningNow({ fact }: { fact: Fact }) {
+/** How common this scam is, with who says so right under each fact, and the pattern to look for. */
+function HowCommon({ note }: { note: Note }) {
   return (
     <section>
-      <h2 className="text-2xl font-bold leading-tight">This is happening now</h2>
-      <p className="mt-3">{fact.now}</p>
-      <p className="mt-3 font-semibold">{fact.pattern} Learn it, and it&apos;s easier to tell when you&apos;re being targeted.</p>
-      <p className="mt-3 text-base text-neutral-700">
-        Source:{" "}
-        {fact.sources.map((s, i) => (
-          <span key={s.url}>{i > 0 && "; "}<a href={s.url} target="_blank" rel="noopener noreferrer" className="underline">{s.name}, {s.date}</a></span>
-        ))}
-      </p>
+      <h2 className="text-2xl font-bold leading-tight">How common is this scam?</h2>
+      {note.facts.map(({ where, text, source }) => (
+        <div key={where} className="mt-4">
+          <h3 className="font-bold">{where}</h3>
+          <p>{text}</p>
+          <p className="mt-1 text-base text-neutral-700">
+            Source: <a href={source.url} target="_blank" rel="noopener noreferrer" className="underline">{source.name}</a>, {source.who}, {source.date}
+          </p>
+        </div>
+      ))}
+      <h3 className="mt-4 font-bold">How to spot the next one</h3>
+      <p>{note.pattern}</p>
     </section>
   );
 }
-
-/** Signs on screen before "more". */
-const SHOWN = 3;
 
 const bullets = "flex list-disc flex-col gap-3 pl-6";
 
@@ -151,7 +151,7 @@ export default function DrillEnd({ drill, result, progress, openDrills, drillCou
   const signs = [...(d?.signs ?? [])].sort((a, b) => Number(b.spotted) - Number(a.spotted));
   // One line on what happened. After a loss: what the trap would have done for real.
   const story = d?.ifReal ? [result.detail, d.ifReal[0]].filter(Boolean).join(" ") : (result.detail ?? d?.howYouPlayed);
-  const more = d?.ifReal ? { title: "What would have happened next", items: d.ifReal.slice(1) } : { title: "What they'd have tried next", items: d?.triedNext ?? [] };
+  const more = d?.ifReal ? { title: "What would have happened next", items: d.ifReal.slice(1) } : { title: "What they would have tried next", items: d?.triedNext ?? [] };
   return (
     <div className="flex flex-col gap-8">
       <section className={`rounded-3xl border-4 p-5 ${CARD[result.outcome]}`}>
@@ -177,13 +177,7 @@ export default function DrillEnd({ drill, result, progress, openDrills, drillCou
             <section>
               <h2 className="text-2xl font-bold leading-tight">The signs</h2>
               {score && <p className="mt-1">{score} Tap one to see why it matters.</p>}
-              <ul className="mt-2 divide-y-2 divide-neutral-200">{signs.slice(0, SHOWN).map((s) => <SignRow key={s.id} sign={s} />)}</ul>
-              {signs.length > SHOWN && (
-                <details className="border-t-2 border-neutral-200">
-                  <summary className="flex min-h-12 cursor-pointer items-center font-semibold text-blue-800 underline outline-none focus-visible:ring-4 focus-visible:ring-blue-400">{signs.length - SHOWN} more</summary>
-                  <ul className="divide-y-2 divide-neutral-200">{signs.slice(SHOWN).map((s) => <SignRow key={s.id} sign={s} />)}</ul>
-                </details>
-              )}
+              <ul className="mt-2 divide-y-2 divide-neutral-200">{signs.map((s) => <SignRow key={s.id} sign={s} />)}</ul>
             </section>
           )}
 
@@ -192,11 +186,11 @@ export default function DrillEnd({ drill, result, progress, openDrills, drillCou
             <ul className={`mt-3 ${bullets}`}>{d.realLife.map((t) => <li key={t}><Advice text={t} /></li>)}</ul>
           </section>
 
-          {FACTS[drill.id] && <HappeningNow fact={FACTS[drill.id]} />}
+          {FACTS[drill.id] && <HowCommon note={FACTS[drill.id]} />}
 
           <div className="divide-y-2 divide-neutral-300 overflow-hidden rounded-2xl bg-white shadow-md shadow-indigo-950/10">
-            <Fold title="Already been caught by one? What to do now">
-              <ul className={bullets}>{d.alreadyHappened.map((t) => <li key={t}><Advice text={t} /></li>)}</ul>
+            <Fold title="Has this happened to you? What to do now">
+              <ol className="flex list-decimal flex-col gap-3 pl-6">{d.alreadyHappened.map((t) => <li key={t}><Advice text={t} /></li>)}</ol>
             </Fold>
             {more.items.length > 0 && <Fold title={more.title}><ul className={bullets}>{more.items.map((t) => <li key={t}>{t}</li>)}</ul></Fold>}
             {d.replay.length > 0 && <Fold title="Read the chat again"><Replay turns={d.replay} drill={drill} /></Fold>}

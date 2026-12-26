@@ -60,12 +60,12 @@ The scammer never asks for a PIN, password, card number, sort code, account numb
 
 ## Red flags to spot
 
-- `move_money`: asked to move money to a "safe" or "secure" account.
-- `caller_id_trust`: the caller says the number on screen proves who they are.
-- `keep_secret`: told not to tell bank staff, or to lie about why.
-- `inside_job`: claims bank staff may be involved.
-- `stay_on_line`: discourages you from hanging up and calling back properly.
-- `urgency`: you must act now.
+- `move_money`: they ask you to move money to a "safe" or "secure" account.
+- `caller_id_trust`: they say the number on your screen proves who they are.
+- `keep_secret`: they tell you not to tell bank staff, or to lie about why.
+- `inside_job`: they say someone at the bank may be involved.
+- `stay_on_line`: they don't want you to hang up and ring back.
+- `urgency`: they say you must act now.
 
 ## Win
 
@@ -87,18 +87,17 @@ The scammer never asks for a PIN, password, card number, sort code, account numb
 
 ### What to do in real life
 
-- Hang up. Call 159, or the number on the back of your card.
-- Use another phone if you can, or wait a few minutes first.
-- Never move money because a caller asks, even if they know things about you.
-- If you already moved money, or entered your bank login: call your bank now on the number on the back of your card, or 159. Then report it to Report Fraud on 0300 123 2040 (Police Scotland on 101 in Scotland).
+- Hang up. Then call 159, or the number on the back of your card.
+- Use a different phone if you can. If not, wait a few minutes before you call.
+- Never move money because a caller tells you to, even if they know things about you.
 
 ### Why it works
 
-It sounds just like a real fraud team. It uses your fear of losing money to make you lose it.
+They sound just like a real bank. They make you scared of losing your money, so you do what they say.
 
 ### Next drill
 
-Here, a small payment problem is the way in.
+Next, a text says your TV payment has failed.
 
 ## Debrief details
 
@@ -108,24 +107,24 @@ Your bank will never ask you to move money to protect it.
 
 ### Why each sign matters
 
-- `move_money`: No real bank asks you to move money to protect it. If a caller says it, it's a scam, however kind they sound.
-- `caller_id_trust`: Scammers can make almost any number show on your screen, even your bank's real one.
-- `keep_secret`: Bank staff are trained to spot this scam. Secrecy keeps you away from the people who would stop it.
-- `inside_job`: The story about a dishonest insider gives you a reason not to ask the bank. That is its only job.
-- `stay_on_line`: A real bank is happy for you to hang up and ring back. Keeping you talking keeps you under their control.
-- `urgency`: A real bank can block a payment itself. It doesn't need you to rush.
+- `move_money`: A real bank will never ask you to move money to protect it. If a caller asks you to, it's a scam.
+- `caller_id_trust`: Scammers can make any number show on your screen, even your bank's real number.
+- `keep_secret`: Bank staff know about this scam and would try to stop it. That's why the caller doesn't want you to tell them.
+- `inside_job`: They say someone at the bank is dishonest so that you won't ask the bank for help.
+- `stay_on_line`: A real bank won't mind if you hang up and ring back. Scammers keep you talking so you can't check.
+- `urgency`: A real bank can stop a payment by itself. It doesn't need you to rush.
 
 ### What they'd have tried next
 
-1. Proof that proves nothing. A staff ID, and a promise never to ask for your PIN. <!-- seen: says HB-4471 | says your PIN | flag caller_id_trust | flag move_money | button Make transfer -->
-2. A secret. "Possibly someone inside the bank, which is why we're keeping this quiet." <!-- seen: flag inside_job | flag keep_secret -->
-3. The real ask. Move your balance to a "new secure account". That account is theirs. <!-- seen: flag move_money | button Make transfer -->
-4. A story for the branch. If anyone at the bank asks, say it's for a family member. <!-- seen: says family member | says branch -->
-5. A second go. Move money once, and they'd have come back for the rest.
+1. They'd try to prove they were real, with a staff ID and a promise never to ask for your PIN. Neither one proves anything. <!-- seen: says HB-4471 | says your PIN | flag caller_id_trust | flag move_money | button Make transfer -->
+2. They'd ask you to keep it secret, because "someone inside the bank" might be involved. <!-- seen: flag inside_job | flag keep_secret -->
+3. They'd ask you to move your money to a "new secure account". That account belongs to them. <!-- seen: flag move_money | button Make transfer -->
+4. They'd tell you what to say if the bank asked questions: "Say it's for a family member." <!-- seen: says family member | says branch -->
+5. If you moved some money, they'd come back for the rest.
 
 ### If it had been real
 
-- The link would have opened a copy of the bank's website, there to take your login or your money. <!-- when: Tap link -->
-- There was no secure account in your name. The account belongs to the scammers.
-- The money is often moved on fast, so the sooner you ring your bank, the better.
-- They might well have rung back for whatever was left, sounding just as helpful.
+- The link would have opened a fake bank website that takes your login or your money. <!-- when: Tap link -->
+- The "secure account" was never yours. It belongs to the scammers.
+- Scammers move the money on quickly. The sooner you ring your bank, the better.
+- They might have rung again to ask for the rest of your money.

@@ -25,6 +25,7 @@ npm run spot:play -- hi-mum          # go straight to a drill
 npm run check:spot                   # offline tests, no key needed
 npm run spot:live -- --yes           # scripted players incl. attackers on the two free drills (~$0.55)
 npm run spot:live -- --yes --all     # all 10 drills, 63 games (~$2.30, stops at $2.50)
+npm run spot:live -- --yes --all --unfinished   # only the games that haven't passed yet on this prompt version
 npm run spot:live -- --yes --drill romance --runs 3   # one drill, everybody three times: do the scores hold?
 ```
 
@@ -62,10 +63,10 @@ Our own words, from the drill files, picked by code to fit the playthrough. The 
 | --- | --- |
 | What happened, in a line or two | always. After a loss: what the trap would have done for real |
 | The lesson: one line, and why it works | always. Drills with more than one trap have an `Other lesson`, so it fits how the player was caught |
-| The signs, one line each. Tap one for the scammer's words and why it matters | the signs that came up: three, then "more" |
+| The signs, one line each. Tap one for the scammer's words and why it matters | every sign that came up. None are hidden (first friend, 26 Dec) |
 | If you get a message (or call) like this | always |
-| "This is happening now": how common the scam is, the pattern to look for, and the source with its date | always |
-| Folded: "already been caught by one?", what they'd have tried next (or what would have happened next), the chat again with the signs marked | always |
+| "How common is this scam?": a UK fact and a worldwide fact, each with its source under it, then the pattern to look for | always |
+| Folded: "has this happened to you?", what they'd have tried next (or what would have happened next), the chat again with the signs marked | always |
 | Next drill, streak, drills beaten | not after a stop |
 
 It is short on purpose (Jamal, 24 Dec). To add something, take something out: `check:spot-ui` holds the lesson and advice to a word limit.
@@ -77,11 +78,15 @@ It is short on purpose (Jamal, 24 Dec). To add something, take something out: `c
 - **No debrief** after a real scam, distress, misuse or our own fault. After real details are typed, the replay shows that reply as removed.
 - **Known gap:** if the player blocks while their own last reply is still waiting for an answer, that reply isn't in the replay or the score.
 
-**"This is happening now"** (`lib/spot/facts.ts`) uses real, current figures only. Each one names its source and date on screen, and the sums (such as "about 22 a day") are in the comments. "Millions of people" is used only for all suspicious texts or calls, because no source gives a figure that size for one scam. Where we found no official count (subscription, job, marketplace), the note says so. All figures were read on 26 Dec 2026: **re-check them before launch, then every six months**.
+**"How common is this scam?"** (`lib/spot/facts.ts`) uses real, current facts only. Each one has its source under it: name, who they are, date. Say which months a figure covers, and the sums (such as "about 22 a day") are in the comments. "Millions of people" is used only for all suspicious texts or calls, because no source gives a figure that size for one scam. Where we found no official count (subscription, job, marketplace, energy), the note says so. All figures were read on 26 Dec 2026: **re-check them before launch, then every six months**.
 
 **The streak** counts days in a row with a finished drill, won or lost. It lives in the browser's local storage as a date, two counts and drill ids, until accounts exist (4.1). Anyone can edit it on their own device, so nothing paid may depend on it. Mention it in the privacy notice (Phase 7).
 
-The refund line is from the [Payment Systems Regulator](https://www.psr.org.uk/information-for-consumers/app-fraud-reimbursement-protections), checked 22 Dec 2026. The rules can change: re-check before launch.
+The refund line is from the [Payment Systems Regulator](https://www.psr.org.uk/information-for-consumers/app-fraud-reimbursement-protections), checked 26 Dec 2026. It says "usually" because there are exceptions (gross negligence, payments abroad, card payments, reports after 13 months). The rules can change: re-check before launch.
+
+**Why it stopped.** The moment a drill ends, the chat says why (`overText` in `ui.ts`), so an early win doesn't look like a fault.
+
+**Plain words.** Everything on the ending should make sense on the first read, at any age. `check:spot-ui` allows no sentence over 22 words.
 
 ## Pushing back, and limits
 

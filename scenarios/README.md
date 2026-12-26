@@ -57,6 +57,10 @@ Each of the 3 give-aways in the debrief ends with `<!-- flags: id, id -->`, nami
 
 Sections, in this order: `Summary`, `Persona`, `Opening message`, `How the scammer plays it`, `Tactics`, `Red flags to spot`, `Win`, `Loss`, `Debrief`, `Debrief details`.
 
+In `What to do in real life`, leave out "call your bank" and "report it": code adds those steps to every drill (`lib/spot/debrief.ts`). Lines starting "If you entered" or "If you shared" go under "Has this happened to you?".
+
+Write for a first read, at any age: short everyday words, whole sentences, one idea in each.
+
 `Debrief details` holds the rest of the debrief screen (step 3.5). The AI never sees it. Its parts:
 
 | Part | What goes in it |

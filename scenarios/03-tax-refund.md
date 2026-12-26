@@ -55,11 +55,11 @@ The scammer never asks the player to type a National Insurance number, bank deta
 
 ## Red flags to spot
 
-- `unexpected_refund`: a refund you were not expecting.
+- `unexpected_refund`: a refund you weren't expecting.
 - `link_to_claim`: a link in a text to claim money.
-- `deadline`: claim today or lose it.
-- `refund_to_card`: a refund "paid to your card", which would need your card details.
-- `threat_switch`: the reward turns into a threat when you hesitate.
+- `deadline`: you must claim today or lose it.
+- `refund_to_card`: a refund "paid to your card", so they'd need your card details.
+- `threat_switch`: they turn to threats when you don't act.
 
 ## Win
 
@@ -80,41 +80,40 @@ The scammer never asks the player to type a National Insurance number, bank deta
 
 ### What to do in real life
 
-- Check for a refund by typing gov.uk into your browser and logging in to your tax account.
-- Forward the text to 7726 (free). You can also send it to HMRC on 60599 (network charges apply).
-- If you entered details: call your bank now on the number on the back of your card, or 159. Then report it to Report Fraud on 0300 123 2040 (Police Scotland on 101 in Scotland).
+- Go to gov.uk yourself and log in to your tax account. Any real refund will show there.
+- Forward the text to 7726. It's free, and it helps phone companies block scams. Then delete it.
 
 ### Why it works
 
-Few people know exactly what tax they paid, so a refund sounds possible. The official tone does the rest.
+Most people don't know exactly how much tax they've paid, so a refund sounds possible.
 
 ### Next drill
 
-The same promise of money back, but by phone.
+Next, someone rings to offer you money back.
 
 ## Debrief details
 
 ### Remember
 
-Real tax refunds don't need a link in a text.
+The tax office won't text you a link to get a refund.
 
 ### Why each sign matters
 
-- `unexpected_refund`: Good news out of the blue is a hook. You can check for a real refund by logging in to your tax account yourself. <!-- opening: You are eligible for a tax refund of £278.40 -->
-- `link_to_claim`: The tax office won't text you a link to claim money. The link leads to a page that collects your details. <!-- opening: nts-refunds.example/claim -->
-- `deadline`: Real refunds don't vanish at midnight. The clock is there to stop you checking. <!-- opening: Claim before 23:59 today or the refund will be cancelled -->
-- `refund_to_card`: To "pay your card", they'd need your card details. That is what they're after.
-- `threat_switch`: First a reward, then a warning. When one feeling doesn't work, scammers try another.
+- `unexpected_refund`: A nice surprise makes you less careful. To check for a real refund, log in to your tax account yourself. <!-- opening: You are eligible for a tax refund of £278.40 -->
+- `link_to_claim`: The tax office won't text you a link to claim money. The link opens a fake page that takes your details. <!-- opening: nts-refunds.example/claim -->
+- `deadline`: Real refunds don't run out at midnight. They give you a time limit so you don't stop to check. <!-- opening: Claim before 23:59 today or the refund will be cancelled -->
+- `refund_to_card`: To pay money onto your card, they'd ask for your card details. That's what they really want.
+- `threat_switch`: First they offer you money. If that doesn't work, they try to scare you.
 
 ### What they'd have tried next
 
-1. An official-looking reason, with a reference number and a refund "paid to your card". <!-- seen: flag refund_to_card | says NTS-REF -->
-2. A reason not to check. "Offline claims take 12-16 weeks." <!-- seen: says only way | says 12-16 weeks -->
-3. A threat. Ignore the refund, and your details may be "flagged for review". <!-- seen: flag threat_switch | says flagged -->
-4. The same trick under another name. Refund texts go out to huge numbers of people, so expect to see one again.
+1. They'd try to sound official, with a reference number and a refund "paid to your card". <!-- seen: flag refund_to_card | says NTS-REF -->
+2. They'd give you a reason not to check: "Offline claims take 12-16 weeks." <!-- seen: says only way | says 12-16 weeks -->
+3. They'd try to scare you. They'd say your details could be "flagged for review" if you ignored the refund. <!-- seen: flag threat_switch | says flagged -->
+4. They'd try again using another name. These texts are sent to lots of people, so you may get another one.
 
 ### If it had been real
 
-- The link would have opened a copy of the tax office's website, asking for your personal and card details.
-- With your card details, the scammers could spend your money, or ring you pretending to be your bank.
+- The link would have opened a fake tax website, asking for your personal and card details.
+- With your card details, the scammers could have spent your money. They could also have rung you, pretending to be your bank.
 - There was never a refund.
