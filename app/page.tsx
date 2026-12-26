@@ -5,8 +5,9 @@ import CheckForm from "./check-form";
 export default function Home() {
   return (
     <div className="mx-auto flex w-full max-w-xl flex-1 flex-col px-5 pb-12">
-      <header className="py-5">
+      <header className="flex items-center justify-between py-5">
         <p className="text-xl font-bold">Hookline</p>
+        <Link href="/account" className="-my-2 py-2 font-semibold text-blue-900 underline underline-offset-4">Your account</Link>
       </header>
       <main className="flex-1">
         <CheckForm />
