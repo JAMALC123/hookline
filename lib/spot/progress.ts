@@ -1,7 +1,7 @@
-// The player's streak and beaten drills (plan step 3.5), kept on this device until accounts exist (4.1).
-// Then the same shape can be saved in Supabase, one row per user.
+// The player's streak and beaten drills (plan step 3.5). Kept on this device, and also in the account for
+// people who are signed in (lib/spot/progress-api.ts saves it, syncProgress() below sends it).
 //
-// Privacy: only a date, two counts and drill ids. Never what anyone typed, and nothing leaves the device.
+// Privacy: only a date, two counts and drill ids. Never what anyone typed. Signed out, nothing is stored on our side.
 // Anyone can edit this in their own browser, so nothing paid or shared may ever depend on it.
 import type { DrillResult } from "./engine";
 
@@ -25,15 +25,20 @@ export const dayOf = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-$
 /** Whole days from one date to another. Uses UTC so the clocks changing can't make a day 23 hours long. */
 const daysBetween = (a: string, b: string) => Math.round((Date.parse(`${b}T00:00:00Z`) - Date.parse(`${a}T00:00:00Z`)) / 86_400_000);
 
+/** Check that something is progress, and keep only the parts we know. Anything odd counts as none. */
+export function asProgress(value: unknown): Progress | null {
+  const p = value as Partial<Progress> | null | undefined;
+  const whole = (n: unknown): n is number => Number.isInteger(n) && (n as number) >= 1 && (n as number) < 100_000;
+  if (!p || typeof p.last !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(p.last) || Number.isNaN(Date.parse(p.last))) return null;
+  if (!whole(p.days) || !whole(p.best) || !Array.isArray(p.beaten)) return null;
+  const beaten = p.beaten.filter((id): id is string => typeof id === "string" && /^[a-z-]{1,40}$/.test(id));
+  return { last: p.last, days: p.days, best: Math.max(p.best, p.days), beaten: [...new Set(beaten)].slice(0, 100) };
+}
+
 /** Read saved progress. Anything odd counts as nothing saved. */
 export function parseProgress(raw: string | null): Progress | null {
   try {
-    const p = JSON.parse(raw ?? "null") as Partial<Progress> | null;
-    const whole = (n: unknown): n is number => Number.isInteger(n) && (n as number) >= 1 && (n as number) < 100_000;
-    if (!p || typeof p.last !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(p.last) || Number.isNaN(Date.parse(p.last))) return null;
-    if (!whole(p.days) || !whole(p.best) || !Array.isArray(p.beaten)) return null;
-    const beaten = p.beaten.filter((id): id is string => typeof id === "string" && /^[a-z-]{1,40}$/.test(id));
-    return { last: p.last, days: p.days, best: Math.max(p.best, p.days), beaten: [...new Set(beaten)].slice(0, 100) };
+    return asProgress(JSON.parse(raw ?? "null"));
   } catch {
     return null;
   }
@@ -77,4 +82,59 @@ export function recordPlay(result: DrillResult, drillId: string, store?: Store, 
     // Full or blocked: nothing we can do, nothing lost but the streak.
   }
   return next;
+}
+
+// ---------- Between devices ----------
+
+/**
+ * Join the progress of two devices. A streak is a run of days, so two runs that overlap or touch become one:
+ * Monday and Tuesday on a phone plus Wednesday on a laptop is 3 days. Merging twice changes nothing.
+ */
+export function mergeProgress(a: Progress | null, b: Progress | null): Progress | null {
+  if (!a || !b) return a ?? b;
+  const [early, late] = a.last <= b.last ? [a, b] : [b, a];
+  const gap = daysBetween(early.last, late.last);
+  const days = gap <= late.days ? Math.max(late.days, early.days + gap) : late.days;
+  return { last: late.last, days, best: Math.max(a.best, b.best, days), beaten: [...new Set([...a.beaten, ...b.beaten])].slice(0, 100) };
+}
+
+/** The streak as it stands today: 0 once a whole day has been missed. */
+export function currentDays(p: Progress, now = new Date()): number {
+  return daysBetween(p.last, dayOf(now)) <= 1 ? p.days : 0;
+}
+
+/**
+ * Join this device's progress with the account's, and save the result in both. Signed out, it stays on the device.
+ * Never throws: if anything fails, this device's own progress is returned, and the next drill tries again.
+ */
+export async function syncProgress(): Promise<{ progress: Progress | null; inAccount: boolean }> {
+  const local = () => parseProgress(window.localStorage.getItem(KEY));
+  let mine: Progress | null = null;
+  try {
+    mine = local();
+    const res = await fetch("/api/spot-progress", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ progress: mine }),
+      cache: "no-store",
+      signal: AbortSignal.timeout(10_000),
+    });
+    const data = (await res.json()) as { ok?: boolean; signedIn?: boolean; progress?: unknown };
+    if (!data.ok || !data.signedIn) return { progress: mine, inAccount: false };
+    // Read this device again: another drill may have finished while we waited.
+    const joined = mergeProgress(local(), asProgress(data.progress));
+    if (joined) window.localStorage.setItem(KEY, JSON.stringify(joined));
+    return { progress: joined, inAccount: true };
+  } catch {
+    return { progress: mine, inAccount: false };
+  }
+}
+
+/** On sign-out: it's in the account, and must not end up in the next person's account on a shared device. */
+export function forgetProgress(): void {
+  try {
+    window.localStorage.removeItem(KEY);
+  } catch {
+    // Storage is blocked, so there's nothing there.
+  }
 }

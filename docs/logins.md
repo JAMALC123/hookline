@@ -2,9 +2,9 @@
 
 Type your email, get a link, press a button. No password. Checking a message and the two free drills still work without an account.
 
-Files: `lib/auth-api.ts` (the logic), `lib/supabase-auth.ts` and `lib/session.ts` (the session), `proxy.ts` (keeps people signed in), `app/account`, `app/auth/confirm`, `app/api/sign-in`, `app/api/sign-out`. Email: `supabase/templates/sign-in.html`. Tests: `npm run check:auth` (offline).
+Files: `lib/auth-api.ts` (the logic), `lib/supabase-auth.ts` and `lib/session.ts` (the session), `proxy.ts` (keeps people signed in), `app/account`, `app/auth/confirm`, `app/api/sign-in`, `app/api/sign-out`. Emails: `supabase/templates/`. Tests: `npm run check:auth` (offline).
 
-There is no new table and no SQL to run. People live in Supabase's own `auth.users`.
+Logins need no table of their own: people live in Supabase's `auth.users`.
 
 ## How it works
 
@@ -63,5 +63,10 @@ Then, on the live site after merging: open `/account` and use **the email addres
 2. Make a [Resend](https://resend.com/pricing) account (free: 100 emails a day, 3,000 a month). Add the domain, and add the DNS records it shows (SPF, DKIM). Leave click and open tracking **off**: it rewrites links and breaks them.
 3. Resend: make an API key that can only send, for that one domain. It goes into Supabase only, not our code or Vercel.
 4. Supabase, **Authentication → Email (under Notifications) → SMTP Settings**: turn on custom SMTP. Host `smtp.resend.com`, port `465`, username `resend`, password = the API key, sender `login@` our domain, name `Hookline`.
-5. **Authentication → Email → Templates**: paste `supabase/templates/sign-in.html` into **both** "Magic link or OTP" and "Confirm sign up" (new people get the second one). Subject for both: `Your Hookline sign-in link`.
+5. **Authentication → Email → Templates**. Paste each file into the "Source" view and set its subject:
+
+   | Template | File | Subject |
+   | --- | --- | --- |
+   | Confirm sign up (a new person's first email) | `supabase/templates/sign-up.html` | `Finish creating your Hookline account` |
+   | Magic link or OTP (every email after that) | `supabase/templates/sign-in.html` | `Your Hookline sign-in link` |
 6. When the site moves to the domain, change the Site URL and Redirect URL to match.

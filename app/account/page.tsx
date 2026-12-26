@@ -4,6 +4,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { currentUser } from "@/lib/session";
 import Frame from "./frame";
+import SavedProgress from "./saved-progress";
 import SignInForm from "./sign-in-form";
 import SignOutButton from "./sign-out-button";
 
@@ -30,6 +31,7 @@ async function Account() {
         <p className="break-words text-xl font-bold">{user.email}</p>
       </div>
       <p>Not your email? Sign out, then sign in with your own.</p>
+      <SavedProgress />
       <Link href="/" className="btn-primary w-full">Check a message</Link>
       <Link href="/spot-the-scam" className="btn-secondary w-full">Play Spot the Scam</Link>
       <SignOutButton />
