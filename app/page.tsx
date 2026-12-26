@@ -5,6 +5,7 @@ import CheckForm from "./check-form";
 export default function Home() {
   return (
     <div className="mx-auto flex w-full max-w-xl flex-1 flex-col px-5 pb-12">
+      <Link href="/scammed" className="-mx-5 flex min-h-14 items-center justify-center bg-red-50 px-5 py-3 text-center font-bold text-red-900 underline underline-offset-4 outline-none focus-visible:ring-4 focus-visible:ring-blue-400 focus-visible:ring-inset sm:mx-0 sm:rounded-b-xl">Been scammed? Get help now</Link>
       <header className="flex items-center justify-between py-5">
         <p className="text-xl font-bold">Hookline</p>
         <Link href="/account" className="-my-2 py-2 font-semibold text-blue-900 underline underline-offset-4">Your account</Link>

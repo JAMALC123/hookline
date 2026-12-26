@@ -19,6 +19,7 @@
     "eval": "tsx --env-file-if-exists=.env.local scripts/eval.ts",
     "check:eval": "tsx scripts/check-eval.ts",
     "check:ui": "tsx scripts/check-ui.ts",
+    "check:worst-day": "tsx scripts/check-worst-day.ts",
     "check:store": "tsx scripts/check-store.ts",
     "check:auth": "tsx scripts/check-auth.ts",
     "check:progress": "tsx scripts/check-progress.ts",
