@@ -5,8 +5,9 @@
 //   1. Same-site check (Origin header)        -> 403
 //   2. Size limit, before and while reading     -> 413
 //   3. Shape check (JSON text or one image)     -> 400 / 415
-//   4. Rate limit                               -> 429 (person) / 503 (service cap or limiter down)
-//   5. The check itself (steps 2.3 to 2.5), raced against a 10-second clock -> 504 "try again"
+//   4. Free checks left this month? (step 4.2)  -> 402, with what to do right now, then sign-up or the plans
+//   5. Rate limit                               -> 429 (person) / 503 (service cap or limiter down)
+//   6. The check itself (steps 2.3 to 2.5), raced against a 10-second clock -> 504 "try again"
 //
 // Security notes (for review):
 // - The message is untrusted data. It is never logged, never stored here, never put in a header
@@ -24,6 +25,7 @@ import type { CheckResult } from "./check";
 import type { ScreenshotCheck } from "./screenshot";
 import type { Verdict } from "./verdict";
 import { clientAddress, personKey, type Limiter } from "./ratelimit";
+import type { Allowance } from "./free-limit";
 import { buildRecords, type StoredCheck } from "./store";
 
 // ---------- Limits ----------
@@ -48,14 +50,22 @@ export type ErrorCode =
   | "bad_request"
   | "unsupported_type"
   | "rate_limited"
+  | "sign_up"
+  | "free_limit"
   | "busy"
   | "unreadable"
   | "timeout"
   | "error";
 
 export type CheckApiResponse =
-  | { ok: true; kind: "text" | "screenshot"; verdict: Verdict; transcript?: string; checksLeftThisHour: number }
-  | { ok: false; error: ErrorCode; message: string };
+  | { ok: true; kind: "text" | "screenshot"; verdict: Verdict; transcript?: string; checksLeftThisHour: number; free?: FreeLeft }
+  | { ok: false; error: ErrorCode; message: string; free?: FreeLeft };
+
+/**
+ * The monthly allowance, for the screen. resetsOn is a date in words: "1 January".
+ * withAccount: only for someone signed out, when signing up would give them this many a month.
+ */
+export type FreeLeft = { limit: number; left: number; resetsOn: string; withAccount?: number };
 
 const SAFETY = "If you're worried, don't click links, call numbers or reply. Contact the company through a route you already trust.";
 
@@ -65,6 +75,8 @@ const MESSAGES: Record<ErrorCode, string> = {
   bad_request: "Please paste a message or add a screenshot to check.",
   unsupported_type: "Please add a screenshot as a PNG, JPEG, WebP or GIF image.",
   rate_limited: `You've done a lot of checks this hour. Please try again later. ${SAFETY}`,
+  sign_up: `Sign up free to check more messages. ${SAFETY}`,
+  free_limit: `You've used your free checks for this month. ${SAFETY}`,
   busy: `Hookline is very busy right now. Please try again in a few minutes. ${SAFETY}`,
   unreadable: "We couldn't read the text in that screenshot. Please paste the message text instead.",
   timeout: `That took too long. Please try again. ${SAFETY}`,
@@ -77,6 +89,8 @@ const STATUS: Record<ErrorCode, number> = {
   bad_request: 400,
   unsupported_type: 415,
   rate_limited: 429,
+  sign_up: 402,
+  free_limit: 402,
   busy: 503,
   unreadable: 422,
   timeout: 504,
@@ -92,8 +106,8 @@ function json(body: CheckApiResponse, status: number, extra: Record<string, stri
   return Response.json(body, { status, headers: { ...BASE_HEADERS, ...extra } });
 }
 
-function fail(code: ErrorCode, extra: Record<string, string> = {}): Response {
-  return json({ ok: false, error: code, message: MESSAGES[code] }, STATUS[code], extra);
+function fail(code: ErrorCode, extra: Record<string, string> = {}, free?: FreeLeft): Response {
+  return json({ ok: false, error: code, message: MESSAGES[code], ...(free && { free }) }, STATUS[code], extra);
 }
 
 // ---------- Reading the body safely ----------
@@ -206,6 +220,8 @@ async function parseRequest(req: Request): Promise<Parsed> {
 
 export type CheckApiDeps = {
   limiter: Limiter;
+  /** Free checks this month (step 4.2). Left out: no monthly limit. */
+  allowance?: Allowance;
   checkText: (input: CheckInput, opts: { startedAt: number; signal: AbortSignal }) => Promise<CheckResult>;
   checkImage: (image: Buffer, opts: { startedAt: number; signal: AbortSignal }) => Promise<ScreenshotCheck>;
   log?: (line: Record<string, unknown>) => void;
@@ -226,6 +242,10 @@ export async function handleCheck(req: Request, deps: CheckApiDeps): Promise<Res
     return res;
   };
 
+  // Takes one free check before the work starts, so two checks at once can't share the last one.
+  // Given back unless the person gets a real verdict: we never charge for our own failures.
+  let giveBack: (() => Promise<void>) | undefined;
+
   try {
     if (!sameOrigin(req)) return done(fail("bad_origin"));
 
@@ -240,6 +260,14 @@ export async function handleCheck(req: Request, deps: CheckApiDeps): Promise<Res
 
     const key = personKey(clientAddress(req.headers));
     if (!key) return done(fail("busy"), { why: "RATE_LIMIT_SECRET missing" });
+
+    // Before the rate limit, so people who have run out don't use up the whole service's daily total.
+    const free = await deps.allowance?.(req);
+    if (free && !free.ok) {
+      return done(free.reason === "unavailable" ? fail("busy", { "Retry-After": "60" }) : fail(free.reason === "sign_up" ? "sign_up" : "free_limit", {}, free.free), { kind: parsed.kind, limit: `free_${free.reason}` });
+    }
+    giveBack = free?.giveBack;
+
     const limit = await deps.limiter.check(key);
     if (!limit.ok) {
       const code = limit.reason === "person" ? "rate_limited" : "busy";
@@ -258,7 +286,15 @@ export async function handleCheck(req: Request, deps: CheckApiDeps): Promise<Res
         ? deps.checkText(parsed.input, opts).then((check) => ({ kind: "text" as const, check }))
         : deps.checkImage(parsed.image, opts).then((shot) => ({ kind: "screenshot" as const, shot }));
     const outcome = await Promise.race([work, clock]).finally(() => clearTimeout(timer));
-    const left = { "X-RateLimit-Remaining": String(limit.remaining) };
+    const left: Record<string, string> = { "X-RateLimit-Remaining": String(limit.remaining) };
+    /** Count this check, unless both AI models failed and the verdict is only our "treat it as suspicious" fallback. */
+    const charge = (check: CheckResult): { free?: FreeLeft } => {
+      if (!free) return {};
+      if (check.trace.decidedBy === "code") return { free: { ...free.free, left: free.free.left + 1 } };
+      giveBack = undefined;
+      left["Set-Cookie"] = free.cookie;
+      return { free: free.free };
+    };
 
     if (outcome === "timeout") {
       abort.abort();
@@ -274,20 +310,24 @@ export async function handleCheck(req: Request, deps: CheckApiDeps): Promise<Res
         return done(fail(code), { kind: "screenshot", read: shot.reason, readMs: shot.readMs });
       }
       queueSave(deps, id, "screenshot", { text: shot.transcript, channel: shot.channel, sender: shot.sender }, shot.check, log);
+      const counted = charge(shot.check);
       return done(
-        json({ ok: true, kind: "screenshot", verdict: shot.check.verdict, transcript: shot.transcript, checksLeftThisHour: limit.remaining }, 200, left),
+        json({ ok: true, kind: "screenshot", verdict: shot.check.verdict, transcript: shot.transcript, checksLeftThisHour: limit.remaining, ...counted }, 200, left),
         { kind: "screenshot", readMs: shot.readMs, readCostUsd: shot.readCostUsd, ...summary(shot.check) },
       );
     }
 
     if (parsed.kind === "text") queueSave(deps, id, "text", parsed.input, outcome.check, log);
-    return done(json({ ok: true, kind: "text", verdict: outcome.check.verdict, checksLeftThisHour: limit.remaining }, 200, left), {
+    const counted = charge(outcome.check);
+    return done(json({ ok: true, kind: "text", verdict: outcome.check.verdict, checksLeftThisHour: limit.remaining, ...counted }, 200, left), {
       kind: "text",
       ...summary(outcome.check),
     });
   } catch (e) {
     // Class name only: an error message could contain part of the user's message.
     return done(fail("error"), { errorClass: e instanceof Error ? e.constructor.name : typeof e });
+  } finally {
+    await giveBack?.();
   }
 }
 

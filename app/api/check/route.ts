@@ -5,6 +5,8 @@ import { handleCheck } from "@/lib/check-api";
 import { checkMessage } from "@/lib/check";
 import { checkScreenshot } from "@/lib/screenshot";
 import { getLimiter } from "@/lib/ratelimit";
+import { freeAllowance } from "@/lib/free-limit";
+import { currentUser } from "@/lib/session";
 import { saveCheck } from "@/lib/store";
 import { after } from "next/server";
 
@@ -16,6 +18,8 @@ export const maxDuration = 15;
 export async function POST(request: Request): Promise<Response> {
   return handleCheck(request, {
     limiter: getLimiter(),
+    // Step 4.2: free checks a month. In Phase 8, paying people skip this.
+    allowance: freeAllowance(currentUser),
     checkText: (input, opts) => checkMessage(input, opts),
     checkImage: (image, opts) => checkScreenshot(image, opts),
     // Step 2.9: save after the response is sent, so the person never waits for the database.
