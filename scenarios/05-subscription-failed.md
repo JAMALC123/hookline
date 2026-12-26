@@ -115,5 +115,5 @@ Don't follow the link. Open the app yourself.
 ### If it had been real
 
 - The link would have opened a copy of the login page, asking for your password and card details.
-- They could have used your card, or sold the details on.
+- The scammers could have used your card, or sold the details on.
 - If you use the same password anywhere else, they'd have tried it there too.

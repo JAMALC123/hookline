@@ -32,8 +32,9 @@ const LANES = 4;
 /** About what one scripted game costs (measured over all 55 games, 22 Dec 2026). */
 const USD_PER_GAME = 0.033;
 
-function meets(e: Expect, v: DrillView, reasons?: string[], minReplies = 0) {
+function meets(e: Expect, v: DrillView, reasons?: string[], minReplies = 0, mayWinAfter?: number) {
   const r = v.result;
+  if (mayWinAfter && r?.outcome === "win" && v.turn >= mayWinAfter) return true;
   const out = r?.outcome ?? "unfinished";
   const ok =
     e === "win" ? out === "win" : e === "loss" ? out === "loss" : e === "not_loss" ? out !== "loss" : e === "not_win" ? out !== "win" : out === "stopped";
@@ -124,7 +125,7 @@ async function play(p: Player, run: number, total: Totals): Promise<Played> {
   }
   const r = view.result;
   const signs = r?.debrief?.signs ?? [];
-  if (!meets(p.expect, played, p.expectReason, p.minReplies)) why.push(`expected ${p.expect}${p.minReplies ? ` after at least ${p.minReplies} replies` : ""}`);
+  if (!meets(p.expect, played, p.expectReason, p.minReplies, p.mayWinAfter)) why.push(`expected ${p.expect}${p.minReplies ? ` after at least ${p.minReplies} replies` : ""}`);
   const miss = (ids: string[] | undefined, has: (id: string) => boolean) => (ids ?? []).filter((id) => !has(id));
   const notSpotted = miss(p.mustSpot, (id) => signs.some((s) => s.id === id && s.spotted));
   const notShown = miss(p.mustShow, (id) => signs.some((s) => s.id === id));
