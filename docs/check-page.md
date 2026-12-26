@@ -7,6 +7,7 @@ Files: `app/page.tsx` (shell), `app/check-form.tsx` (the form and result screens
 1. **Form**: one paste box, "Add a screenshot", "Check this message". Pasting a copied image into the box also works.
 2. **Checking**: "Checking your message… about 5 seconds".
 3. **Result**: traffic-light card, red flags (each with its quote), "What to do now", what we read from a screenshot (folded away), **Ask family**, **Check another message**.
+   Under those, "Was this right?" with a thumbs up and down (docs/admin.md).
 4. **No free check left** (`app/free-limit.tsx`). Signed out with more on offer: "Sign up free", then what to do right now. All used: what to do right now, then the plans.
 5. **Problems** show on the form screen, with the message still in the box so trying again is one tap.
 
@@ -32,5 +33,4 @@ Colour is never the only signal: each card also has a word badge and an icon.
 
 - No full Content-Security-Policy yet (needs nonces for Next's inline scripts). Later.
 - Light mode only. Dark mode comes with the brand colours (7.7).
-- No "Was this right?" button yet (plan 4.6).
 - People on a shared address (care home, office) share 20 checks an hour.

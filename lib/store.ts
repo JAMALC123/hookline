@@ -7,7 +7,7 @@
 // Security notes (for review):
 // - Uses SUPABASE_SECRET_KEY (server only, never NEXT_PUBLIC_). In the database that key can only
 //   INSERT into these two tables: it can't read, change or delete them (see the migration's grants).
-// - Nobody else can touch the tables: RLS is on with no policies, and anon/authenticated have no grants.
+// - Nobody else can touch the tables, except that the one admin can read `checks` (docs/admin.md).
 // - Card numbers (13 to 19 digits that pass the Luhn check) are replaced before saving, in the message,
 //   the sender and the verdict's quotes. We never want card data at rest (PCI DSS).
 // - Saving never blocks or changes a verdict. It runs after the response (next/server after()), and a
@@ -155,4 +155,11 @@ export async function saveCheck(rec: StoredCheck, sb: SupabaseClient | null = ge
   } catch (e) {
     return { ok: false, table: "checks", errorCode: e instanceof Error ? e.constructor.name : "unknown" };
   }
+}
+
+/** Add a "Was this right?" vote (step 4.6). Gives back null, or an error code: never the database's message. */
+export async function saveFeedback(checkId: string, wasRight: boolean, sb: SupabaseClient | null = getClient()): Promise<string | null> {
+  if (!sb) return "not_configured";
+  const { error } = await sb.from("check_feedback").insert({ check_id: checkId, was_right: wasRight });
+  return error ? String(error.code || "unknown") : null;
 }
