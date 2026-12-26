@@ -107,7 +107,7 @@ check("every drill has a note, and only drills do", same(Object.keys(FACTS).sort
 check("the figures have a checked date", /^\d{4}-\d\d-\d\d$/.test(CHECKED));
 for (const [id, f] of Object.entries(FACTS)) {
   const words = (s: string) => s.split(/\s+/).length;
-  check(`${id}: the note is short`, words(f.now) <= 40 && words(f.pattern) <= 16, `${words(f.now)}, ${words(f.pattern)}`);
+  check(`${id}: the note is short`, words(f.now) <= 40 && words(f.pattern) <= 20 && f.pattern.includes(", but the pattern stays the same: "), `${words(f.now)}, ${words(f.pattern)}`);
   check(`${id}: its sources are named, dated and on a known site`, f.sources.length > 0 && f.sources.every((s) => s.name && /\b20\d\d\b/.test(s.date) && s.url.startsWith("https://") && SOURCE_HOSTS.includes(new URL(s.url).hostname)));
   // Only Ofcom's survey of all UK mobile users supports "millions of people".
   check(`${id}: "millions of people" only with Ofcom's survey`, !/millions of people/i.test(f.now) || (/UK mobile users/.test(f.now) && f.sources.some((s) => s.name === "Ofcom" && s.date === "July 2026")));

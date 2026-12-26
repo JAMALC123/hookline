@@ -87,7 +87,7 @@ function HappeningNow({ fact }: { fact: Fact }) {
     <section>
       <h2 className="text-2xl font-bold leading-tight">This is happening now</h2>
       <p className="mt-3">{fact.now}</p>
-      <p className="mt-3 font-semibold">{fact.pattern} Learn the pattern, and it&apos;s easier to tell when you&apos;re being targeted.</p>
+      <p className="mt-3 font-semibold">{fact.pattern} Learn it, and it&apos;s easier to tell when you&apos;re being targeted.</p>
       <p className="mt-3 text-base text-neutral-700">
         Source:{" "}
         {fact.sources.map((s, i) => (
