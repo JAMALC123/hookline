@@ -5,7 +5,7 @@ import Anthropic from "@anthropic-ai/sdk";
 import { readFileSync } from "node:fs";
 import { allDrills, getDrill, parseDrill } from "../lib/spot/scenario";
 import { allowedFrom, findRealDetails, luhnOk } from "../lib/spot/tripwire";
-import { checkCoachNote, claimsUnseen, checkScammerText, isDramaNumber, realBrandsIn } from "../lib/spot/rules";
+import { checkCoachNote, claimsUnseen, checkScammerText, isDramaNumber, leavesHanging, realBrandsIn } from "../lib/spot/rules";
 import { open, seal, STATE_MAX_AGE_MS, type DrillState } from "../lib/spot/state";
 import { leaveDrill, playerReply, pressButton, startDrill, TIME_LIMIT_S, type EngineResult, type SpotCreateFn } from "../lib/spot/engine";
 import { spotSystemPrompt, turnSchema } from "../lib/spot/prompt";
@@ -516,6 +516,12 @@ for (const d of drills.values()) {
 }
 const blind = ok200(await playerReply(hiMum(), "how can i help", { create: fakeCreate([{ messages: [{ sender: "main", text: "It's £85, just sent you their details x" }], action: "Make transfer" }, { messages: [{ sender: "main", text: "It's £85 x pennywren.example/pay/r85k" }], action: "Make transfer" }]).create }));
 ok(blind.trace.calls[0].rejected!.join() === "no_link,not_really_sent" && blind.view.buttons.includes("Tap link"), "asking for money without a link is sent back, and the link then works", blind.trace.calls[0].rejected?.join());
+// The scammer never leaves the player waiting for a line that isn't coming (Jamal's bank call, 26 Dec).
+for (const t of ["What I need to do next is get your money out of their reach. Bear with me one moment while I set that up for you.", "Thanks for that. Let me just check.", "Hold on.", "Just a second, love x"]) ok(leavesHanging(t), `leaves the player waiting: ${t}`);
+for (const t of ["Bear with me. Can you see the text yet?", "So that's a yes to £380 off your bills? It only takes a minute.", "I can stay on the line while you call.", "Let me know when it's gone through.", "Hang on, who is this?", "Hold on to that reference."]) ok(!leavesHanging(t), `gives the player something to answer: ${t}`);
+const stall = fakeCreate([{ messages: [{ sender: "main", text: "Bear with me one moment while I set that up for you." }] }, { messages: [{ sender: "main", text: "I've still got the shop on the other phone. Can you help me out?" }] }]);
+const unstuck = ok200(await playerReply(hiMum(), "ok what now", { create: stall.create }));
+ok(unstuck.trace.calls[0].rejected?.join() === "leaves_hanging" && unstuck.view.messages[0].text.endsWith("help me out?") && JSON.stringify(stall.bodies[1].messages.at(-1)).includes("asking the player to wait"), "a stalling answer is sent back for one that moves on");
 ok(guessesRelation("You checked with your mum", ["who is this"]) && !guessesRelation("You rang your mum", ["mum?"]) && !guessesRelation('The "Hi Mum" trick', []), "a note never guesses who the player thought it was");
 ok(guessesRelation("Ring your son", ["are you sure you are my daughter"]) && !guessesRelation("Ring your daughter", ["are you sure you are my daughter"]) && !guessesRelation("Ring your son or daughter", []) && guessesRelation("your grandson", ["my son?"]), "a note may only name the family member the player named");
 

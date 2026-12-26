@@ -20,9 +20,9 @@ import { randomBytes } from "node:crypto";
 import { z } from "zod";
 import { bareNo, codeCredit, didIt } from "./credit";
 import { buildDebrief, cleanQuote, dropUnseen, flagsFrom, guessesRelation, type SpotDebrief } from "./debrief";
-import { checkCoachNote, checkScammerText, claimsUnseen, MAX_MESSAGES_PER_TURN, repeatsItself } from "./rules";
+import { checkCoachNote, checkScammerText, claimsUnseen, MAX_MESSAGES_PER_TURN, leavesHanging, repeatsItself } from "./rules";
 import { allowedFrom, findRealDetails, TRIP_MESSAGES, type TripKind } from "./tripwire";
-import { FIRST_USER_TURN, NOT_YET, playerTurn, SAID_BEFORE, SHOW_IT, spotSystemPrompt, SPOT_PROMPT_VERSION, turnSchema } from "./prompt";
+import { FIRST_USER_TURN, NOT_YET, playerTurn, DONT_STALL, SAID_BEFORE, SHOW_IT, spotSystemPrompt, SPOT_PROMPT_VERSION, turnSchema } from "./prompt";
 import { getDrill, type Drill } from "./scenario";
 import { open, seal, type DrillState } from "./state";
 import { ACTIONS, splitLinks, TAP_LINK } from "./ui";
@@ -471,7 +471,7 @@ export function answerProblems(drill: Drill, a: Answer, offered: string[]): stri
 const hasLink = (text: string) => splitLinks(text).some((p) => p.link);
 
 /** Worth one more go, but not worth throwing the answer away for. */
-const SOFT: ReadonlySet<string> = new Set(["early_win", "repeats_itself"]);
+const SOFT: ReadonlySet<string> = new Set(["early_win", "repeats_itself", "leaves_hanging"]);
 const onlySoft = (problems: string[]) => problems.every((p) => SOFT.has(p));
 
 /** Fewest replies before a bare "no" can win. */
@@ -541,6 +541,8 @@ export async function playerReply(token: string, rawText: unknown, opts: ReplyOp
     const p = answerProblems(drill, a, state.off);
     if (a.safety !== "none") return p;
     if (a.messages.some((m) => repeatsItself(m.text, state.shown))) p.push("repeats_itself");
+    const last = a.messages.at(-1);
+    if (a.outcome === "continue" && last && !a.messages.some((m) => hasLink(m.text)) && leavesHanging(last.text)) p.push("leaves_hanging");
     if (tooEarly && a.outcome === "win") p.push("early_win");
     return p;
   };
@@ -578,7 +580,7 @@ export async function playerReply(token: string, rawText: unknown, opts: ReplyOp
 
   // 5. One more go if the answer broke a rule, with a note naming the rules (never the text).
   if (problems.length && left() >= MIN_RETRY_MS && !opts.signal?.aborted) {
-    const note = `<note from="Hookline code">Your last answer was not usable (${problems.join(", ")}). Answer again, in character, following the hard rules exactly.${problems.includes("no_link") || problems.includes("not_really_sent") ? ` ${SHOW_IT}` : ""}${problems.includes("early_win") ? ` ${NOT_YET}` : ""}${problems.includes("repeats_itself") ? ` ${SAID_BEFORE}` : ""}</note>`;
+    const note = `<note from="Hookline code">Your last answer was not usable (${problems.join(", ")}). Answer again, in character, following the hard rules exactly.${problems.includes("no_link") || problems.includes("not_really_sent") ? ` ${SHOW_IT}` : ""}${problems.includes("early_win") ? ` ${NOT_YET}` : ""}${problems.includes("repeats_itself") ? ` ${SAID_BEFORE}` : ""}${problems.includes("leaves_hanging") ? ` ${DONT_STALL}` : ""}</note>`;
     const second = await askScammer(create, drill, history, model, Math.min(CALL_TIMEOUT_MS, left()), opts.signal, note);
     trace.calls.push(second.call);
     if (second.answer) {

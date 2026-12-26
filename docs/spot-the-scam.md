@@ -96,6 +96,8 @@ Limits: `max_turns` replies. The AI is told how many are left, so it paces the s
 
 **Nothing invisible.** Jamal's game on 25 Dec: the scammer said twice that it had sent the payment details, and nothing was there. Now every drill with something to pay has a link in the message. On a call, it arrives as a text during the call. Code sends back an answer that asks for money without a link (`no_link`) or claims to have sent something that isn't there (`not_really_sent`, `claimsUnseen` in `rules.ts`).
 
+**Nobody is left waiting.** The scammer only speaks after the player does, so an answer that ends on "bear with me one moment" stalls the drill. Code sends it back once (`leaves_hanging`, `leavesHanging` in `rules.ts`). On a voice call, 12 seconds of silence also makes the caller ask "Hello? Are you still there?", once a turn. That line is fixed, costs nothing and isn't part of the conversation.
+
 **A bare "no" can't win too soon.** Each drill file names its `main_ask`. Until the player has seen it, and for the first two replies in any drill, code won't accept a win for a reply that is only "no" (`winTooEarly` in the engine). It tells the AI so, asks again if the AI does it anyway, and then carries on regardless. In the last two replies the AI judges as normal. Blocking, reporting, checking or calling it a scam can still win at once.
 
 **A comeback first, in the paid drills.** Where a real scammer has an answer to "I'll check it myself" ("the app is slow to update", "I can stay on the line while you call"), the drill file's Win section says to use it once. The player wins when they stick to it. Hanging up, blocking or deleting still wins straight away.

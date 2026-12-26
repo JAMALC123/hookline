@@ -189,6 +189,10 @@ export const PAUSE_MS = 1_600;
 /** Give up listening after this long with nobody speaking, so a forgotten tab doesn't keep the microphone open. */
 export const QUIET_MS = 30_000;
 
+/** After this long with nobody speaking, the caller checks the player is still there, once a turn, as a real one would. */
+export const NUDGE_MS = 12_000;
+export const NUDGE = "Hello? Are you still there?";
+
 /** Listens for one reply. Returns a function that closes the microphone at once. */
 export function listen(ev: ListenEvents): () => void {
   const Rec = recognitionClass();

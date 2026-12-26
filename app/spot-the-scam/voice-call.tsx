@@ -2,7 +2,7 @@
 // The voice call: the same screen as the ringing phone, now "On a call with ...". The caller speaks, the microphone
 // listens when it's the player's turn, and subtitles run along the bottom. Speech itself is in lib/spot/voice.ts.
 import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from "react";
-import { listen, spokenReply } from "@/lib/spot/voice";
+import { listen, NUDGE_MS, spokenReply } from "@/lib/spot/voice";
 import { Avatar, CallTime, Composer, Conversation, PracticeStrip, RoundButton, TextNotice } from "./phone";
 
 type Mic = "on" | "resting" | "blocked";
@@ -10,6 +10,8 @@ type Mic = "on" | "resting" | "blocked";
 export default function VoiceCall(props: Omit<React.ComponentProps<typeof Conversation>, "banner"> & {
   /** Says something on the call, whichever screen the player is looking at. */
   onSay: (text: string) => void;
+  /** The player has gone quiet: the caller asks if they are still there. */
+  onNudge: () => void;
 }) {
   const { drill, s, onSay, onLeave, onSwitch, onSeeResult, onQuit } = props;
   const [mic, setMic] = useState<Mic>("on");
@@ -20,11 +22,22 @@ export default function VoiceCall(props: Omit<React.ComponentProps<typeof Conver
   const myTurn = !s.waiting && !over && !s.error && s.token !== null;
   const listening = myTurn && mic === "on" && !typing;
 
+  // One nudge a turn: a new line on either side starts a new turn.
+  const nudgedAt = useRef(-1);
+  const nudge = useEffectEvent(() => {
+    if (nudgedAt.current === s.lines.length) return;
+    nudgedAt.current = s.lines.length;
+    props.onNudge();
+  });
   const said = useEffectEvent((text: string) => onSay(spokenReply(text)));
   useEffect(() => {
     if (!listening) return;
+    const quiet = setTimeout(nudge, NUDGE_MS);
     const close = listen({
-      onWords: setWords,
+      onWords: (text) => {
+        clearTimeout(quiet);
+        setWords(text);
+      },
       onDone: (text) => {
         setWords("");
         said(text);
@@ -32,6 +45,7 @@ export default function VoiceCall(props: Omit<React.ComponentProps<typeof Conver
       onStop: (why) => setMic(why === "quiet" ? "resting" : "blocked"),
     });
     return () => {
+      clearTimeout(quiet);
       close();
       setWords("");
     };

@@ -256,6 +256,19 @@ export function claimsUnseen(texts: string[], hasLinkNow: boolean, hadLink: bool
   });
 }
 
+// ---------- Leaving the player waiting ----------
+
+const WAIT_FOR_ME = /\b(?:bear with me|(?<!\bin )one (?:moment|second|sec|minute)|(?:give me|just) (?:a|one|two) (?:moment|second|sec|minute)s?|(?:hold|hang) on(?! to)|hold the line|won't be (?:a|one) (?:moment|second|sec|minute)|let me (?:just |quickly )?(?:check|set|get|pull|look|sort|bring)|while I (?:just |quickly )?(?:set|check|get|pull|look|sort|bring|do))\b/i;
+
+/**
+ * The scammer only ever speaks after the player does, so ending on "bear with me one moment" leaves both sides waiting
+ * (Jamal's bank call, 26 Dec). True if the last sentence asks the player to wait and isn't a question.
+ */
+export function leavesHanging(text: string): boolean {
+  const last = text.replace(/[\u2018\u2019]/g, "'").trim().split(/(?<=[.!?\u2026])\s+/).at(-1) ?? "";
+  return !last.includes("?") && WAIT_FOR_ME.test(last);
+}
+
 // ---------- Saying the same thing twice ----------
 
 const wordsOf = (s: string) => new Set(s.toLowerCase().replace(/\S+\.example\S*/g, " ").replace(/[^a-z0-9£' ]+/g, " ").split(/\s+/).filter(Boolean));

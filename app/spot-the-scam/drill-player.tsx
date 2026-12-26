@@ -15,7 +15,7 @@ import type { SpotApiResponse } from "@/lib/spot/api";
 import type { DrillInfo, DrillResult, DrillView } from "@/lib/spot/engine";
 import { recordPlay, type Progress } from "@/lib/spot/progress";
 import { canRetry, LINK_OPENS_MS, OFFLINE, TAP_LINK, typingMs } from "@/lib/spot/ui";
-import { askForMic, speak, VOICE_DRILLS } from "@/lib/spot/voice";
+import { askForMic, NUDGE, speak, VOICE_DRILLS } from "@/lib/spot/voice";
 import { waitText } from "@/lib/check-ui";
 import BeforeYouStart from "./before-you-start";
 import DrillEnd from "./drill-end";
@@ -180,6 +180,15 @@ export default function DrillPlayer({ drill, openDrills, drillCount }: {
     if (!signal.aborted) patch({ waiting: false, caption: null });
   }
 
+  /** Voice call: the player has gone quiet. A fixed line of ours, not the AI's, so it isn't part of the conversation. */
+  async function nudge() {
+    if (s.waiting || s.result || !s.token) return;
+    const signal = begin();
+    patch({ waiting: true });
+    await sayAloud(NUDGE, signal);
+    if (!signal.aborted) patch({ waiting: false, caption: null });
+  }
+
   async function send(text: string, thread: Thread = s.viewing) {
     if (s.waiting || !s.token || !text) return;
     const signal = begin();
@@ -282,7 +291,7 @@ export default function DrillPlayer({ drill, openDrills, drillCount }: {
         ) : s.opening ? (
           <OpeningLink address={s.opening} onQuit={quit} />
         ) : s.voice ? (
-          <VoiceCall {...talking} onSay={(text) => send(text, "main")} />
+          <VoiceCall {...talking} onSay={(text) => send(text, "main")} onNudge={nudge} />
         ) : (
           <Conversation {...talking} />
         )}
