@@ -31,7 +31,7 @@ Known limits:
 ## Votes
 
 - The verdict comes back with the check's random id. A vote is that id plus yes or no. No account, name or address is saved.
-- Tapping the other button adds a second answer. If there is any "No", the check is on the list.
+- Each question closes once it's answered and leaves one thank-you line, so a vote can't be changed on the page. After "Yes, you can" a small "Undo" takes the permission back.
 - Votes are deleted with the check, within 30 days.
 - After "No", the person is told not to act on the message yet. A vote never changes a verdict.
 
@@ -39,7 +39,7 @@ Known limits:
 
 Messages go after 30 days. The test set is kept for good, in git. So a copy is kept **only if the person said yes**, and never the message itself (decided 28 Dec 2026).
 
-After "Was this right?", the person is asked "Can we save this message to help our checker get better at spotting scam patterns?". No answer means no. Changing to "No thanks" counts as no. Without a yes, `/admin` shows no "Add to test set" button and the server refuses. The answer is deleted with the check.
+After "Was this right?", the person is asked "Can we save this message to help our checker get better at spotting scam patterns?". No answer means no. Tapping "Undo" after a yes counts as no. Without a yes, `/admin` shows no "Add to test set" button and the server refuses. The answer is deleted with the check.
 
 Then, for you:
 
