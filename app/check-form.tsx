@@ -14,6 +14,7 @@
 import { useEffect, useRef, useState } from "react";
 import { markMessage } from "@/lib/highlight";
 import MarkedMessage from "./marked-message";
+import Scanning from "./scanning";
 import type { FreeLeft } from "@/lib/check-api";
 import type { Verdict } from "@/lib/verdict";
 import {
@@ -35,7 +36,7 @@ type Fail = { ok: false; error: string; message: string; free?: FreeLeft };
 
 type State =
   | { step: "form"; error?: string }
-  | { step: "checking"; kind: "text" | "screenshot" }
+  | { step: "checking" }
   | { step: "result"; result: Ok }
   | { step: "limit"; free: FreeLeft };
 
@@ -52,6 +53,7 @@ export default function CheckForm({ allowance }: { allowance: string }) {
 
   // Move focus to the new screen's heading, so screen readers and keyboard users land in the right place.
   useEffect(() => {
+    if (state.step === "checking") window.scrollTo({ top: 0 }); // the button they pressed may be far down the page
     if (state.step === "result" || state.step === "limit") {
       window.scrollTo({ top: 0 });
       heading.current?.focus();
@@ -88,8 +90,7 @@ export default function CheckForm({ allowance }: { allowance: string }) {
       if (!text.trim()) return setState({ step: "form", error: CLIENT_ERRORS.empty });
       if (charCount(text) > MAX_TEXT_CHARS) return setState({ step: "form", error: CLIENT_ERRORS.tooLong });
     }
-    const kind = image ? "screenshot" : "text";
-    setState({ step: "checking", kind });
+    setState({ step: "checking" });
 
     let body: BodyInit;
     const headers: Record<string, string> = {};
@@ -124,7 +125,7 @@ export default function CheckForm({ allowance }: { allowance: string }) {
     window.scrollTo({ top: 0 });
   }
 
-  if (state.step === "checking") return <Checking kind={state.kind} />;
+  if (state.step === "checking") return <Scanning message={text} picture={image?.preview} />;
   if (state.step === "result") return <Result result={state.result} message={state.result.transcript ?? text} heading={heading} onAgain={startAgain} />;
   if (state.step === "limit") return <FreeLimit free={state.free} heading={heading} />;
 
@@ -226,16 +227,6 @@ function errorText(res: Response, data: Fail | null): string {
 
 const timeoutText = () =>
   "That took too long. Please try again. If you're worried, don't click links, call numbers or reply.";
-
-function Checking({ kind }: { kind: "text" | "screenshot" }) {
-  return (
-    <div role="status" aria-live="polite" className="flex flex-col items-center gap-5 py-16 text-center">
-      <div className="h-14 w-14 animate-spin rounded-full border-8 border-neutral-300 border-t-blue-700 motion-reduce:animate-none" aria-hidden="true" />
-      <p className="text-2xl font-bold">{kind === "screenshot" ? "Reading your screenshot…" : "Checking your message…"}</p>
-      <p>This usually takes about 5 seconds.</p>
-    </div>
-  );
-}
 
 const CARD: Record<Level, string> = {
   scam: "bg-red-700 text-white border-red-900",
@@ -366,8 +357,6 @@ function Result({ result, message, heading, onAgain }: { result: Ok; message: st
             : `You can do ${result.checksLeftThisHour} more ${result.checksLeftThisHour === 1 ? "check" : "checks"} this hour.`}
         </p>
       )}
-
-      <p className="text-neutral-700">Hookline can get things wrong. If you&apos;re not sure, don&apos;t act on the message: check with the company or person through a route you already trust.</p>
     </div>
   );
 }

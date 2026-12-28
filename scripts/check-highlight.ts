@@ -89,8 +89,8 @@ const long = markMessage(`Hello. ${"ordinary words ".repeat(60)}Pay the fee now.
 const cut = shorten(long.pieces).map((p) => p.text).join("");
 check("long stretches are cut, the marked words stay", [cut.length < 420, cut.startsWith("Hello."), cut.includes(" Pay the fee now."), cut.endsWith("Bye.")], [true, true, true, true]);
 
-// 7. The component: text only, no links, never "safe".
-const page = readFileSync("app/marked-message.tsx", "utf8").replace(/\/\/.*$|\/\*[\s\S]*?\*\//gm, "");
+// 7. The components: text only, no links, never "safe".
+const page = ["marked-message", "scanning", "handset"].map((f) => readFileSync(`app/${f}.tsx`, "utf8")).join("\n").replace(/\/\/.*$|\/\*[\s\S]*?\*\//gm, "");
 check("renders no links and injects no HTML", /<a[\s>]|href=|dangerouslySetInnerHTML/.test(page), false);
 check('never says "safe"', /\bsafe\b/i.test(page + readFileSync("lib/highlight.ts", "utf8")), false);
 
