@@ -143,6 +143,9 @@ function getClient(): SupabaseClient | null {
   }));
 }
 
+/** False in previews and local dev, which don't have the secret key. */
+export const canSave = (): boolean => getClient() !== null;
+
 /** Insert both rows. Never throws. Returns error codes only (Postgres codes like "42501"), never messages. */
 export async function saveCheck(rec: StoredCheck, sb: SupabaseClient | null = getClient()): Promise<SaveOutcome> {
   if (!sb) return { ok: false, skipped: "not_configured" };
