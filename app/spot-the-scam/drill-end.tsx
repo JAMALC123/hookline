@@ -157,7 +157,8 @@ export default function DrillEnd({ drill, result, progress, openDrills, drillCou
   const more = d?.ifReal ? { title: "What would have happened next", items: d.ifReal.slice(1) } : { title: "What they would have tried next", items: d?.triedNext ?? [] };
   return (
     <div className="flex flex-col gap-8">
-      <section className={`rounded-3xl border-4 p-5 ${CARD[result.outcome]}`}>
+      <div className={d ? "grid gap-8 lg:grid-cols-2" : "mx-auto w-full max-w-2xl"}>
+      <section className={`rounded-3xl border-4 p-6 ${CARD[result.outcome]}`}>
         {result.outcome === "win" && <p aria-hidden="true" className="spot-pop mb-2 text-6xl leading-none">🎉</p>}
         <h1 ref={heading} tabIndex={-1} className="text-3xl font-bold leading-tight outline-none">{help ? help.title : result.headline}</h1>
         {story && <p className="mt-3">{story}</p>}
@@ -169,12 +170,18 @@ export default function DrillEnd({ drill, result, progress, openDrills, drillCou
       </section>
 
       {d && (
-        <>
           <section className="spot-hero">
             <h2 className="font-semibold text-amber-200">The lesson</h2>
             <p className="mt-1 text-2xl font-bold leading-tight">{d.remember}</p>
             <p className="mt-3">{d.whyItWorks}</p>
           </section>
+      )}
+      </div>
+
+      {d && (
+        <>
+          <div className="grid items-start gap-8 lg:grid-cols-2 lg:gap-x-14">
+          <div className="flex flex-col gap-8">
 
           {d.signs.length > 0 && (
             <section>
@@ -189,7 +196,9 @@ export default function DrillEnd({ drill, result, progress, openDrills, drillCou
             <ul className={`mt-3 ${bullets}`}>{d.realLife.map((t) => <li key={t}><Advice text={t} /></li>)}</ul>
           </section>
 
+          </div>
           {FACTS[drill.id] && <HowCommon note={FACTS[drill.id]} />}
+          </div>
 
           <div className="divide-y-2 divide-neutral-300 overflow-hidden rounded-2xl bg-white shadow-md shadow-indigo-950/10">
             <Fold title="Has this happened to you? What to do now">
@@ -202,10 +211,10 @@ export default function DrillEnd({ drill, result, progress, openDrills, drillCou
       )}
 
       {/* Someone who needs real help isn't nudged into another game. */}
-      <div className="flex flex-col gap-3">
+      <div className="mx-auto flex w-full max-w-2xl flex-col gap-3">
         {next && nextOpen && (
           <>
-            <Link href={`/spot-the-scam/${next.id}`} className="btn-play w-full">Next drill: {next.title}</Link>
+            <Link href={`/spot-the-scam/${next.id}`} className="btn-go w-full">Next drill: {next.title}</Link>
             <p className="-mt-1 text-center">{next.why}</p>
           </>
         )}

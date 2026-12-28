@@ -22,6 +22,7 @@ import BeforeYouStart from "./before-you-start";
 import DrillEnd from "./drill-end";
 import { Conversation, Incoming, OpeningLink, PhoneFrame } from "./phone";
 import FreePlayUsed from "./free-play-used";
+import { Scene } from "../site";
 import Shell from "./shell";
 import VoiceCall from "./voice-call";
 
@@ -287,9 +288,9 @@ export default function DrillPlayer({ drill, openDrills, onePlay, drillCount }: 
   if (used && s.step === "before") return <Shell><FreePlayUsed /></Shell>;
   if (s.step === "before" || s.step === "starting") {
     return (
-      <Shell>
+      <Scene>
         <BeforeYouStart drill={drill} starting={s.step === "starting"} error={s.error?.message} onStart={start} />
-      </Shell>
+      </Scene>
     );
   }
   const talking = {

@@ -13,21 +13,8 @@ html {
 body {
   background: #ffffff;
   color: #111111;
-  font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+  font-family: var(--font-main), system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
   line-height: 1.5;
-}
-
-@layer components {
-  .btn-primary,
-  .btn-secondary {
-    @apply inline-flex min-h-14 items-center justify-center rounded-xl px-6 text-center py-3 text-lg font-bold outline-none focus-visible:ring-4 focus-visible:ring-blue-400 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60;
-  }
-  .btn-primary {
-    @apply bg-blue-800 text-white hover:bg-blue-900 active:bg-blue-950;
-  }
-  .btn-secondary {
-    @apply border-2 border-blue-800 bg-white text-blue-900 hover:bg-blue-50;
-  }
 }
 
 /*
@@ -35,9 +22,6 @@ body {
  * next thing to press. Red stays out of it: it is for blocking and hanging up. Every pair is at least 4.5:1.
  */
 @layer components {
-  .btn-play {
-    @apply inline-flex min-h-16 items-center justify-center rounded-2xl bg-amber-300 px-6 py-3 text-center text-xl font-bold text-indigo-950 shadow-lg shadow-indigo-950/25 outline-none hover:bg-amber-200 active:bg-amber-400 focus-visible:ring-4 focus-visible:ring-blue-500 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-70;
-  }
   .spot-hero {
     @apply rounded-3xl bg-linear-to-br from-blue-800 via-indigo-800 to-violet-800 p-6 text-white shadow-xl shadow-indigo-950/25;
   }

@@ -30,25 +30,24 @@ export default function BeforeYouStart({ drill, starting, error, onStart }: {
   }
 
   return (
-    <form onSubmit={submit} className="flex flex-col gap-6">
-      <div className="spot-hero">
-        <div className="flex items-center gap-4">
-          <p aria-hidden="true" className="spot-pop shrink-0 text-6xl leading-none">{EMOJI[drill.id]}</p>
-          <h1 className="text-2xl font-bold leading-tight">{drill.title}</h1>
-        </div>
-        <p className="mt-3 text-xl font-semibold text-amber-200">{call ? "Take a call from an AI scammer." : "Chat with an AI scammer."} Don&apos;t get caught.</p>
-        <p className="mt-1">It uses the tricks real scammers use, and it answers whatever you {call ? "say" : "type"}. See if you can beat it.</p>
+    <form onSubmit={submit} className="check-grid">
+      <div className="lg:pt-6">
+        <p aria-hidden="true" className="spot-pop text-7xl leading-none lg:text-8xl">{EMOJI[drill.id]}</p>
+        <h1 className="mt-5">{drill.title}</h1>
+        <p className="mt-5 text-2xl font-bold">{call ? "Take a call from an AI scammer." : "Chat with an AI scammer."} Don&apos;t get caught.</p>
+        <p className="mt-2 max-w-lg text-xl">It uses the tricks real scammers use, and it answers whatever you {call ? "say" : "type"}. See if you can beat it.</p>
       </div>
 
+      <div className="check-card flex flex-col gap-6 self-start">
       {error && (
         <div ref={errorBox} tabIndex={-1} role="alert" className="rounded-xl border-2 border-red-800 bg-red-50 p-4 text-red-950 outline-none">
           {error}
         </div>
       )}
 
-      {drill.intro && <p className="rounded-2xl bg-white p-4 text-lg font-semibold shadow-sm">{drill.intro}</p>}
+      {drill.intro && <p className="rounded-2xl bg-indigo-50 p-4 text-lg font-semibold">{drill.intro}</p>}
 
-      <button type="submit" className="btn-play w-full" disabled={starting}>
+      <button type="submit" className="btn-go w-full" disabled={starting}>
         {starting ? "Getting your phone ready…" : voice ? "Start and talk" : "Start"}
       </button>
       {voice && (
@@ -59,6 +58,7 @@ export default function BeforeYouStart({ drill, starting, error, onStart }: {
       )}
       {spoken && !listens && <p className="-mt-2 text-center">This browser can&apos;t listen to you, so you&apos;ll type your side of the call. To talk instead, try Chrome or Safari.</p>}
       <p className="-mt-2 text-center">{call ? "Answer" : "Reply"} the way you really would. {voice ? "Never say or type real card numbers" : "Never type real card numbers"}, passwords or codes.</p>
+      </div>
     </form>
   );
 }

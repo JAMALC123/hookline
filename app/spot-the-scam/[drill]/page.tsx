@@ -38,10 +38,12 @@ async function DrillContent({ params }: Pick<PageProps<"/spot-the-scam/[drill]">
   if (!drill.free && !canPlayPaid()) {
     return (
       <Shell>
+        <div className="mx-auto max-w-2xl">
         <Unlock as="h1" title={drill.title}>
           <p className="mt-3">This drill comes with the paid plans.</p>
         </Unlock>
         <Link href="/spot-the-scam" className="btn-primary mt-6 w-full">See all drills</Link>
+        </div>
       </Shell>
     );
   }

@@ -1,7 +1,7 @@
 "use client";
 // Type your email, get a link. No password (plan step 4.1).
 import { useEffect, useRef, useState } from "react";
-import { ErrorBox } from "./frame";
+import { ErrorBox } from "./error-box";
 import { post } from "./post";
 
 export default function SignInForm() {
@@ -64,10 +64,10 @@ export default function SignInForm() {
           maxLength={254}
           value={email}
           onChange={(e) => setEmail(e.target.value)}
-          className="min-h-14 w-full rounded-xl border-2 border-neutral-500 bg-white px-4 outline-none focus:border-blue-700 focus:ring-4 focus:ring-blue-200"
+          className="min-h-14 w-full rounded-2xl border-2 border-indigo-400 bg-indigo-50/60 px-4 outline-none focus:border-indigo-700 focus:bg-white focus:ring-4 focus:ring-indigo-200"
         />
       </div>
-      <button type="submit" className="btn-primary w-full" disabled={step === "sending"}>
+      <button type="submit" className="btn-go w-full" disabled={step === "sending"}>
         {step === "sending" ? "Sending…" : "Email me a link"}
       </button>
     </form>
