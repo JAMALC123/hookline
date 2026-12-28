@@ -17,8 +17,7 @@ export const metadata: Metadata = {
 };
 
 /** The free drill first, then the rest, in file order. */
-function menuOrder(): { open: Drill[]; locked: Drill[] } {
-  const paidOpen = canPlayPaid();
+function menuOrder(paidOpen: boolean): { open: Drill[]; locked: Drill[] } {
   const drills = [...allDrills().values()];
   const free = drills.filter((d) => d.free);
   const paid = drills.filter((d) => !d.free);
@@ -31,7 +30,7 @@ export default function SpotTheScamMenu() {
     <>
       <SiteHeader />
       <main className="flex-1 text-indigo-950 bg-linear-to-b from-violet-100 to-white pb-16">
-        <Suspense fallback={<Menu played={false} />}>
+        <Suspense fallback={<Menu played={false} paid={false} />}>
           <MenuForPlayer />
         </Suspense>
       </main>
@@ -41,11 +40,12 @@ export default function SpotTheScamMenu() {
 }
 
 async function MenuForPlayer() {
-  return <Menu played={!canPlayPaid() && playedFree((await cookies()).toString())} />;
+  const paid = await canPlayPaid();
+  return <Menu paid={paid} played={!paid && playedFree((await cookies()).toString())} />;
 }
 
-function Menu({ played }: { played: boolean }) {
-  const menu = menuOrder();
+function Menu({ played, paid }: { played: boolean; paid: boolean }) {
+  const menu = menuOrder(paid);
   const [first, ...open] = played ? [] : menu.open;
   const locked = played ? [...menu.open, ...menu.locked] : menu.locked;
   return (

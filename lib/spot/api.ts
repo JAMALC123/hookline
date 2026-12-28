@@ -17,8 +17,8 @@
 //   AI after the real-details tripwire, wrapped in a nonce tag (lib/spot/prompt.ts).
 // - Two rate limits: every request counts against "spot" (cheap ops), and replies (the only AI calls) also
 //   count against "spot-ai", which has a daily cap for the whole service. That cap is the cost ceiling.
-// - Paid drills: locked until accounts and payments exist (Phase 4 and 8). deps.canPlayPaid decides.
-//   Today it is false in production. The free drill can be finished once (lib/spot/free-play.ts).
+// - Paid drills: only for people with a plan, their own or their family's. deps.canPlayPaid decides (lib/spot/access.ts).
+//   Today only the dashboard can give someone a plan. The free drill can be finished once (lib/spot/free-play.ts).
 // - Logs: one JSON line per request with op, drill id, outcome, timings, cost and rule names. No text.
 // - Errors to the browser are fixed sentences. No model names, costs or stack traces.
 import { randomUUID } from "node:crypto";
@@ -106,7 +106,7 @@ export type SpotDeps = {
   limiter: Limiter;
   /** Replies only (AI calls). Has the service-wide daily cap. */
   aiLimiter: Limiter;
-  /** Can this request open paid drills? False until accounts and payments exist. */
+  /** Can this request open paid drills? */
   canPlayPaid: (req: Request) => boolean | Promise<boolean>;
   create?: SpotCreateFn;
   log?: (line: Record<string, unknown>) => void;

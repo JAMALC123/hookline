@@ -73,7 +73,7 @@ It can still be got round with several real email addresses on several devices o
 - **Months are UK months.** The count starts again on the 1st.
 - **At the limit** the message isn't checked, sent to the AI or kept. The screen says what to do right now (159, Report Fraud) before it shows any plans.
 - **Shared browsers share a count.** Two people on one tablet share one free allowance a month, even with an account each.
-- **In Phase 8**, paying people skip `allowance` in `app/api/check/route.ts`.
+- People with a plan, their own or their family's, have no monthly limit: `allowance` in `app/api/check/route.ts` asks `lib/plan.ts` first (docs/family.md).
 
 ## Privacy
 

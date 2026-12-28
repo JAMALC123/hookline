@@ -4,6 +4,7 @@ import { useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { ErrorBox } from "@/app/account/error-box";
 import { post } from "@/app/account/post";
+import { waitingInvite } from "@/lib/family";
 
 /** Errors a second tap can't fix: the person needs a new link. */
 const NEEDS_NEW_LINK = ["link_dead", "other_browser", "bad_request"];
@@ -19,8 +20,8 @@ export default function ConfirmButton() {
     setBusy(true);
     setFailed(null);
     const res = await post("/api/sign-in/confirm", tokenHash ? { token_hash: tokenHash } : { code });
-    // replace(), so the used link isn't left in the back button.
-    if (!res) return window.location.replace("/account");
+    // replace(), so the used link isn't left in the back button. Someone invited to a family goes back to their invitation.
+    if (!res) return window.location.replace(waitingInvite() ? "/family/join" : "/account");
     setFailed(res);
     setBusy(false);
   }
