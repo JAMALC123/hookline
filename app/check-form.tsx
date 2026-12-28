@@ -12,6 +12,8 @@
 // - The message and result are never kept in the browser. Reloading the page forgets them.
 //   One HttpOnly cookie, set by the server, holds the month and how many free checks were used (lib/free-limit.ts).
 import { useEffect, useRef, useState } from "react";
+import { markMessage } from "@/lib/highlight";
+import MarkedMessage from "./marked-message";
 import type { FreeLeft } from "@/lib/check-api";
 import type { Verdict } from "@/lib/verdict";
 import {
@@ -123,7 +125,7 @@ export default function CheckForm({ allowance }: { allowance: string }) {
   }
 
   if (state.step === "checking") return <Checking kind={state.kind} />;
-  if (state.step === "result") return <Result result={state.result} heading={heading} onAgain={startAgain} />;
+  if (state.step === "result") return <Result result={state.result} message={state.result.transcript ?? text} heading={heading} onAgain={startAgain} />;
   if (state.step === "limit") return <FreeLimit free={state.free} heading={heading} />;
 
   const count = charCount(text);
@@ -268,11 +270,13 @@ function LevelIcon({ level }: { level: Level }) {
   );
 }
 
-function Result({ result, heading, onAgain }: { result: Ok; heading: React.RefObject<HTMLHeadingElement | null>; onAgain: () => void }) {
+function Result({ result, message, heading, onAgain }: { result: Ok; message: string; heading: React.RefObject<HTMLHeadingElement | null>; onAgain: () => void }) {
   const v = result.verdict;
   const copy = LEVEL_COPY[v.verdict];
   const type = scamTypeLabel(v.scam_type);
   const [shareNote, setShareNote] = useState("");
+  // Null when no red flag points at particular words: then the flags are listed on their own, as below.
+  const marked = markMessage(message, v.red_flags);
 
   async function askFamily() {
     const text = shareText(v);
@@ -305,7 +309,9 @@ function Result({ result, heading, onAgain }: { result: Ok; heading: React.RefOb
         {type && <p className="mt-2">{type}</p>}
       </section>
 
-      {v.red_flags.length > 0 && (
+      {marked && <MarkedMessage marked={marked} fromScreenshot={result.kind === "screenshot"} />}
+
+      {!marked && v.red_flags.length > 0 && (
         <section aria-labelledby="flags-heading">
           <h2 id="flags-heading" className="text-2xl font-bold">Red flags</h2>
           <ul className="mt-3 flex flex-col gap-4">
@@ -334,7 +340,7 @@ function Result({ result, heading, onAgain }: { result: Ok; heading: React.RefOb
         </ol>
       </section>
 
-      {result.transcript && (
+      {result.transcript && !marked && (
         <details className="rounded-xl border-2 border-neutral-300 p-4">
           <summary className="cursor-pointer font-semibold">What we read from your screenshot</summary>
           <p className="mt-3 whitespace-pre-wrap font-mono text-neutral-800 [overflow-wrap:anywhere]">{result.transcript}</p>

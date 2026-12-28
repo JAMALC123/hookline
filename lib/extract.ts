@@ -10,6 +10,7 @@
 //   send facts.cleanText (wrapped as untrusted) + the facts to the AI;
 //   finaliseVerdict(raw, facts.cleanText)  <- same text the AI quoted from.
 import { parse } from "tldts";
+import { BIDI, TAG_CHARS, ZERO_WIDTH, cleanText as clean } from "./clean-text";
 
 export const EXTRACT_VERSION = 1;
 
@@ -27,9 +28,6 @@ export type Trick =
   | "styled_letters" // fullwidth or maths letters like 𝐏𝐚𝐲𝐏𝐚𝐥 that dodge keyword filters
   | "mixed_script"; // a word mixing Latin with Cyrillic or Greek letters, e.g. "pаypal"
 
-const ZERO_WIDTH = /[\u00AD\u180E\u200B-\u200D\u2060-\u2064\uFEFF]/g;
-const BIDI = /[\u200E\u200F\u202A-\u202E\u2066-\u2069]/g;
-const TAG_CHARS = /[\u{E0000}-\u{E007F}]/gu;
 const STYLED = /[\uFF01-\uFF5E]|[\u{1D400}-\u{1D7FF}]/u;
 
 // Cyrillic and Greek letters that look like Latin ones. Small on purpose:
@@ -267,7 +265,7 @@ function pushUnique<T extends { text: string }>(list: T[], item: T | null, key =
 export function extractFacts(input: string): Facts {
   const original = String(input ?? "");
   const truncated = original.length > MAX_INPUT;
-  let text = truncated ? original.slice(0, MAX_INPUT) : original;
+  const text = truncated ? original.slice(0, MAX_INPUT) : original;
 
   // 1. Hidden characters: note them, then remove them so neither our regexes nor the AI are fooled.
   const tricks = new Set<Trick>();
@@ -275,9 +273,7 @@ export function extractFacts(input: string): Facts {
   if (text.match(BIDI)) tricks.add("bidi_control");
   if (text.match(TAG_CHARS)) tricks.add("hidden_tag_chars");
   if (STYLED.test(text)) tricks.add("styled_letters");
-  text = text.replace(ZERO_WIDTH, "").replace(BIDI, "").replace(TAG_CHARS, "");
-  // NFKC turns styled letters (𝐏𝐚𝐲, ｐａｙ) into plain ones. It leaves £ and quotes alone.
-  const cleanText = text.normalize("NFKC");
+  const cleanText = clean(text);
 
   // 2. Words mixing Latin with look-alike Cyrillic/Greek letters.
   const lookalikes: Lookalike[] = [];
