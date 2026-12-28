@@ -30,7 +30,8 @@ type Effort = "low" | "medium" | "high" | "xhigh" | "max";
  */
 export const MODELS = {
   fast: { id: process.env.CHECK_MODEL_FAST ?? "claude-haiku-5-5", effort: (process.env.CHECK_EFFORT_FAST ?? "low") as Effort, maxTokens: 4_000 },
-  strong: { id: process.env.CHECK_MODEL_STRONG ?? "claude-opus-5-5", effort: (process.env.CHECK_EFFORT_STRONG ?? "medium") as Effort, maxTokens: 8_000 },
+  // "low", not "medium": medium needs 4 to 6.5 s, which is more than is left when the fast model times out (28 Dec 2026).
+  strong: { id: process.env.CHECK_MODEL_STRONG ?? "claude-opus-5-5", effort: (process.env.CHECK_EFFORT_STRONG ?? "low") as Effort, maxTokens: 8_000 },
 };
 
 /**

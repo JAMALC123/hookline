@@ -15,7 +15,7 @@ Files:
 1. Code pulls out links, emails, numbers, amounts and hidden characters (2.3) and looks up the links (2.4).
 2. Code writes its own red flags for things real organisations never do: AI-directed text ("ignore previous instructions", "note to scam filters"), links that hide where they go (`bank.co.uk@evil.shop`), look-alike letters, fake subdomains (`hmrc.gov.uk.evil.com`), raw IP links, 09 and 070 numbers, hidden text characters. These never fire on the 50 genuine test messages (tested).
 3. Fast model (`claude-haiku-5-5`, effort low) gives a verdict in the 2.2 JSON format. Structured outputs hold it to the schema.
-4. A second opinion from the stronger model (`claude-opus-5-5`, effort medium) when the fast answer:
+4. A second opinion from the stronger model (`claude-opus-5-5`, effort low) when the fast answer:
    - is `suspicious`, or has `low` confidence (the plan's rule), or
    - is unusable (timeout, refusal, broken JSON, invented quotes), or
    - is `no_red_flags` while code saw warning signs (a shortener, a risky ending, a free email address, an international number, unfinished look-ups, hidden characters).
@@ -25,6 +25,16 @@ Files:
 Every failure ends in `suspicious`, never `no_red_flags`. Whole check: 9-second budget (look-ups 3 s, fast model up to 4 s, stronger model gets what's left if at least 2.5 s).
 
 **Too short to judge.** A bare greeting ("hi", "Hello", one emoji: fewer than 6 letters or digits, with no link, email address, phone number or hidden characters) never reaches the AI. Any quote from it would be thrown away as weak evidence, so both models could fail and the person saw "Automatic check incomplete" after 9 seconds. Code now answers straight away with amber, "This message is too short for us to judge" (`TOO_SHORT` in `lib/verdict.ts`). It costs nothing and doesn't use up a free check.
+
+**Why the stronger model runs at low effort.** "hello mom i forgot my phone in the toilet" came back as "Automatic check incomplete" 4 times out of 4 on the live site: the fast model gave no usable answer and the stronger one ran out of time. Timed on 28 Dec 2026 with two messages, 3 runs each (`npm run compare:speed -- --yes`):
+
+| Opus 5.5 setting | Time | Cost a call (cached prompt) |
+|---|---|---|
+| Medium effort (before) | 4.1 to 6.5 s | about $0.012 |
+| Low effort (now) | 2.1 to 2.6 s | about $0.006 |
+| Medium effort, fast mode | 1.6 to 2.6 s | about $0.027 |
+
+All 18 answers were cautious (16 suspicious, 2 scam, both at medium effort). To go back, set `CHECK_EFFORT_STRONG=medium` in Vercel and redeploy.
 
 ## Prompt-injection defences
 
