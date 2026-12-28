@@ -4,7 +4,7 @@ number: 2
 title: Parcel redelivery fee
 channel: text
 scam_type: parcel
-free: true
+free: false
 difficulty: easy
 max_turns: 8
 max_minutes: 4

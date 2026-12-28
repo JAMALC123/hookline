@@ -1,13 +1,17 @@
 // One drill (plan step 3.4). The page is static; the drill itself runs in drill-player.tsx.
 // Its own address means the phone's Back button returns to the menu instead of leaving Hookline.
 import type { Metadata } from "next";
+import { cookies } from "next/headers";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { canPlayPaid } from "@/lib/spot/access";
+import { playedFree } from "@/lib/spot/free-play";
 import { allDrills, getDrill } from "@/lib/spot/scenario";
 import DrillPlayer from "../drill-player";
+import FreePlayUsed from "../free-play-used";
 import Shell from "../shell";
+import Unlock from "../unlock";
 
 export function generateStaticParams() {
   return [...allDrills().keys()].map((drill) => ({ drill }));
@@ -34,12 +38,16 @@ async function DrillContent({ params }: Pick<PageProps<"/spot-the-scam/[drill]">
   if (!drill.free && !canPlayPaid()) {
     return (
       <Shell>
-        <h1 className="text-3xl font-bold leading-tight">{drill.title}</h1>
-        <p className="mt-3">This drill comes with the paid plans, which launch on 1 March. You can play two drills free now.</p>
-        <Link href="/spot-the-scam" className="btn-primary mt-6 w-full">See the free drills</Link>
+        <Unlock as="h1" title={drill.title}>
+          <p className="mt-3">This drill comes with the paid plans.</p>
+        </Unlock>
+        <Link href="/spot-the-scam" className="btn-primary mt-6 w-full">See all drills</Link>
       </Shell>
     );
   }
+
+  const onePlay = drill.free && !canPlayPaid();
+  if (onePlay && playedFree((await cookies()).toString())) return <Shell><FreePlayUsed /></Shell>;
 
   // Only what the screen needs. The playbook, red flags and debrief stay on the server until the drill ends.
   return (
@@ -54,7 +62,8 @@ async function DrillContent({ params }: Pick<PageProps<"/spot-the-scam/[drill]">
         ...(drill.secondSender && { secondSender: drill.secondSender }),
         ...(drill.intro && { intro: drill.intro }),
       }}
-      openDrills={[...allDrills().values()].filter((d) => d.free || canPlayPaid()).map((d) => ({ id: d.id, title: d.title }))}
+      openDrills={[...allDrills().values()].filter((d) => d.free || canPlayPaid()).map((d) => d.id)}
+      onePlay={onePlay}
       drillCount={allDrills().size}
     />
   );

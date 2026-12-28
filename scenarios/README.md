@@ -3,18 +3,18 @@
 Ten short drills. In each, the AI plays a scammer and the player tries to spot it.
 The roleplay engine (step 3.2) loads one file as the scenario part of its system prompt.
 
-Two drills are **free tasters**: `02-parcel-fee` and `01-hi-mum`. The other eight are paid.
+One drill is the **free taster**: `01-hi-mum`, and it can be finished once (Jamal, 28 Dec 2026). The other nine are paid. The parcel drill was free too until then.
 
-## Why these two are free
+## Why these two come first
 
 They are the two scams people are most likely to have had themselves, so the drill feels like "that happened to me".
 
 - **Parcel fee text.** The scam most people have seen. Citizens Advice found parcel delivery scams were the most common type in 2023: 49% of people who were targeted by a scam had been targeted by one ([Citizens Advice, 25 May 2023](https://www.citizensadvice.org.uk/about-us/about-us1/media/press-releases/scams-linked-to-parcel-deliveries-come-top-in-2023/); survey of about 2,000 UK adults, 28 April to 2 May 2023). Earlier, UK Finance published Proofpoint data showing 53.2% of reported scam texts from 15 April to 14 July 2021 pretended to be delivery firms ([IT Pro, 17 August 2021](https://www.itpro.com/uk/security/scams/360598/delivery-scams-most-common-smishing)).
 - **"Hi, it's me, new number"** (`hi-mum`). The most emotional one. Known as the "Hi Mum" scam, but written so that anyone can play it, at any age (Jamal, 25 Dec 2026): the scammer never says who they are and goes along with whoever the player thinks it is. Action Fraud's alert counted 1,235 reports and over £1.5 million lost between 3 February and 21 June ([Action Fraud alert](https://www.actionfraud.police.uk/alert/friendinneed); the page does not state the year, so do not quote these figures in marketing until the year is confirmed).
 
-Together they also show both halves of the product: a quick one-message scam (parcel) and a real back-and-forth conversation (Hi Mum). The Hi Mum debrief leads straight into the Family hub safe word, and the parcel drill leads up to a fake "bank" text, which leads into the paid Safe account call drill.
+Together they also show both halves of the product: a quick one-message scam (parcel) and a real back-and-forth conversation (Hi Mum). The Hi Mum debrief leads straight into the Family hub safe word, and the parcel drill leads up to a fake "bank" text, which leads into the Safe account call drill.
 
-Order in the app: Hi Mum first, because it is the strongest one (Jamal, 24 Dec 2026), then parcel. Each suggests the other until both are played, and then the paid Safe account call drill, which follows on from the parcel drill's fake "bank" text.
+Order in the app: Hi Mum first, because it is the strongest one (Jamal, 24 Dec 2026), then parcel, then the Safe account call drill, which follows on from the parcel drill's fake "bank" text.
 
 Hi Mum is also the standard for how a scammer talks: a person who answers what the player actually typed. In the text drills, an automated text opens and a person (Dean, Mrs Whitlock, Sam) replies.
 
@@ -31,7 +31,7 @@ Front matter (flat `key: value`, one per line):
 | `title` | Shown on the drill card |
 | `channel` | `text`, `chat` (a WhatsApp-style messenger, drawn without any real app's name or logo) or `call` (shown as a live call transcript) |
 | `scam_type` | One value from `lib/scam-types.json` |
-| `free` | `true` for the two tasters, else `false` |
+| `free` | `true` for the taster, else `false` |
 | `difficulty` | `easy`, `medium` or `hard` |
 | `max_turns` | 8 or fewer. One turn = one scammer message and one player reply |
 | `max_minutes` | 4 or fewer. Only shown as "about 3 minutes": it doesn't end the drill |

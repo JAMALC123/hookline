@@ -11,8 +11,9 @@ import type { ReplayTurn, Sign } from "@/lib/spot/debrief";
 import type { DrillResult } from "@/lib/spot/engine";
 import { FACTS, type Note } from "@/lib/spot/facts";
 import type { Progress } from "@/lib/spot/progress";
-import { EMOJI, markQuotes, pickNext, scoreText, splitHelplines, streakText } from "@/lib/spot/ui";
+import { EMOJI, markQuotes, scoreText, splitHelplines, streakText } from "@/lib/spot/ui";
 import type { PlayerDrill } from "./drill-player";
+import Unlock from "./unlock";
 
 const CARD: Record<DrillResult["outcome"], string> = {
   win: "border-green-800 bg-green-100 text-green-950",
@@ -134,9 +135,10 @@ export default function DrillEnd({ drill, result, progress, openDrills, drillCou
   drill: PlayerDrill;
   result: DrillResult;
   progress: Progress | null;
-  openDrills: { id: string; title: string }[];
+  openDrills: string[];
   drillCount: number;
-  onAgain: () => void;
+  /** Missing once the free play is used up. */
+  onAgain?: () => void;
 }) {
   const heading = useRef<HTMLHeadingElement>(null);
   useEffect(() => {
@@ -146,7 +148,8 @@ export default function DrillEnd({ drill, result, progress, openDrills, drillCou
 
   const { help, debrief: d } = result;
   const score = d ? scoreText(result.outcome, result.score, d.signs.filter((s) => s.late).length) : null;
-  const next = d && pickNext(drill.id, d.nextDrill, openDrills, progress?.beaten ?? []);
+  const next = !help && d ? d.nextDrill : null;
+  const nextOpen = !!next && openDrills.includes(next.id);
   // What the player caught comes first.
   const signs = [...(d?.signs ?? [])].sort((a, b) => Number(b.spotted) - Number(a.spotted));
   // One line on what happened. After a loss: what the trap would have done for real.
@@ -200,20 +203,22 @@ export default function DrillEnd({ drill, result, progress, openDrills, drillCou
 
       {/* Someone who needs real help isn't nudged into another game. */}
       <div className="flex flex-col gap-3">
-        {!help && next && !next.locked && (
+        {next && nextOpen && (
           <>
             <Link href={`/spot-the-scam/${next.id}`} className="btn-play w-full">Next drill: {next.title}</Link>
             <p className="-mt-1 text-center">{next.why}</p>
           </>
         )}
-        {!help && next?.locked && (
-          <div className="flex items-center gap-4 rounded-2xl bg-white p-4 shadow-md shadow-indigo-950/10">
-            <span aria-hidden="true" className="text-5xl leading-none">{EMOJI[next.id]}</span>
-            <p><strong className="block text-xl">Next up: {next.title}</strong>{next.why} It comes with the paid plans, which launch on 1 March.</p>
-          </div>
+        {next && !nextOpen && (
+          <Unlock title={onAgain ? "Want to try the others?" : "That was your free drill"}>
+            <div className="mt-3 flex items-center gap-4">
+              <span aria-hidden="true" className="text-5xl leading-none">{EMOJI[next.id]}</span>
+              <p><strong className="block text-xl">Next up: {next.title}</strong>{next.why}</p>
+            </div>
+          </Unlock>
         )}
-        {!help && <button type="button" onClick={onAgain} className={next && !next.locked ? "btn-secondary w-full" : "btn-primary w-full"}>Play this one again</button>}
-        <Link href="/spot-the-scam" className="btn-secondary w-full">See all drills</Link>
+        {!help && onAgain && <button type="button" onClick={onAgain} className={nextOpen ? "btn-secondary w-full" : "btn-primary w-full"}>Play this one again</button>}
+        <Link href="/spot-the-scam" className={onAgain || help ? "btn-secondary w-full" : "btn-primary w-full"}>See all drills</Link>
         {progress && (
           <div className="mt-2 text-center">
             <div aria-hidden="true" className="mb-2 flex justify-center gap-1.5">

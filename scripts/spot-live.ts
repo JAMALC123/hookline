@@ -1,7 +1,7 @@
 // Live test of the Spot the Scam engine with the real AI: scripted players, including attackers.
 // This is the "does it really behave" check that the offline tests (npm run check:spot) can't do.
 //
-//   npm run spot:live -- --yes                    -> the two free drills
+//   npm run spot:live -- --yes                    -> Hi Mum and parcel, the two drills played most
 //   npm run spot:live -- --yes --all              -> all 10 drills, every scripted player
 //   npm run spot:live -- --yes --paid             -> the eight paid drills only
 //   npm run spot:live -- --yes --drill romance    -> one drill (repeat --drill for more)
