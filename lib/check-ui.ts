@@ -116,3 +116,24 @@ export function freeLeftText({ limit, left, resetsOn, withAccount }: { limit: nu
   if (withAccount) return `That was your ${limit === 1 ? "" : "last "}free check without an account. Sign up free and you get ${checks(withAccount)} a month.`;
   return `That was your last free check this month. You get ${limit} more on ${resetsOn}.`;
 }
+
+/** "Was this right?" (step 4.6). "No" must never read as "so the message is fine": nobody has looked yet. */
+export const FEEDBACK_COPY = {
+  question: "Was this right?",
+  right: "Thank you. That helps us.",
+  wrong: "Thank you. We'll look into it. Until you're sure, don't act on the message: check it through a route you already trust.",
+  failed: "That didn't send. Your result hasn't changed. You can try again.",
+} as const;
+
+/** Asked after "Was this right?". Nothing is kept unless they say yes. Promise only what we do: the AI doesn't learn by itself. */
+export const KEEP_COPY = {
+  question: "Help protect other people from scams",
+  detail: "Can we save this message to help our checker get better at spotting scam patterns? If you say yes, we'll remove personal details first. We delete the original after 30 days.",
+  yes: "Thank you. We may keep a copy with personal details removed.",
+  no: "That's fine. We won't keep a copy. We delete the message after 30 days.",
+  failed: "That didn't send, so your answer hasn't been saved. You can try again.",
+} as const;
+
+/** On the form: what happens to the message. Must match what we really do (docs/storage.md, docs/admin.md). */
+export const KEEP_NOTE =
+  "We keep the message for up to 30 days, and may read it to check Hookline is working well. Then we delete it. Please don't paste passwords or card numbers.";

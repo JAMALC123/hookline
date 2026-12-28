@@ -32,7 +32,7 @@ Pricing: Personal £3.99/month. Family £6.99/month or £69/year. Organisation p
 - Supabase: RLS on every table. The secret key is used only on the server.
 
 ## Privacy rules
-- Raw checked messages are deleted after 30 days. Keep only anonymised patterns.
+- Raw checked messages are deleted after 30 days. Keep only anonymised patterns, and a copy with personal details removed if the person who checked it said yes.
 - A payer never sees what a family member checked.
 - Data stays in Supabase London.
 
