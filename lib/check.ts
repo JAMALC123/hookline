@@ -15,8 +15,8 @@
 // Never the message text.
 import Anthropic from "@anthropic-ai/sdk";
 import { extractFacts, type Facts } from "./extract";
-import { lookupLinks, applyLookups, type Lookups } from "./lookups";
-import { finaliseVerdict, FALLBACK, type RedFlag, type Result, type Verdict } from "./verdict";
+import { lookupLinks, applyLookups, LOOKUP_VERSION, type Lookups } from "./lookups";
+import { finaliseVerdict, isWeakEvidence, FALLBACK, TOO_SHORT, type RedFlag, type Result, type Verdict } from "./verdict";
 import { patternSignals, type Signals } from "./patterns";
 import { buildUserTurn, checkSystemPrompt, CHECK_PROMPT_VERSION, VERDICT_JSON_SCHEMA, type CheckInput } from "./prompt";
 
@@ -145,6 +145,14 @@ function hasSoftRisk(facts: Facts, lookups: Lookups): boolean {
     facts.tricks.length > 0 ||
     facts.truncated
   );
+}
+
+/**
+ * A bare greeting ("hi", "Hello", "👋"): fewer letters than the shortest quote we accept, and nothing for
+ * code to check either. Any AI answer that quotes it is thrown away, so don't spend two AI calls on it.
+ */
+function isTooShort(facts: Facts, flags: RedFlag[]): boolean {
+  return isWeakEvidence(facts.cleanText) && !facts.links.length && !facts.emails.length && !facts.phones.length && !facts.tricks.length && !flags.length;
 }
 
 // ---------- Calling the model ----------
@@ -299,10 +307,18 @@ export async function checkMessage(input: CheckInput, opts: CheckOptions = {}): 
 
   // 1. Facts and look-ups, in code.
   const facts = extractFacts(input.text);
+  const flags = codeRedFlags(facts);
+  if (isTooShort(facts, flags)) {
+    return {
+      verdict: TOO_SHORT,
+      problems: ["too short to judge"],
+      signals: patternSignals(facts, { version: LOOKUP_VERSION, links: [], incomplete: false, redFlags: [], ms: 0 }, false),
+      trace: { prompt: CHECK_PROMPT_VERSION, escalated: false, calls: [], lookupMs: 0, totalMs: Date.now() - t0, costUsd: 0, decidedBy: "code" },
+    };
+  }
   const tl = Date.now();
   const lookups = opts.lookups ?? (await lookupLinks(facts, opts.lookupFetch));
   const lookupMs = Date.now() - tl;
-  const flags = codeRedFlags(facts);
   const userTurn = buildUserTurn(input, facts, lookups);
   const signals = patternSignals(facts, lookups, flags.some((f) => f.flag === AI_DIRECTED_FLAG));
 

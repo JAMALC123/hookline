@@ -253,6 +253,19 @@ async function main() {
     const r = await checkMessage({ text: PARCEL }, { create, lookups: NO_LOOKUPS });
     ok(r.trace.calls[0].errorClass === "RateLimitError" && r.verdict.verdict === "scam", "flow: fast model rate-limited -> stronger model answers");
   }
+  // Jamal, 28 Dec 2026: "hi" came back as "Automatic check incomplete" after both AI calls.
+  for (const text of ["hi", "Hello", " Hi! ", "👋", "ok?", "Hi mum"]) {
+    const { create, bodies } = fake({});
+    const r = await checkMessage({ text }, { create });
+    ok(r.verdict.verdict === "suspicious" && r.verdict.red_flags[0].flag.includes("too short") && bodies.length === 0 && r.trace.decidedBy === "code", `too short: "${text}" -> amber, says why, no AI call`);
+    ok(VerdictSchema.safeParse(r.verdict).success, `too short: "${text}" -> verdict passes our own rules`);
+  }
+  // Short, but with something to judge: these must still reach the AI.
+  for (const text of ["t.co/a", "Hi, is this Anna?", "Is this you? [link]", "h\u202Ei"]) {
+    const { create, bodies } = fake({ [FAST]: timeout, [STRONG]: timeout });
+    await checkMessage({ text }, { create, lookups: NO_LOOKUPS });
+    ok(bodies.length === 2, `too short: ${JSON.stringify(text)} still goes to the AI`, `${bodies.length} calls`);
+  }
 
   // ---------- Screenshots ----------
   const png = Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), Buffer.alloc(100)]);
