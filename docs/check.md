@@ -24,6 +24,8 @@ Files:
 
 Every failure ends in `suspicious`, never `no_red_flags`. Whole check: 9-second budget (look-ups 3 s, fast model up to 4 s, stronger model gets what's left if at least 2.5 s).
 
+**Too short to judge.** A bare greeting ("hi", "Hello", one emoji: fewer than 6 letters or digits, with no link, email address, phone number or hidden characters) never reaches the AI. Any quote from it would be thrown away as weak evidence, so both models could fail and the person saw "Automatic check incomplete" after 9 seconds. Code now answers straight away with amber, "This message is too short for us to judge" (`TOO_SHORT` in `lib/verdict.ts`). It costs nothing and doesn't use up a free check.
+
 ## Prompt-injection defences
 
 - The message sits inside `<message_NONCE>` tags. The nonce is random per request and never in the system prompt, so a scammer can't close our tag.

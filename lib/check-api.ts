@@ -287,7 +287,7 @@ export async function handleCheck(req: Request, deps: CheckApiDeps): Promise<Res
         : deps.checkImage(parsed.image, opts).then((shot) => ({ kind: "screenshot" as const, shot }));
     const outcome = await Promise.race([work, clock]).finally(() => clearTimeout(timer));
     const left: Record<string, string> = { "X-RateLimit-Remaining": String(limit.remaining) };
-    /** Count this check, unless both AI models failed and the verdict is only our "treat it as suspicious" fallback. */
+    /** Count this check, unless code wrote the verdict: both AI models failed, or the message was too short to judge. */
     const charge = (check: CheckResult): { free?: FreeLeft } => {
       if (!free) return {};
       if (check.trace.decidedBy === "code") return { free: { ...free.free, left: free.free.left + 1 } };
