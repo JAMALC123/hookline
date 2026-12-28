@@ -175,6 +175,7 @@ async function main() {
     ok(r.trace.escalated && r.trace.escalationReason === "suspicious" && bodies.length === 2, "flow: suspicious goes to the stronger model");
     ok(r.verdict.verdict === "scam" && r.trace.decidedBy === "strong", "flow: stronger model's answer is used");
     ok(bodies[0].messages[0].content === bodies[1].messages[0].content, "flow: stronger model gets the same evidence, not the fast answer");
+    ok(bodies[1].output_config?.effort === "low", "flow: stronger model runs at low effort, so it fits in the time left");
   }
   {
     const { create } = fake({ [FAST]: async () => message(parcelScam("low")), [STRONG]: async () => message(parcelScam()) });

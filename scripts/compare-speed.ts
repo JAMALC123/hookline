@@ -29,8 +29,8 @@ const RUNS = Math.min(10, Math.max(1, Number(arg("runs") ?? 3) || 3));
 
 const VARIANTS = [
   { name: "Haiku, low (first model now)", model: { ...MODELS.fast, effort: "low" as const }, speed: undefined },
-  { name: "Opus, medium (second model now)", model: { ...MODELS.strong, effort: "medium" as const }, speed: undefined },
-  { name: "Opus, low", model: { ...MODELS.strong, effort: "low" as const }, speed: undefined },
+  { name: "Opus, medium (second model until 28 Dec 2026)", model: { ...MODELS.strong, effort: "medium" as const }, speed: undefined },
+  { name: "Opus, low (second model now)", model: { ...MODELS.strong, effort: "low" as const }, speed: undefined },
   { name: "Opus, medium, fast mode (2x price)", model: { ...MODELS.strong, effort: "medium" as const }, speed: "fast" as const },
 ];
 
