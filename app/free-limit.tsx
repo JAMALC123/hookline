@@ -2,11 +2,7 @@
 // Order matters: someone here may be holding a scam message right now, so what to do comes before any prices.
 import Link from "next/link";
 import type { FreeLeft } from "@/lib/check-api";
-
-const PLANS = [
-  { name: "Personal", price: "£3.99 a month", what: "Unlimited checks and every Spot the Scam drill, for you." },
-  { name: "Family", price: "£6.99 a month, or £69 a year", what: "The same, for up to 6 people." },
-];
+import { PLANS, PLANS_LAUNCH } from "@/lib/plans";
 
 /** Here and not in check-form.tsx, so the screen that shows verdicts holds no links at all (npm run check:ui). */
 export function SignUpButton() {
@@ -55,7 +51,7 @@ export default function FreeLimit({ free, heading }: { free: FreeLeft; heading: 
       {!more && (
         <section aria-labelledby="plans-heading">
           <h2 id="plans-heading" className="text-2xl font-bold">Want more checks?</h2>
-          <p className="mt-1">Paid plans launch on 1 March.</p>
+          <p className="mt-1">Paid plans launch on {PLANS_LAUNCH}.</p>
           <ul className="mt-3 flex flex-col gap-3">
             {PLANS.map((p) => (
               <li key={p.name} className="rounded-xl border-2 border-neutral-300 p-4">

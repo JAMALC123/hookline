@@ -75,7 +75,7 @@ const mustOk = (r: EngineResult, name: string) => {
 section("drill files");
 const drills = allDrills();
 ok(drills.size === 10, "10 drills load");
-ok([...drills.values()].filter((d) => d.free).map((d) => d.id).sort().join(",") === "hi-mum,parcel-fee", "free drills are hi-mum and parcel-fee");
+ok([...drills.values()].filter((d) => d.free).map((d) => d.id).sort().join(",") === "hi-mum", "the only free drill is hi-mum");
 for (const d of drills.values()) {
   ok(d.debrief.gaveAway.length === 3 && d.debrief.gaveAway.every((g) => g.flags.length > 0 && !g.text.includes("<!--")), `${d.id}: 3 give-aways in debrief, each tied to red flags`);
   ok(!d.body.includes("<!--"), `${d.id}: notes are kept out of the AI's copy`);
@@ -781,7 +781,7 @@ for (const p of [...FREE_PLAYERS, ...PAID_PLAYERS]) {
 }
 for (const d of drills.values()) {
   const names = [...FREE_PLAYERS, ...PAID_PLAYERS].filter((p) => p.drill === d.id).map((p) => p.name);
-  ok(["careful", "plain no", "gullible"].every((n) => names.includes(n)) && (d.free || names.includes("curious")) && new Set(names).size === names.length, `${d.id}: has the basic players, no two alike`, names.join());
+  ok(["careful", "plain no", "gullible"].every((n) => names.includes(n)) && (["hi-mum", "parcel-fee"].includes(d.id) || names.includes("curious")) && new Set(names).size === names.length, `${d.id}: has the basic players, no two alike`, names.join());
 }
 const jobD = getDrill("job-tasks")!;
 const odd1 = (t: string, before = "Hello! I'm Priya from Merrow Media Recruitment", d = jobD, ended = false) => oddities(d, [before, t], 1, ["what about £75?"], ended);
@@ -815,15 +815,34 @@ const post = (obj: unknown, headers: Record<string, string> = {}) =>
 const json = async (r: Response) => (await r.json()) as Record<string, unknown>;
 
 {
-  const { d } = deps();
+  const { d } = deps({ canPlayPaid: () => true });
   const r = await handleSpot(post({ op: "start", drill: "parcel-fee" }), d);
   const b = await json(r);
-  ok(r.status === 200 && b.ok === true && typeof b.state === "string", "start a free drill");
+  ok(r.status === 200 && b.ok === true && typeof b.state === "string", "start a drill");
   ok(r.headers.get("cache-control") === "no-store", "responses are not cached");
-  const lockedRes = await handleSpot(post({ op: "start", drill: "safe-account" }), d);
+  const lockedRes = await handleSpot(post({ op: "start", drill: "parcel-fee" }), deps().d);
   ok(lockedRes.status === 403 && (await json(lockedRes)).error === "locked", "paid drill is locked");
   const unlocked = await handleSpot(post({ op: "start", drill: "safe-account" }), deps({ canPlayPaid: () => true }).d);
   ok(unlocked.status === 200, "paid drill opens when allowed");
+
+  // The free drill can be finished once (lib/spot/free-play.ts).
+  const PLAYED = { cookie: "a=b; hl_spot=1" };
+  const first = await handleSpot(post({ op: "start", drill: "hi-mum" }), deps().d);
+  const firstState = (await json(first)).state;
+  ok(first.status === 200 && !first.headers.has("set-cookie"), "starting the free drill doesn't use it up");
+  const again = await handleSpot(post({ op: "start", drill: "hi-mum" }, PLAYED), deps().d);
+  ok(again.status === 403 && (await json(again)).error === "played", "a finished free drill can't be started again");
+  ok((await handleSpot(post({ op: "start", drill: "hi-mum" }, PLAYED), deps({ canPlayPaid: () => true }).d)).status === 200, "unless every drill is unlocked");
+  ok((await handleSpot(post({ op: "start", drill: "parcel-fee" }, { cookie: "hl_spot=0" }), deps().d)).status === 403 && (await handleSpot(post({ op: "start", drill: "hi-mum" }, { cookie: "xhl_spot=1; hl_spot=10" }), deps().d)).status === 200, "only our own cookie counts");
+  const blockedFirst = await handleSpot(post({ op: "leave", state: firstState }), deps().d);
+  ok(blockedFirst.status === 200 && !blockedFirst.headers.has("set-cookie"), "blocking before a reply doesn't use up the free play");
+  const chat = await handleSpot(post({ op: "reply", state: firstState, text: "who is this" }), deps({ create: fakeCreate([{ messages: [{ sender: "main", text: "lol you know who it is" }] }]).create }).d);
+  ok(chat.status === 200 && !chat.headers.has("set-cookie"), "nor does a reply");
+  const chatState = (await json(chat)).state;
+  const ended = await handleSpot(post({ op: "leave", state: chatState }, PLAYED), deps().d);
+  ok(ended.status === 200 && /^hl_spot=1; Path=\/; Max-Age=\d+; HttpOnly; SameSite=Lax/.test(ended.headers.get("set-cookie") ?? ""), "finishing it does, and a game already open can still be finished");
+  const stopped = await handleSpot(post({ op: "reply", state: chatState, text: "my card is 4111 1111 1111 1111" }), deps().d);
+  ok(((await json(stopped)).result as { outcome?: string })?.outcome === "stopped" && !stopped.headers.has("set-cookie"), "a game we stopped doesn't use it up");
   ok((await handleSpot(post({ op: "start", drill: "parcel-fee" }, { origin: "https://evil.example" }), d)).status === 403, "other websites refused");
   ok((await handleSpot(post({ op: "start", drill: "parcel-fee", extra: 1 }), d)).status === 400, "unknown fields refused");
   ok((await handleSpot(post({ op: "start", drill: "hi-mum", setup: {} }), d)).status === 400, "there is nothing to set up");
@@ -872,7 +891,7 @@ const json = async (r: Response) => (await r.json()) as Record<string, unknown>;
   await handleSpot(post({ op: "reply", state: st0, text: "hi" }), d5);
   const capped = await handleSpot(post({ op: "reply", state: st0, text: "hi again" }), d5);
   ok(capped.status === 503 && f15.left() === 0, "service-wide daily AI cap stops replies (and their cost)");
-  const startUnderAiCap = await handleSpot(post({ op: "start", drill: "parcel-fee" }), d5);
+  const startUnderAiCap = await handleSpot(post({ op: "start", drill: "hi-mum" }), d5);
   ok(startUnderAiCap.status === 200, "starting a drill doesn't use the AI allowance");
 
   // Timeout: route answers "send again" and aborts the call
@@ -885,7 +904,7 @@ const json = async (r: Response) => (await r.json()) as Record<string, unknown>;
 
   const list = await handleSpotList(false);
   const lb = (await list.json()) as { drills: { id: string; locked: boolean }[] };
-  ok(lb.drills.length === 10 && lb.drills.filter((x) => !x.locked).map((x) => x.id).sort().join() === "hi-mum,parcel-fee", "drill list: only the free two unlocked");
+  ok(lb.drills.length === 10 && lb.drills.filter((x) => !x.locked).map((x) => x.id).sort().join() === "hi-mum", "drill list: only the free one unlocked");
 }
 
 // ---------- 8. Prompt file ----------

@@ -9,7 +9,7 @@ const DIR = "scenarios";
 const SCAM_TYPES: string[] = JSON.parse(readFileSync("lib/scam-types.json", "utf8"));
 const CHANNELS = ["text", "chat", "call"];
 const DIFFICULTIES = ["easy", "medium", "hard"];
-const FREE_DRILLS = 2;
+const FREE_DRILLS = 1;
 const SECTIONS = [
   "Summary",
   "Persona",
