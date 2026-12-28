@@ -15,6 +15,7 @@
     "lookup:live": "tsx --env-file=.env.local scripts/lookup-live.ts",
     "check:prompt": "tsx scripts/check-prompt.ts",
     "check:live": "tsx --env-file=.env.local scripts/check-live.ts",
+    "compare:speed": "tsx --env-file-if-exists=.env.local scripts/compare-speed.ts",
     "check:route": "tsx scripts/check-route.ts",
     "eval": "tsx --env-file-if-exists=.env.local scripts/eval.ts",
     "check:eval": "tsx scripts/check-eval.ts",
