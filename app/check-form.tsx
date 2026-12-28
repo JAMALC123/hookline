@@ -33,7 +33,7 @@ import { shrinkImage } from "@/lib/shrink-image";
 import FreeLimit, { SignUpButton } from "./free-limit";
 import WasThisRight from "./was-this-right";
 
-type Ok = { ok: true; id: string; kind: "text" | "screenshot"; verdict: Verdict; transcript?: string; checksLeftThisHour: number; free?: FreeLeft };
+type Ok = { ok: true; id?: string; kind: "text" | "screenshot"; verdict: Verdict; transcript?: string; checksLeftThisHour: number; free?: FreeLeft };
 type Fail = { ok: false; error: string; message: string; free?: FreeLeft };
 
 type State =
@@ -350,7 +350,7 @@ function Result({ result, message, heading, onAgain }: { result: Ok; message: st
         </button>
       </div>
 
-      <WasThisRight id={result.id} />
+      {result.id && <WasThisRight id={result.id} />}
 
       {result.free && <p className="font-semibold">{freeLeftText(result.free)}</p>}
       {result.free?.left === 0 && result.free.withAccount && <SignUpButton />}

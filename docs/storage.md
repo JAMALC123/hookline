@@ -47,7 +47,7 @@ Still true outside our database, for the privacy policy (Phase 7): the message i
 
 ## Environment variables
 
-No new ones. Production already has `NEXT_PUBLIC_SUPABASE_URL` and `SUPABASE_SECRET_KEY`. Without them nothing is saved and the log says `"skipped":"not_configured"`.
+No new ones. Production already has `NEXT_PUBLIC_SUPABASE_URL` and `SUPABASE_SECRET_KEY`. Without them nothing is saved, and "Was this right?" isn't shown.
 
 ### Preview deployments (Vercel, carry-over)
 

@@ -30,6 +30,7 @@ Known limits:
 
 ## Votes
 
+- Previews and local copies don't save checks (docs/storage.md), so the question isn't shown there. Test votes on the live site.
 - The verdict comes back with the check's random id. A vote is that id plus yes or no. No account, name or address is saved.
 - Each question closes once it's answered and leaves one thank-you line, so a vote can't be changed on the page. After "Yes, you can" a small "Undo" takes the permission back.
 - Votes are deleted with the check, within 30 days.

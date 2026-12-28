@@ -268,6 +268,8 @@ async function main() {
     const rec = saved[0];
     const logId = JSON.parse(r.logs[0]).id;
     ok(rec?.check.id === logId, "save: row id matches the log line id");
+    ok(r.body.id === logId, "save: the id comes back, so the person can vote");
+    ok(!("id" in (await call(postJson({ text: "hi" }))).body), "save: nothing saved means no id, so the page doesn't ask for a vote");
     ok(rec?.check.message_text.includes(CANARY) && rec.check.sender === "Royal Post" && rec.check.kind === "text", "save: raw message goes to checks");
     ok(!JSON.stringify(rec?.pattern).includes(CANARY) && !JSON.stringify(rec?.pattern).includes("Royal Post"), "save: pattern has no message text or sender");
     ok(rec?.pattern.scam_type === "parcel" && rec.pattern.domains[0] === "evil.shop" && /^\d{4}-\d{2}-\d{2}$/.test(rec.pattern.day), "save: pattern has type, domains, date only");
