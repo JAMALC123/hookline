@@ -240,6 +240,7 @@ async function main() {
   ok(allowanceText({ signUpsOpen: true, perMonth: 1, withoutAccount: 1 }) === "Your first check is free, no account needed. After that, a free account gives you 1 free check a month.", "words: form, sign-ups open");
   const screen = readFileSync("app/free-limit.tsx", "utf8");
   ok(screen.indexOf("Do this now") > 0 && screen.indexOf("Do this now") < screen.indexOf("Want more checks?"), "screen: what to do comes before the plans");
+  ok(screen.indexOf('href="/scammed"') > 0 && screen.indexOf('href="/scammed"') < screen.indexOf("Want more checks?"), "screen: links to the worst-day guides, before the plans");
   ok(!/\bsafe\b/i.test(screen), 'screen: never says "safe"');
 
   console.log(`\n${passed} passed, ${failed} failed`);
