@@ -8,8 +8,8 @@ import { LEVEL_COPY, allowanceText, type Level } from "@/lib/check-ui";
 import CheckForm, { LevelIcon } from "./check-form";
 import Chat from "./home/chat";
 import Story from "./home/story";
-import Street from "./home/street";
-import "./home/home.css";
+import { FootBar, SiteHeader } from "./site";
+import Street from "./street";
 
 export const metadata: Metadata = { title: `${BRAND}: is this message a scam?` };
 
@@ -22,14 +22,7 @@ const ANSWERS: { level: Level; look: string }[] = [
 export default function Home() {
   return (
     <div className="home">
-      <header className="home-header">
-        <Link href="/scammed" className="home-help">Been scammed? Get help now</Link>
-        <p className="home-name">{BRAND}</p>
-        <nav aria-label="Main">
-          <Link href="/spot-the-scam" className="home-link home-wide">Spot the Scam</Link>
-          <Link href="/account" className="home-link">Your account</Link>
-        </nav>
-      </header>
+      <SiteHeader />
 
       <main>
         <div className="hero">
@@ -103,23 +96,14 @@ export default function Home() {
               </div>
               <div className="flex flex-col items-start gap-4">
                 <p className="text-xl">If money or bank details are involved, start with your bank. Call <a href="tel:159" className="font-bold underline underline-offset-4">159</a>, or the number on the back of your card.</p>
-                <Link href="/scammed" className="btn-dark">Show me what to do</Link>
+                <Link href="/scammed" className="btn-primary">Show me what to do</Link>
               </div>
             </div>
           </section>
 
           <footer className="home-foot">
             <Street time="morning" />
-            <div className="home-foot-bar">
-              <div className="home-wrap">
-                <p className="home-name">{BRAND}</p>
-                <nav aria-label="Footer">
-                  <Link href="/spot-the-scam" className="home-link">Spot the Scam</Link>
-                  <Link href="/scammed" className="home-link">Been scammed?</Link>
-                  <Link href="/account" className="home-link">Your account</Link>
-                </nav>
-              </div>
-            </div>
+            <FootBar />
           </footer>
         </div>
       </main>

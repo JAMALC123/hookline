@@ -1,7 +1,7 @@
 "use client";
 import { useState } from "react";
 import { forgetProgress } from "@/lib/spot/progress";
-import { ErrorBox } from "./frame";
+import { ErrorBox } from "./error-box";
 import { post } from "./post";
 
 export default function SignOutButton() {

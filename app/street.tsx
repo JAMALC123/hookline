@@ -1,5 +1,5 @@
 // The street on the front page: a British terrace at dusk under the checker, and the same street by morning at the end.
-// Drawn in code (no image to download). Purely decorative, so it's hidden from screen readers. Colours are in home.css.
+// Drawn in code (no image to download). Purely decorative, so it's hidden from screen readers. Colours are in look.css.
 
 const HOUSES = 16;
 const W = 150; // one house, in drawing units

@@ -1,4 +1,4 @@
-// The Spot the Scam menu (plan step 3.4): pick a drill. No AI. Only the list waits for the cookie that says the free drill is finished.
+// The Spot the Scam menu (plan step 3.4): pick a drill. No AI. Only the last details wait for the cookie that says the free drill is finished.
 import type { Metadata } from "next";
 import { cookies } from "next/headers";
 import Link from "next/link";
@@ -8,7 +8,7 @@ import { canPlayPaid } from "@/lib/spot/access";
 import { playedFree } from "@/lib/spot/free-play";
 import { allDrills, type Drill } from "@/lib/spot/scenario";
 import { CHANNEL_LABEL, DIFFICULTY_LABEL, EMOJI, TEASER } from "@/lib/spot/ui";
-import Shell from "./shell";
+import { FootBar, SiteHeader } from "../site";
 import Unlock from "./unlock";
 
 export const metadata: Metadata = {
@@ -26,82 +26,65 @@ function menuOrder(): { open: Drill[]; locked: Drill[] } {
 }
 
 export default function SpotTheScamMenu() {
+  // Most visitors haven't played yet, so that page shows while the cookie is read.
   return (
-    <Shell>
-      <div className="spot-hero">
-        <h1 className="text-3xl font-bold leading-tight">Spot the Scam</h1>
-        <p className="mt-2 text-xl font-semibold text-amber-200">Go head to head with an AI scammer.</p>
-        <p className="mt-1">It messages your practice phone and reacts to everything you type. Learn the tricks here, before someone tries them on you.</p>
-      </div>
-
-      {/* Most visitors haven't played yet, so that list shows while the cookie is read. */}
-      <Suspense fallback={<Drills played={false} />}>
-        <DrillsForPlayer />
-      </Suspense>
-    </Shell>
+    <>
+      <SiteHeader />
+      <main className="flex-1 text-indigo-950 bg-linear-to-b from-violet-100 to-white pb-16">
+        <Suspense fallback={<Menu played={false} />}>
+          <MenuForPlayer />
+        </Suspense>
+      </main>
+      <FootBar />
+    </>
   );
 }
 
-async function DrillsForPlayer() {
-  return <Drills played={!canPlayPaid() && playedFree((await cookies()).toString())} />;
+async function MenuForPlayer() {
+  return <Menu played={!canPlayPaid() && playedFree((await cookies()).toString())} />;
 }
 
-function Drills({ played }: { played: boolean }) {
+function Menu({ played }: { played: boolean }) {
   const menu = menuOrder();
-  const open = played ? [] : menu.open;
+  const [first, ...open] = played ? [] : menu.open;
   const locked = played ? [...menu.open, ...menu.locked] : menu.locked;
   return (
     <>
-      {played && (
-        <div className="mt-8">
-          <Unlock title="You've finished your free drill" />
+      <div className="menu-hero">
+        <div className="home-wrap grid items-center gap-10 lg:grid-cols-[1.1fr_1fr] lg:gap-16">
+          <div>
+            <h1>Spot the Scam</h1>
+            <p className="mt-5 text-2xl font-bold">Go head to head with an AI scammer.</p>
+            <p className="mt-2 max-w-lg text-xl">It messages your practice phone and reacts to everything you type. Learn the tricks here, before someone tries them on you.</p>
+          </div>
+          {first ? <FirstDrill drill={first} free={locked.length > 0} /> : <Unlock title="You've finished your free drill" />}
         </div>
-      )}
+      </div>
 
       {open.length > 0 && (
-        <>
-          <h2 className="mt-8 text-2xl font-bold">{locked.length ? "Your free drill" : "Pick a drill"}</h2>
-      <ul className="mt-3 flex flex-col gap-4">
-        {open.map((d) => (
-          <li key={d.id}>
-            <Link
-              href={`/spot-the-scam/${d.id}`}
-              className="flex items-center gap-3 rounded-2xl bg-white p-4 shadow-md shadow-indigo-950/10 outline-none hover:bg-indigo-50 focus-visible:ring-4 focus-visible:ring-blue-400 focus-visible:ring-offset-2"
-            >
-              <span aria-hidden="true" className="flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl bg-indigo-100 text-4xl leading-none">{EMOJI[d.id]}</span>
-              <span className="flex-1">
-                <span className="block text-xl font-bold text-indigo-900">{d.title}</span>
-                <span className="mt-1 block">{TEASER[d.id]}</span>
-                <span className="mt-1 block text-neutral-700">
-                  {CHANNEL_LABEL[d.channel]} · {DIFFICULTY_LABEL[d.difficulty]}
-                </span>
-              </span>
-              <svg width="28" height="28" viewBox="0 0 28 28" aria-hidden="true" className="shrink-0 text-violet-700">
-                <path d="M10 5l9 9-9 9" fill="none" stroke="currentColor" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round" />
-              </svg>
-            </Link>
-          </li>
-        ))}
-      </ul>
-        </>
+        <section aria-labelledby="open-heading" className="home-wrap pt-12">
+          <h2 id="open-heading" className="home-h2">Pick a drill</h2>
+          <ul className={GRID}>
+            {open.map((d) => (
+              <li key={d.id}>
+                <Link href={`/spot-the-scam/${d.id}`} className={`${CARD} hover:bg-indigo-50 focus-visible:ring-4 focus-visible:ring-blue-400 focus-visible:ring-offset-2`}>
+                  <DrillWords drill={d} />
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
       )}
 
       {locked.length > 0 && (
-        <section aria-labelledby="more-heading" className="mt-10">
-          <h2 id="more-heading" className="text-2xl font-bold">{played ? `All ${locked.length} drills` : `${locked.length} more drills`}</h2>
-          {!played && <p className="mt-1">These come with the paid plans, which launch on {PLANS_LAUNCH}.</p>}
-          <ul className="mt-3 divide-y-2 divide-neutral-200 rounded-2xl bg-white shadow-md shadow-indigo-950/10">
+        <section aria-labelledby="more-heading" className="home-wrap pt-12">
+          <h2 id="more-heading" className="home-h2">{played ? `All ${locked.length} drills` : `${locked.length} more drills`}</h2>
+          {!played && <p className="home-lead">These come with the paid plans, which launch on {PLANS_LAUNCH}.</p>}
+          <ul className={GRID}>
             {locked.map((d) => (
-              <li key={d.id} className="flex items-center gap-4 p-4">
-                <span aria-hidden="true" className="shrink-0 text-3xl leading-none">{EMOJI[d.id]}</span>
-                <span className="flex-1">
-                  <span className="block font-semibold">{d.title}</span>
-                  <span className="block text-neutral-700">{TEASER[d.id]}</span>
-                </span>
-                <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" className="shrink-0 text-neutral-600">
-                  <rect x="4" y="10" width="16" height="11" rx="2.5" fill="currentColor" />
-                  <path d="M8 10V7a4 4 0 0 1 8 0v3" fill="none" stroke="currentColor" strokeWidth="2.5" />
-                </svg>
+              <li key={d.id} className={CARD}>
+                <DrillWords drill={d} />
+                <Padlock />
                 <span className="sr-only">{d.free ? "Finished" : "Locked"}</span>
               </li>
             ))}
@@ -109,5 +92,46 @@ function Drills({ played }: { played: boolean }) {
         </section>
       )}
     </>
+  );
+}
+
+const GRID = "mt-6 grid gap-4 md:grid-cols-2 xl:grid-cols-3";
+const CARD = "flex h-full items-start gap-4 rounded-3xl bg-white p-5 text-indigo-950 shadow-md shadow-indigo-950/10 outline-none";
+
+/** The one to play now, large, with the only yellow button on the page. */
+function FirstDrill({ drill, free }: { drill: Drill; free: boolean }) {
+  return (
+    <section aria-labelledby="first-heading" className="check-card">
+      <p className="font-bold text-violet-800">{free ? "Your free drill" : "Start here"}</p>
+      <div className="mt-3 flex items-center gap-5">
+        <span aria-hidden="true" className="text-6xl leading-none">{EMOJI[drill.id]}</span>
+        <h2 id="first-heading" className="text-3xl font-extrabold leading-tight">{drill.title}</h2>
+      </div>
+      <p className="mt-4 text-xl">{TEASER[drill.id]}</p>
+      <p className="mt-1 text-neutral-700">{CHANNEL_LABEL[drill.channel]} · {DIFFICULTY_LABEL[drill.difficulty]}</p>
+      <Link href={`/spot-the-scam/${drill.id}`} className="btn-go mt-6 w-full">Play now</Link>
+    </section>
+  );
+}
+
+function DrillWords({ drill }: { drill: Drill }) {
+  return (
+    <>
+      <span aria-hidden="true" className="shrink-0 text-4xl leading-none">{EMOJI[drill.id]}</span>
+      <span className="flex-1">
+        <span className="block text-xl font-bold leading-snug">{drill.title}</span>
+        <span className="mt-1 block">{TEASER[drill.id]}</span>
+        <span className="mt-1 block text-neutral-700">{CHANNEL_LABEL[drill.channel]} · {DIFFICULTY_LABEL[drill.difficulty]}</span>
+      </span>
+    </>
+  );
+}
+
+function Padlock() {
+  return (
+    <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" className="shrink-0 text-neutral-600">
+      <rect x="4" y="10" width="16" height="11" rx="2.5" fill="currentColor" />
+      <path d="M8 10V7a4 4 0 0 1 8 0v3" fill="none" stroke="currentColor" strokeWidth="2.5" />
+    </svg>
   );
 }

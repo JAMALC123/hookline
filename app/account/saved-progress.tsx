@@ -19,7 +19,7 @@ export default function SavedProgress() {
   if (!got?.progress) return null;
   const days = currentDays(got.progress);
   return (
-    <div className="rounded-xl border-2 border-neutral-300 p-4">
+    <div className="rounded-2xl bg-indigo-50 p-4">
       <p className="text-neutral-700">Spot the Scam</p>
       <p className="text-xl font-bold">
         {got.progress.beaten.length} of {DRILLS} drills beaten

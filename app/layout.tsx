@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Atkinson_Hyperlegible_Next } from "next/font/google";
 import "./globals.css";
+import "./look.css";
 
 // Made for people with low vision: letters that scammers swap, like l, I and 1, look clearly different.
 // Next.js downloads it when it builds the site, so visitors' browsers never contact Google.

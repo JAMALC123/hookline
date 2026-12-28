@@ -8,6 +8,7 @@ import { Fragment, useEffect, useId, useLayoutEffect, useRef, useState } from "r
 import { charCount } from "@/lib/check-ui";
 import type { DrillChannel } from "@/lib/spot/scenario";
 import { overText, REPLY_MAX, splitLinks, TAP_LINK } from "@/lib/spot/ui";
+import Street from "../street";
 import type { Line, PlayerDrill, PlayState, Thread } from "./drill-player";
 
 // ---------- The frame ----------
@@ -39,10 +40,11 @@ export function PhoneFrame({ children }: { children: React.ReactNode }) {
     };
   }, []);
   return (
-    <div className="framed:flex framed:min-h-dvh framed:items-center framed:justify-center framed:bg-linear-to-br framed:from-indigo-100 framed:to-violet-200 framed:py-6">
+    <div className="framed:flex framed:min-h-dvh framed:items-center framed:justify-center framed:relative framed:bg-linear-to-b framed:from-[#1d1a63] framed:via-[#7a47b4] framed:to-[#ffb48f] framed:py-6">
+      <div className="absolute inset-x-0 bottom-0 hidden framed:block"><Street time="dusk" /></div>
       <div
         ref={box}
-        className="fixed inset-x-0 top-0 flex h-dvh flex-col overflow-hidden bg-white framed:static framed:h-[min(46rem,calc(100dvh-3rem))] framed:w-[24rem] framed:rounded-[2.5rem] framed:border-[10px] framed:border-neutral-900 framed:shadow-2xl"
+        className="fixed inset-x-0 top-0 flex h-dvh flex-col overflow-hidden bg-white framed:relative framed:h-[min(46rem,calc(100dvh-3rem))] framed:w-[24rem] framed:rounded-[2.5rem] framed:border-[10px] framed:border-neutral-900 framed:shadow-2xl"
       >
         {children}
       </div>

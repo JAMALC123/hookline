@@ -1,6 +1,8 @@
 # How the site looks, and why
 
-Started 26 Dec 2026 with the front page. Other pages follow once Jamal has agreed the direction.
+Agreed with Jamal on 28 Dec 2026, front page first.
+
+**Where things are:** `app/look.css` holds the look, `app/site.tsx` the top, bottom and page frames, `app/street.tsx` the houses. `Scene` is one card on the street (signing in, starting a drill). `Calm` is for the help guides: white and peach, no street, nothing moves. A new page should use one of them.
 
 **The idea:** a British street at dusk, when the message arrives. The checker is the brightest thing in it. Scroll down through the night, see how a scam is taken apart, and come out the next morning.
 
@@ -11,7 +13,7 @@ Started 26 Dec 2026 with the front page. Other pages follow once Jamal has agree
 - Results, "no free checks left" and the worst-day guides stay plain. Results switch the scene off (`data-calm`), and the only movement is the marks being drawn once on the message (docs/check-page.md).
 - Text is on the page from the start. Movement never hides it until you scroll, and never changes how scrolling works. The chat beside Spot the Scam is the one exception: it plays once, and is an illustration.
 - "Reduce motion" on the person's device switches every movement off.
-- Text is at least 18px, buttons at least 56px tall, contrast at least 4.5:1.
+- The main text is at least 18px, buttons at least 56px tall, contrast at least 4.5:1.
 - No invented reviews, numbers or badges. Example messages use invented companies and `.example` addresses.
 - The video training section says "coming soon", with no price, link or sign-up, until the course exists. Accuracy is never given as a number we haven't measured.
 - The name is in `lib/brand.ts`. There's no logo until step 7.7.

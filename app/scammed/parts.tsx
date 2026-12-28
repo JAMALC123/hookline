@@ -2,7 +2,7 @@
 import NextLink from "next/link";
 import { splitNumbers, type Link } from "@/lib/worst-day";
 
-const link = "font-bold text-blue-900 underline underline-offset-4";
+const link = "font-bold text-indigo-900 underline underline-offset-4";
 
 /** Our own fixed text, with the real helplines ready to tap. */
 export function Words({ text }: { text: string }) {
@@ -18,7 +18,7 @@ export function GuideLink({ to }: { to: Link }) {
 /** The first thing on every page. 159 works from any UK phone; the card number is there for everyone else. */
 export function CallBank() {
   return (
-    <div className="mt-5">
+    <div className="rounded-3xl bg-white p-5 sm:p-6">
       <a href="tel:159" className="btn-primary min-h-16 w-full text-xl">Call your bank now: 159</a>
       <p className="mt-3">159 connects you to most UK banks. Not working? Ring the number on the back of your card.</p>
       <p className="mt-1"><Words text="In danger right now? Call 999." /></p>

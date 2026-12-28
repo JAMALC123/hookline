@@ -203,7 +203,7 @@ export default function CheckForm({ allowance }: { allowance: string }) {
 
       <div className="flex flex-col gap-4 sm:flex-row">
         {!image && (
-          <button type="button" className="btn-shot sm:flex-auto" onClick={() => fileInput.current?.click()} disabled={preparing}>
+          <button type="button" className="btn-secondary sm:flex-auto" onClick={() => fileInput.current?.click()} disabled={preparing}>
             {preparing ? "Getting your screenshot ready…" : "Add a screenshot"}
           </button>
         )}

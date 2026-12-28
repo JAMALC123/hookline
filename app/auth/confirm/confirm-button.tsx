@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useState } from "react";
-import { ErrorBox } from "@/app/account/frame";
+import { ErrorBox } from "@/app/account/error-box";
 import { post } from "@/app/account/post";
 
 /** Errors a second tap can't fix: the person needs a new link. */
@@ -30,7 +30,7 @@ export default function ConfirmButton() {
       <div className="flex flex-col gap-5">
         <h1 className="text-3xl font-bold leading-tight">This link doesn&apos;t work any more</h1>
         <p role={failed ? "alert" : undefined}>{failed?.error ?? "Sign-in links work once and run out after an hour. Ask for a new one."}</p>
-        <Link href="/account" className="btn-primary w-full">Get a new link</Link>
+        <Link href="/account" className="btn-go w-full">Get a new link</Link>
       </div>
     );
   }
@@ -40,7 +40,7 @@ export default function ConfirmButton() {
       <h1 className="text-3xl font-bold leading-tight">One last tap</h1>
       <p>Press the button to sign in to Hookline on this device.</p>
       {failed && <ErrorBox>{failed.error}</ErrorBox>}
-      <button type="button" className="btn-primary w-full" onClick={signIn} disabled={busy}>
+      <button type="button" className="btn-go w-full" onClick={signIn} disabled={busy}>
         {busy ? "Signing you in…" : "Sign in"}
       </button>
       <p className="text-neutral-700">Didn&apos;t ask to sign in? Close this page. Nothing will happen.</p>

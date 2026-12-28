@@ -52,9 +52,9 @@ export default function FreeLimit({ free, heading }: { free: FreeLeft; heading: 
         <section aria-labelledby="plans-heading">
           <h2 id="plans-heading" className="text-2xl font-bold">Want more checks?</h2>
           <p className="mt-1">Paid plans launch on {PLANS_LAUNCH}.</p>
-          <ul className="mt-3 flex flex-col gap-3">
+          <ul className="mt-3 grid gap-4 sm:grid-cols-2">
             {PLANS.map((p) => (
-              <li key={p.name} className="rounded-xl border-2 border-neutral-300 p-4">
+              <li key={p.name} className="rounded-2xl bg-indigo-50 p-5">
                 <p className="text-xl font-bold">{p.name}</p>
                 <p className="font-semibold">{p.price}</p>
                 <p className="mt-1">{p.what}</p>
