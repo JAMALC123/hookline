@@ -13,6 +13,7 @@ Started 26 Dec 2026 with the front page. Other pages follow once Jamal has agree
 - "Reduce motion" on the person's device switches every movement off.
 - Text is at least 18px, buttons at least 56px tall, contrast at least 4.5:1.
 - No invented reviews, numbers or badges. Example messages use invented companies and `.example` addresses.
+- The video training section says "coming soon", with no price, link or sign-up, until the course exists. Accuracy is never given as a number we haven't measured.
 - The name is in `lib/brand.ts`. There's no logo until step 7.7.
 - Pictures are drawn in code, so there's nothing heavy to download on a phone.
 

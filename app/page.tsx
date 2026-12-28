@@ -49,8 +49,8 @@ export default function Home() {
 
           <section className="answers" aria-labelledby="answers">
             <div className="home-wrap">
-              <h2 id="answers" className="home-h2">One of three answers</h2>
-              <p className="home-lead">We never promise that a message is genuine. Even with no red flags, we&apos;ll tell you how to make sure.</p>
+              <h2 id="answers" className="home-h2">A clear answer in seconds</h2>
+              <p className="home-lead">See what we found, why it matters and what to do next. Then learn to spot the next one yourself.</p>
             </div>
             <ul>
               {ANSWERS.map(({ level, look }) => (
@@ -67,10 +67,30 @@ export default function Home() {
             <div className="home-wrap">
               <div>
                 <h2 id="spot" className="home-h2">Could you spot one yourself?</h2>
-                <p className="home-lead">Chat with an AI scammer on a practice phone. It reacts to everything you type. Two drills are free, and each takes about 3 minutes.</p>
+                <p className="home-lead">Chat with an AI scammer on a practice phone. It reacts to everything you type. Your first drill is free and takes about 3 minutes.</p>
                 <Link href="/spot-the-scam" className="btn-go mt-8">Play Spot the Scam<Arrow /></Link>
               </div>
               <Chat />
+            </div>
+          </section>
+
+          {/* The video course isn't made yet, so there is no price, link or sign-up here. */}
+          <section className="home-learn" aria-labelledby="learn">
+            <div className="home-wrap">
+              <div className="lesson" aria-hidden="true">
+                <p className="lesson-text">Claim your refund <span className="story-mark">before 6pm today</span></p>
+                <p className="lesson-note">Why the hurry?</p>
+              </div>
+              <div>
+                <h2 id="learn" className="home-h2">Make it second nature</h2>
+                <p className="home-lead">Short training videos from an ethical hacker. Learn how scammers think, and what to look for in the first few seconds:</p>
+                <ul>
+                  <li>Words that rush you</li>
+                  <li>Links that aren&apos;t what they seem</li>
+                  <li>Money you weren&apos;t expecting</li>
+                </ul>
+                <p className="home-soon">Video training: coming soon</p>
+              </div>
             </div>
           </section>
 
