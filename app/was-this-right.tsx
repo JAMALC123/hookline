@@ -1,5 +1,5 @@
 "use client";
-// Under every verdict (plan step 4.6): "Was this right?", then "Can we use this message?".
+// Under every verdict (plan step 4.6): "Was this right?", then "Can we save this message?".
 // Each sends the check's id and yes or no, nothing else. Not answering keeps nothing.
 import { useState } from "react";
 import { FEEDBACK_COPY, KEEP_COPY } from "@/lib/check-ui";

@@ -127,8 +127,8 @@ export const FEEDBACK_COPY = {
 
 /** Asked after "Was this right?". Nothing is kept unless they say yes. Promise only what we do: the AI doesn't learn by itself. */
 export const KEEP_COPY = {
-  question: "Can we use this message to improve our scam checker?",
-  detail: "If you say yes, we'll remove personal details and keep a copy to test it with. We delete the original after 30 days.",
+  question: "Help protect other people from scams",
+  detail: "Can we save this message to help our checker get better at spotting scam patterns? If you say yes, we'll remove personal details first. We delete the original after 30 days.",
   yes: "Thank you. We may keep a copy with personal details removed.",
   no: "That's fine. We won't keep a copy. We delete the message after 30 days.",
   failed: "That didn't send, so your answer hasn't been saved. You can try again.",

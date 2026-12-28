@@ -39,7 +39,7 @@ Known limits:
 
 Messages go after 30 days. The test set is kept for good, in git. So a copy is kept **only if the person said yes**, and never the message itself (decided 28 Dec 2026).
 
-After "Was this right?", the person is asked "Can we use this message to improve our scam checker?". No answer means no. Changing to "No thanks" counts as no. Without a yes, `/admin` shows no "Add to test set" button and the server refuses. The answer is deleted with the check.
+After "Was this right?", the person is asked "Can we save this message to help our checker get better at spotting scam patterns?". No answer means no. Changing to "No thanks" counts as no. Without a yes, `/admin` shows no "Add to test set" button and the server refuses. The answer is deleted with the check.
 
 Then, for you:
 
