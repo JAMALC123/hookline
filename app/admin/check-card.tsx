@@ -1,5 +1,5 @@
 // One check on the admin page: what was sent, what Hookline said, and what the person thought of it.
-import type { AdminCheck } from "@/lib/admin";
+import { mayKeep, type AdminCheck } from "@/lib/admin";
 import { LEVEL_COPY, SCAM_TYPE_LABEL } from "@/lib/check-ui";
 import { cleanMessage } from "@/lib/clean-message";
 import AddToTestSet from "./add-to-test-set";
@@ -34,7 +34,11 @@ export default function CheckCard({ check: c }: { check: AdminCheck }) {
           </ul>
         </details>
       )}
-      <AddToTestSet cleaned={cleanMessage(c.message_text)} guess={v.scam_type} />
+      {mayKeep(c.check_permission) ? (
+        <AddToTestSet id={c.id} cleaned={cleanMessage(c.message_text)} guess={v.scam_type} />
+      ) : (
+        <p className="mt-3 text-neutral-700">No permission to keep a copy.</p>
+      )}
     </article>
   );
 }

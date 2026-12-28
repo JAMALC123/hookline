@@ -21,7 +21,7 @@ Never kept anywhere: the screenshot image, IP address, rate-limit key, user id, 
 6. **Saving never gets in the way of the verdict.** It runs after the answer is sent (`after()` in Next.js). If Supabase is down, the person still gets their verdict, and the log says `"evt":"store","ok":false` with a Postgres error code only.
 7. **Nothing raw in logs.** Supabase error messages can quote the row ("Failing row contains ..."), so we log the error code only. Our code caps every field below the database limits, so those errors shouldn't happen anyway.
 8. **A payer never sees a family member's checks.** Checks have no user id today. When accounts arrive (Phase 4), the only other read policy allowed on `checks` is `user_id = auth.uid()`. Never one that goes through family membership. The table comment says so too.
-9. **The Check page tells people.** One line under the heading says we keep the message for up to 30 days and may read it, that a copy with personal details taken out may be kept for testing, and asks them not to paste passwords or card numbers.
+9. **The Check page tells people.** One line under the heading says we keep the message for up to 30 days and may read it, and asks them not to paste passwords or card numbers.
 
 Still true outside our database, for the privacy policy (Phase 7): the message is also sent to Anthropic for the check, and Supabase keeps backups for a while (how long depends on the plan: check before writing the policy). Deleted rows disappear from backups once those expire.
 

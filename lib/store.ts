@@ -157,9 +157,12 @@ export async function saveCheck(rec: StoredCheck, sb: SupabaseClient | null = ge
   }
 }
 
-/** Add a "Was this right?" vote (step 4.6). Gives back null, or an error code: never the database's message. */
-export async function saveFeedback(checkId: string, wasRight: boolean, sb: SupabaseClient | null = getClient()): Promise<string | null> {
+/** Add an answer from under a verdict (step 4.6). Gives back null, or an error code: never the database's message. */
+export async function saveFeedback(checkId: string, question: "right" | "keep", yes: boolean, sb: SupabaseClient | null = getClient()): Promise<string | null> {
   if (!sb) return "not_configured";
-  const { error } = await sb.from("check_feedback").insert({ check_id: checkId, was_right: wasRight });
+  const { error } =
+    question === "right"
+      ? await sb.from("check_feedback").insert({ check_id: checkId, was_right: yes })
+      : await sb.from("check_permission").insert({ check_id: checkId, may_keep: yes });
   return error ? String(error.code || "unknown") : null;
 }

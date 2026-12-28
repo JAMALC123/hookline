@@ -3,9 +3,9 @@
 import { readdirSync, readFileSync } from "node:fs";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { parse as parseCsv } from "csv-parse/sync";
-import { isAdmin, pageStart } from "../lib/admin";
+import { isAdmin, mayKeep, mayKeepCheck, pageStart } from "../lib/admin";
 import { handleTestSet, type NewTestRow } from "../lib/admin-api";
-import { FEEDBACK_COPY, KEEP_NOTE } from "../lib/check-ui";
+import { FEEDBACK_COPY, KEEP_COPY, KEEP_NOTE } from "../lib/check-ui";
 import { cleanMessage, toCsv } from "../lib/clean-message";
 import { handleFeedback } from "../lib/feedback-api";
 import { memoryLimiter, type Limiter } from "../lib/ratelimit";
@@ -32,32 +32,36 @@ const post = (body: unknown, headers: Record<string, string> = {}) =>
   });
 
 async function vote(req: Request, code: string | null = null, limiter = allow) {
-  const saved: [string, boolean][] = [];
+  const saved: [string, string, boolean][] = [];
   const logs: string[] = [];
-  const res = await handleFeedback(req, { limiter, save: async (id, right) => (saved.push([id, right]), code), log: (l) => logs.push(JSON.stringify(l)) });
+  const res = await handleFeedback(req, { limiter, save: async (id, question, yes) => (saved.push([id, question, yes]), code), log: (l) => logs.push(JSON.stringify(l)) });
   return { status: res.status, saved, logs: logs.join("\n") };
 }
 
-async function admin(req: Request, over: { admin?: boolean; limiter?: Limiter; code?: string } = {}) {
+async function admin(req: Request, over: { admin?: boolean; keep?: boolean; limiter?: Limiter; code?: string } = {}) {
   const added: NewTestRow[] = [];
+  const asked: string[] = [];
   const removed: string[] = [];
   const logs: string[] = [];
   const res = await handleTestSet(req, {
     limiter: over.limiter ?? allow,
     isAdmin: async () => over.admin ?? true,
+    mayKeep: async (id) => (asked.push(id), over.keep ?? true),
     add: async (row) => (added.push(row), over.code ?? null),
     remove: async (id) => (removed.push(id), over.code ?? null),
     log: (l) => logs.push(JSON.stringify(l)),
   });
-  return { status: res.status, body: JSON.stringify(await res.json()), added, removed, logs: logs.join("\n") };
+  return { status: res.status, body: JSON.stringify(await res.json()), added, asked, removed, logs: logs.join("\n") };
 }
 
 async function main() {
   // ---------- Votes ----------
-  for (const right of [true, false]) {
-    const r = await vote(post({ id: ID, right }));
-    ok(r.status === 200 && r.saved[0][0] === ID && r.saved[0][1] === right, `vote: ${right} saved`);
-    ok(!r.logs.includes(ID), "vote: the check's id isn't logged", r.logs);
+  for (const q of ["right", "keep"]) {
+    for (const yes of [true, false]) {
+      const r = await vote(post({ id: ID, [q]: yes }));
+      ok(r.status === 200 && r.saved.join() === [ID, q, yes].join(), `answer: ${q} ${yes} saved`, r.saved.join());
+      ok(!r.logs.includes(ID), "answer: the check's id isn't logged", r.logs);
+    }
   }
   for (const [name, req, status] of [
     ["another website", post({ id: ID, right: true }, { origin: "https://evil.test" }), 403],
@@ -65,6 +69,9 @@ async function main() {
     ["broken JSON", post("{"), 400],
     ["null", post("null"), 400],
     ["no id", post({ right: true }), 400],
+    ["both questions at once", post({ id: ID, right: true, keep: true }), 400],
+    ["neither question", post({ id: ID }), 400],
+    ["another question", post({ id: ID, constructor: true }), 400],
     ["a made-up id", post({ id: "1 or 1=1", right: true }), 400],
     ["right as text", post({ id: ID, right: "true" }), 400],
     ["extra fields", post({ id: ID, right: true, comment: "hi" }), 400],
@@ -86,15 +93,16 @@ async function main() {
   {
     const seen: unknown[] = [];
     const fake = (error: unknown) => ({ from: (t: string) => ({ insert: async (row: unknown) => (seen.push([t, row]), { error }) }) }) as unknown as SupabaseClient;
-    ok((await saveFeedback(ID, false, fake(null))) === null && JSON.stringify(seen) === JSON.stringify([["check_feedback", { check_id: ID, was_right: false }]]), "vote: writes the id and the answer, nothing else");
-    ok((await saveFeedback(ID, false, fake({ code: "23503", message: "Key (check_id)=secret" }))) === "23503", "vote: error code only");
-    ok((await saveFeedback(ID, false, null)) === "not_configured", "vote: no settings");
+    ok((await saveFeedback(ID, "right", false, fake(null))) === null && JSON.stringify(seen) === JSON.stringify([["check_feedback", { check_id: ID, was_right: false }]]), "vote: writes the id and the answer, nothing else");
+    ok((await saveFeedback(ID, "right", false, fake({ code: "23503", message: "Key (check_id)=secret" }))) === "23503", "vote: error code only");
+    ok((await saveFeedback(ID, "keep", true, fake(null))) === null && JSON.stringify(seen.at(-1)) === JSON.stringify(["check_permission", { check_id: ID, may_keep: true }]), "permission: writes the id and the answer, nothing else");
+    ok((await saveFeedback(ID, "right", false, null)) === "not_configured", "vote: no settings");
   }
-  ok(!/\bsafe\b/i.test([...Object.values(FEEDBACK_COPY), KEEP_NOTE].join(" ")), 'copy never says "safe"');
+  ok(!/\bsafe\b/i.test([...Object.values(FEEDBACK_COPY), ...Object.values(KEEP_COPY), KEEP_NOTE].join(" ")), 'copy never says "safe"');
   ok(/don't act/.test(FEEDBACK_COPY.wrong), '"No" still says not to act on the message');
 
   // ---------- The admin route ----------
-  const row = { op: "add", text: "Pay at https://evil.shop/p?u=jane or call 07911 123456", label: "scam", scam_type: "parcel" };
+  const row = { op: "add", check_id: ID, text: "Pay at https://evil.shop/p?u=jane or call 07911 123456", label: "scam", scam_type: "parcel" };
   {
     const r = await admin(post(row));
     ok(r.status === 200 && r.added[0].text === "Pay at evil.shop/[link] or call [phone number]", "add: cleaned again on the server", r.added[0]?.text);
@@ -113,7 +121,9 @@ async function main() {
     ["genuine with a scam type", post({ ...row, label: "genuine" }), 400],
     ["scam with no type", post({ ...row, scam_type: "none" }), 400],
     ["empty text", post({ ...row, text: "  " }), 400],
-    ["extra fields", post({ ...row, check_id: ID }), 400],
+    ["extra fields", post({ ...row, sender: "x" }), 400],
+    ["no check id", post({ ...row, check_id: undefined }), 400],
+    ["a bad check id", post({ ...row, check_id: "1" }), 400],
     ["a bad id", post({ op: "remove", id: "*" }), 400],
     ["unknown op", post({ op: "drop" }), 400],
   ] as const) {
@@ -122,6 +132,18 @@ async function main() {
   }
   ok((await admin(post(row), { limiter: down })).status === 503, "admin route: fails closed when the limiter is down");
   ok((await admin(post(row), { code: "42501" })).status === 503, "admin route: a refusal by the database isn't shown as saved");
+
+  {
+    const r = await admin(post(row), { keep: false });
+    ok(r.status === 403 && !r.added.length && r.asked[0] === ID, "add: refused when the person hasn't said yes to that check");
+    ok(!JSON.stringify((await admin(post(row))).added).includes(ID), "add: the check's id isn't kept with the copy");
+    const y = { may_keep: true };
+    const n = { may_keep: false };
+    ok(mayKeep([y]) && !mayKeep([]) && !mayKeep([n]) && !mayKeep([y, n]) && !mayKeep([n, y]), "permission: only a yes counts, and any no wins");
+    const db = (data: unknown, error: unknown = null) => ({ from: () => ({ select: () => ({ eq: async () => ({ data, error }) }) }) }) as unknown as SupabaseClient;
+    ok((await mayKeepCheck(db([y]), ID)) && !(await mayKeepCheck(db([]), ID)), "permission: looked up in the database");
+    ok(await mayKeepCheck(db(null, { code: "42P01" }), ID).then(() => false, () => true), "permission: a database error never counts as a yes");
+  }
 
   // ---------- Who is the admin ----------
   const admins = (data: unknown, error: unknown = null) => ({ from: () => ({ select: () => ({ limit: async () => ({ data, error }) }) }) }) as unknown as SupabaseClient;

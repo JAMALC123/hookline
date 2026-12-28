@@ -125,6 +125,15 @@ export const FEEDBACK_COPY = {
   failed: "That didn't send. Your result hasn't changed. You can try again.",
 } as const;
 
+/** Asked after "Was this right?". Nothing is kept unless they say yes. Promise only what we do: the AI doesn't learn by itself. */
+export const KEEP_COPY = {
+  question: "Can we use this message to improve our scam checker?",
+  detail: "If you say yes, we'll remove personal details and keep a copy to test it with. We delete the original after 30 days.",
+  yes: "Thank you. We may keep a copy with personal details removed.",
+  no: "That's fine. We won't keep a copy. We delete the message after 30 days.",
+  failed: "That didn't send, so your answer hasn't been saved. You can try again.",
+} as const;
+
 /** On the form: what happens to the message. Must match what we really do (docs/storage.md, docs/admin.md). */
 export const KEEP_NOTE =
-  "We keep the message for up to 30 days, and may read it to check Hookline is working well. Then we delete it. We may keep a copy with personal details taken out, to test Hookline. Please don't paste passwords or card numbers.";
+  "We keep the message for up to 30 days, and may read it to check Hookline is working well. Then we delete it. Please don't paste passwords or card numbers.";

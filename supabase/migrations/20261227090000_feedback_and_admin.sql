@@ -6,8 +6,8 @@
 -- Who can do what after this:
 --   anon                          nothing.
 --   authenticated, not the admin  nothing: every policy below comes out false, so they get no rows.
---   authenticated, the admin      read checks and votes; read, add and remove test-set copies.
---   service_role (secret key)     add votes only. It still can't read anyone's message.
+--   authenticated, the admin      read checks, votes and permissions; read, add and remove test-set copies.
+--   service_role (secret key)     add votes and permissions only. It still can't read anyone's message.
 --   postgres (dashboard)          everything. The only way to choose or change the admin.
 --
 -- checks gets its first read policy here. The family rule still stands: the only other policy ever allowed
@@ -53,6 +53,27 @@ drop policy if exists "admin reads votes" on public.check_feedback;
 create policy "admin reads votes" on public.check_feedback
   for select to authenticated using (exists (select 1 from public.admins where user_id = (select auth.uid())));
 
+-- ---------- Permission to keep a cleaned copy ----------
+
+-- "Can we use this message to improve our scam checker?" No row means nobody said yes, so nothing may be kept.
+-- One row per answer, like votes: someone who says yes can still tap "No thanks", and any no wins.
+create table if not exists public.check_permission (
+  check_id   uuid not null references public.checks (id) on delete cascade,
+  may_keep   boolean not null,
+  created_at timestamptz not null default now(),
+  primary key (check_id, may_keep)
+);
+comment on table public.check_permission is 'Did the person let us keep a cleaned copy? Any "no" wins. Deleted with the check. Server inserts only.';
+
+alter table public.check_permission enable row level security;
+revoke all on table public.check_permission from anon, authenticated, service_role, public;
+grant insert on table public.check_permission to service_role;
+grant select on table public.check_permission to authenticated;
+
+drop policy if exists "admin reads permissions" on public.check_permission;
+create policy "admin reads permissions" on public.check_permission
+  for select to authenticated using (exists (select 1 from public.admins where user_id = (select auth.uid())));
+
 -- ---------- The admin reads checks ----------
 
 grant select on table public.checks to authenticated;
@@ -62,6 +83,7 @@ create policy "admin reads checks" on public.checks
 
 -- ---------- Test-set copies ----------
 
+-- Only from checks where the person said yes (the app checks that: lib/admin-api.ts).
 -- Messages with the personal details taken out, waiting to go into tests/messages.csv. These are kept, so
 -- nothing here points back to the check: no check id, no sender, and the date without a time.
 create table if not exists public.test_candidates (

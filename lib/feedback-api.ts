@@ -1,14 +1,16 @@
-// The logic behind POST /api/feedback: "Was this right?" on a verdict (plan step 4.6).
+// The logic behind POST /api/feedback: "Was this right?" on a verdict (plan step 4.6), and whether we may keep a cleaned copy.
 // app/api/feedback/route.ts is a thin wrapper, so this is tested without a server (npm run check:admin).
 //
-//   { id, right } -> { ok: true }     id is the check's random id, which came back with the verdict
+//   { id, right } -> { ok: true }     the vote
+//   { id, keep }  -> { ok: true }     may we keep a cleaned copy to test with?
+//                                     id is the check's random id, which came back with the verdict
 //
 // Security notes (for review):
 // - No account needed, so the id is the only pass. It is a random UUID that only the person who made the
-//   check was given, and all it lets anyone do is vote on that one check. Nothing can be read back.
-// - The database refuses votes on checks that don't exist, and holds at most one "right" and one "wrong" each.
-// - Written with the secret key, which can only insert votes. It can't read them, or the checks.
-// - Logs: status, the vote and an error code. Not the id, so a vote can't be tied to a request.
+//   check was given, and all it lets anyone do is answer these two questions for that one check. Nothing can be read back.
+// - The database refuses votes on checks that don't exist, and holds at most one of each answer.
+// - Written with the secret key, which can only insert answers. It can't read them, or the checks.
+// - Logs: status, the answer and an error code. Not the id, so an answer can't be tied to a request.
 import { readCapped, sameOrigin, TooLarge } from "./check-api";
 import { clientAddress, personKey, type Limiter } from "./ratelimit";
 
@@ -19,8 +21,8 @@ export const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f
 
 export type FeedbackDeps = {
   limiter: Limiter;
-  /** Adds the vote. Gives back null, or the database's error code. */
-  save: (id: string, right: boolean) => Promise<string | null>;
+  /** Adds the answer. Gives back null, or the database's error code. */
+  save: (id: string, question: "right" | "keep", yes: boolean) => Promise<string | null>;
   log?: (line: Record<string, unknown>) => void;
 };
 
@@ -42,19 +44,20 @@ export async function handleFeedback(req: Request, deps: FeedbackDeps): Promise<
       throw e;
     }
     if (!body || typeof body !== "object") return done(400);
-    const { id, right, ...extra } = body as Record<string, unknown>;
-    if (Object.keys(extra).length || typeof id !== "string" || !UUID_RE.test(id) || typeof right !== "boolean") return done(400);
+    const { id, ...rest } = body as Record<string, unknown>;
+    const [[question, yes] = [], ...more] = Object.entries(rest);
+    if (typeof id !== "string" || !UUID_RE.test(id) || more.length || (question !== "right" && question !== "keep") || typeof yes !== "boolean") return done(400);
 
     const key = personKey(clientAddress(req.headers));
     if (!key) return done(503, { why: "RATE_LIMIT_SECRET missing" });
     const limit = await deps.limiter.check(key);
     if (!limit.ok) return done(limit.reason === "person" ? 429 : 503, { limit: limit.reason }, { "Retry-After": String(limit.retryAfterS) });
 
-    const code = await deps.save(id, right);
-    if (code === "23505") return done(200, { right, again: true }); // the same answer twice
+    const code = await deps.save(id, question, yes);
+    if (code === "23505") return done(200, { [question]: yes, again: true }); // the same answer twice
     if (code === "23503") return done(404, { why: "no such check" }); // deleted, or never saved
     if (code) return done(503, { why: `db_${code}` });
-    return done(200, { right });
+    return done(200, { [question]: yes });
   } catch (e) {
     return done(500, { why: e instanceof Error ? e.constructor.name : typeof e });
   }

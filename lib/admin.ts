@@ -18,9 +18,10 @@ export type AdminCheck = {
   verdict: Verdict;
   decided_by: string;
   check_feedback: { was_right: boolean }[];
+  check_permission: { may_keep: boolean }[];
 };
 
-const COLUMNS = "id, created_at, kind, channel, sender, message_text, verdict, decided_by";
+const COLUMNS = "id, created_at, kind, channel, sender, message_text, verdict, decided_by, check_permission(may_keep)";
 
 /** Error code only: Supabase's messages can quote a row. */
 function must<T>({ data, error }: { data: T | null; error: { code?: string } | null }): T {
@@ -37,6 +38,16 @@ export async function isAdmin(sb: SupabaseClient | null): Promise<boolean> {
   if (!sb) return false;
   const { data, error } = await sb.from("admins").select("user_id").limit(1);
   return !error && data.length === 1;
+}
+
+/** Did the person let us keep a cleaned copy? Only a yes, with no "no" after it, counts. */
+export function mayKeep(answers: { may_keep: boolean }[]): boolean {
+  return answers.length > 0 && answers.every((a) => a.may_keep);
+}
+
+/** The same, asked of the database just before a copy is saved. */
+export async function mayKeepCheck(sb: SupabaseClient, checkId: string): Promise<boolean> {
+  return mayKeep(must(await sb.from("check_permission").select("may_keep").eq("check_id", checkId)));
 }
 
 /** The time to page from, or null if the address holds anything else. */

@@ -7,7 +7,7 @@ import { postTestSet } from "./post";
 
 const TYPES = Object.keys(SCAM_TYPE_LABEL).filter((t) => t !== "none");
 
-export default function AddToTestSet({ cleaned, guess }: { cleaned: string; guess: string }) {
+export default function AddToTestSet({ id, cleaned, guess }: { id: string; cleaned: string; guess: string }) {
   const router = useRouter();
   const [step, setStep] = useState<"closed" | "open" | "saving" | "failed" | "added">("closed");
   const [text, setText] = useState(cleaned);
@@ -20,7 +20,7 @@ export default function AddToTestSet({ cleaned, guess }: { cleaned: string; gues
   async function save(e: React.FormEvent) {
     e.preventDefault();
     setStep("saving");
-    const ok = await postTestSet({ op: "add", text, label, scam_type: label === "genuine" ? "none" : type });
+    const ok = await postTestSet({ op: "add", check_id: id, text, label, scam_type: label === "genuine" ? "none" : type });
     setStep(ok ? "added" : "failed");
     if (ok) router.refresh();
   }
