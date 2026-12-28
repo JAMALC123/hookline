@@ -18,7 +18,7 @@
 // - Two rate limits: every request counts against "spot" (cheap ops), and replies (the only AI calls) also
 //   count against "spot-ai", which has a daily cap for the whole service. That cap is the cost ceiling.
 // - Paid drills: locked until accounts and payments exist (Phase 4 and 8). deps.canPlayPaid decides.
-//   Today it is false in production. The two free drills need nothing.
+//   Today it is false in production. The free drill can be finished once (lib/spot/free-play.ts).
 // - Logs: one JSON line per request with op, drill id, outcome, timings, cost and rule names. No text.
 // - Errors to the browser are fixed sentences. No model names, costs or stack traces.
 import { randomUUID } from "node:crypto";
@@ -26,6 +26,7 @@ import { readCapped, sameOrigin, TooLarge } from "../check-api";
 import { clientAddress, personKey, type Limiter } from "../ratelimit";
 import { drillList, leaveDrill, playerReply, pressButton, startDrill, type DrillView, type EngineError, type EngineResult, type SpotCreateFn, type Trace } from "./engine";
 import { allDrills, getDrill } from "./scenario";
+import { freePlayCookie, playedFree, usesFreePlay } from "./free-play";
 import { MAX_MESSAGES_PER_TURN } from "./rules";
 import { hasStateKey } from "./state";
 
@@ -42,6 +43,7 @@ export type SpotErrorCode =
   | "unsupported_type"
   | "not_found"
   | "locked"
+  | "played"
   | "rate_limited"
   | "busy"
   | "expired"
@@ -55,7 +57,8 @@ const MESSAGES: Record<SpotErrorCode, string> = {
   bad_request: "Something didn't look right. Please start the drill again.",
   unsupported_type: "Please use the Hookline website to play.",
   not_found: "We couldn't find that drill.",
-  locked: "This drill is part of the paid plans, which launch on 1 March. Try the two free drills for now.",
+  locked: "This drill is part of the paid plans, which launch on 1 March.",
+  played: "You've finished your free drill. The paid plans open every drill. They launch on 1 March.",
   rate_limited: "You've played a lot this hour. Please take a break and come back later.",
   busy: "Hookline is very busy right now. Please try again in a few minutes.",
   expired: "This drill timed out. Please start it again.",
@@ -71,6 +74,7 @@ const STATUS: Record<SpotErrorCode, number> = {
   unsupported_type: 415,
   not_found: 404,
   locked: 403,
+  played: 403,
   rate_limited: 429,
   busy: 503,
   expired: 410,
@@ -193,7 +197,10 @@ export async function handleSpot(req: Request, deps: SpotDeps): Promise<Response
     if (p.op === "start") {
       const drill = getDrill(p.drill);
       if (!drill) return done(fail("not_found"));
-      if (!drill.free && !(await deps.canPlayPaid(req))) return done(fail("locked"));
+      // Only starting is refused: a game already open in another tab can still be finished.
+      if (!drill.free || playedFree(req.headers.get("cookie"))) {
+        if (!(await deps.canPlayPaid(req))) return done(fail(drill.free ? "played" : "locked"));
+      }
       result = startDrill({ drillId: p.drill }, now());
     } else if (p.op === "press") {
       result = pressButton(p.state, p.action, now(), p.unseen);
@@ -216,7 +223,8 @@ export async function handleSpot(req: Request, deps: SpotDeps): Promise<Response
 
     if (!result.ok) return done(fail(ENGINE_ERRORS[result.error]), { engineError: result.error, ...traceLog(result.trace) });
     const v = result.view;
-    return done(Response.json({ ok: true, ...v } satisfies SpotApiResponse, { headers: HEADERS }), {
+    const used = v.drill.free && v.result && usesFreePlay(v.result);
+    return done(Response.json({ ok: true, ...v } satisfies SpotApiResponse, { headers: { ...HEADERS, ...(used && { "Set-Cookie": freePlayCookie() }) } }), {
       drill: v.drill.id,
       turn: v.turn,
       ...(v.result && { outcome: v.result.outcome, reason: v.result.reason, spotted: v.result.score.spotted, missed: v.result.score.outOf - v.result.score.spotted, seconds: v.result.seconds }),

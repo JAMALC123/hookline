@@ -24,4 +24,4 @@ export async function proxy(request: NextRequest) {
 }
 
 // Add every new page that shows something to signed-in people.
-export const config = { matcher: ["/account"] };
+export const config = { matcher: ["/account", "/admin"] };

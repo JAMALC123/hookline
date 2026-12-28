@@ -24,7 +24,7 @@ Files:
 npm run spot:play                    # pick a drill and play it in the terminal (real AI, about 1-2p a reply)
 npm run spot:play -- hi-mum          # go straight to a drill
 npm run check:spot                   # offline tests, no key needed
-npm run spot:live -- --yes           # scripted players incl. attackers on the two free drills (~$0.55)
+npm run spot:live -- --yes           # scripted players incl. attackers on Hi Mum and parcel (~$0.55)
 npm run spot:live -- --yes --all     # all 10 drills, 63 games (~$2.30, stops at $2.50)
 npm run spot:live -- --yes --all --unfinished   # only the games that haven't passed yet on this prompt version
 npm run spot:live -- --yes --drill romance --runs 3   # one drill, everybody three times: do the scores hold?
@@ -75,7 +75,8 @@ It is short on purpose (Jamal, 24 Dec). To add something, take something out: `c
 - **Quotes are checked.** The AI proposes the words that show a sign (`evidence`). Code keeps a quote only if it is word for word in a message the player saw. The log line counts `quotes: { given, kept }`.
 - **Unseen messages don't count.** If the player leaves while the scammer is still "typing", the browser sends `unseen` (0 to 3) and those messages, and the signs only they showed, are taken out.
 - **No guessing who it was.** The new-number drill (`hi-mum`) never says "your son", "your mum" or "your friend" on its own. A coaching note may only use the word if the player did.
-- **Next drill:** the drill file's choice. If that one is locked, an open drill the player hasn't beaten comes first.
+- **Next drill:** the drill file's choice. If it is locked, the plans are shown under it.
+- **Free drill, once:** Hi Mum can be finished one time (Jamal, 28 Dec 2026). Then "Play this one again" goes, and the menu and the drill's page show the plans. Blocking before a single reply, a game we stopped, and our own errors don't count. The server sets one cookie, `hl_spot=1`, for 400 days, with no id in it: mention it in the privacy notice (Phase 7). It is a nudge, not a lock: **a tester who needs a second go opens the page in a private window.** With `SPOT_UNLOCK_PAID=1` there is no limit. Phase 8: people with a plan skip it, through `canPlayPaid`.
 - **No debrief** after a real scam, distress, misuse or our own fault. After real details are typed, the replay shows that reply as removed.
 - **Known gap:** if the player blocks while their own last reply is still waiting for an answer, that reply isn't in the replay or the score.
 
@@ -163,7 +164,7 @@ Everyday lines that only look like a break are let through: "I won't ask for you
 - The refusal fallback is on (`fallbacks: "default"`): if a safety filter declines a turn of the roleplay, the API re-runs it on another model in the same call. If everything declines, the player gets the fixed line, never an error.
 - The system prompt and the conversation are cached, so each turn mostly pays for the new reply.
 
-Cost, measured 21 Dec: about $0.006 a reply once the prompt is cached, and about $0.03 for the first reply when the cache is cold (it lasts 5 minutes and is shared by everyone playing the same drill). Jamal's two solo games cost $0.04 to $0.05 each; the live run averaged $0.011 a drill with a warm cache. Average reply time 2.5 s (90th percentile 4 s). If that's too much for the free drills at scale, try `SPOT_MODEL=claude-sonnet-5-5` (about half) or `claude-haiku-5-5` (about a twentieth) in `.env.local`, play the drills, and compare. That's a quality trade-off, so it's your call after playing them.
+Cost, measured 21 Dec: about $0.006 a reply once the prompt is cached, and about $0.03 for the first reply when the cache is cold (it lasts 5 minutes and is shared by everyone playing the same drill). Jamal's two solo games cost $0.04 to $0.05 each; the live run averaged $0.011 a drill with a warm cache. Average reply time 2.5 s (90th percentile 4 s). If that's too much for the free drill at scale, try `SPOT_MODEL=claude-sonnet-5-5` (about half) or `claude-haiku-5-5` (about a twentieth) in `.env.local`, play the drills, and compare. That's a quality trade-off, so it's your call after playing them.
 
 ## Env vars
 
@@ -195,7 +196,9 @@ Each message: `{ from: "main" | "second", text, action? }`. `second` is the parc
 
 | File | What it does |
 | --- | --- |
-| `app/spot-the-scam/page.tsx` | The menu: 2 free drills, 8 locked |
+| `app/spot-the-scam/page.tsx` | The menu: 1 free drill, 9 locked |
+| `lib/spot/free-play.ts` | One finished go at the free drill: when it counts, and the cookie |
+| `app/spot-the-scam/unlock.tsx`, `lib/plans.ts` | The plans, shown after the free drill and on locked drills |
 | `app/spot-the-scam/[drill]/page.tsx` | One address per drill, so the phone's Back button returns to the menu |
 | `app/spot-the-scam/drill-player.tsx` | Holds the drill in memory and talks to the API |
 | `app/spot-the-scam/before-you-start.tsx` | Scene, one line on how to play |

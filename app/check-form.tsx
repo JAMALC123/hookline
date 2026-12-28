@@ -12,10 +12,14 @@
 // - The message and result are never kept in the browser. Reloading the page forgets them.
 //   One HttpOnly cookie, set by the server, holds the month and how many free checks were used (lib/free-limit.ts).
 import { useEffect, useRef, useState } from "react";
+import { markMessage } from "@/lib/highlight";
+import MarkedMessage from "./marked-message";
+import Scanning from "./scanning";
 import type { FreeLeft } from "@/lib/check-api";
 import type { Verdict } from "@/lib/verdict";
 import {
   CLIENT_ERRORS,
+  KEEP_NOTE,
   LEVEL_COPY,
   MAX_TEXT_CHARS,
   charCount,
@@ -27,13 +31,14 @@ import {
 } from "@/lib/check-ui";
 import { shrinkImage } from "@/lib/shrink-image";
 import FreeLimit, { SignUpButton } from "./free-limit";
+import WasThisRight from "./was-this-right";
 
-type Ok = { ok: true; kind: "text" | "screenshot"; verdict: Verdict; transcript?: string; checksLeftThisHour: number; free?: FreeLeft };
+type Ok = { ok: true; id: string; kind: "text" | "screenshot"; verdict: Verdict; transcript?: string; checksLeftThisHour: number; free?: FreeLeft };
 type Fail = { ok: false; error: string; message: string; free?: FreeLeft };
 
 type State =
   | { step: "form"; error?: string }
-  | { step: "checking"; kind: "text" | "screenshot" }
+  | { step: "checking" }
   | { step: "result"; result: Ok }
   | { step: "limit"; free: FreeLeft };
 
@@ -50,6 +55,7 @@ export default function CheckForm({ allowance }: { allowance: string }) {
 
   // Move focus to the new screen's heading, so screen readers and keyboard users land in the right place.
   useEffect(() => {
+    if (state.step === "checking") window.scrollTo({ top: 0 }); // the button they pressed may be far down the page
     if (state.step === "result" || state.step === "limit") {
       window.scrollTo({ top: 0 });
       heading.current?.focus();
@@ -86,8 +92,7 @@ export default function CheckForm({ allowance }: { allowance: string }) {
       if (!text.trim()) return setState({ step: "form", error: CLIENT_ERRORS.empty });
       if (charCount(text) > MAX_TEXT_CHARS) return setState({ step: "form", error: CLIENT_ERRORS.tooLong });
     }
-    const kind = image ? "screenshot" : "text";
-    setState({ step: "checking", kind });
+    setState({ step: "checking" });
 
     let body: BodyInit;
     const headers: Record<string, string> = {};
@@ -122,8 +127,8 @@ export default function CheckForm({ allowance }: { allowance: string }) {
     window.scrollTo({ top: 0 });
   }
 
-  if (state.step === "checking") return <Checking kind={state.kind} />;
-  if (state.step === "result") return <Result result={state.result} heading={heading} onAgain={startAgain} />;
+  if (state.step === "checking") return <Scanning message={text} picture={image?.preview} />;
+  if (state.step === "result") return <Result result={state.result} message={state.result.transcript ?? text} heading={heading} onAgain={startAgain} />;
   if (state.step === "limit") return <FreeLimit free={state.free} heading={heading} />;
 
   const count = charCount(text);
@@ -173,14 +178,14 @@ export default function CheckForm({ allowance }: { allowance: string }) {
               autoComplete="off"
               autoCorrect="off"
               spellCheck={false}
-              aria-describedby="message-help"
+              aria-describedby={nearLimit ? "message-count message-help" : "message-help"}
               className="w-full rounded-2xl border-2 border-indigo-400 bg-indigo-50/60 p-4 leading-relaxed outline-none focus:border-indigo-700 focus:bg-white focus:ring-4 focus:ring-indigo-200"
             />
-            <p id="message-help" className={nearLimit ? "font-semibold text-red-800" : "text-neutral-700"}>
-              {nearLimit
-                ? `${count.toLocaleString("en-GB")} of ${MAX_TEXT_CHARS.toLocaleString("en-GB")} characters`
-                : "Please leave out passwords and card numbers. We keep the message for up to 30 days to check our checker works well, then delete it."}
-            </p>
+            {nearLimit && (
+              <p id="message-count" className="font-semibold text-red-800">
+                {`${count.toLocaleString("en-GB")} of ${MAX_TEXT_CHARS.toLocaleString("en-GB")} characters`}
+              </p>
+            )}
           </div>
 
           <input
@@ -193,6 +198,8 @@ export default function CheckForm({ allowance }: { allowance: string }) {
           />
         </>
       )}
+
+      <p id="message-help" className="text-neutral-700">{KEEP_NOTE}</p>
 
       <div className="flex flex-col gap-4 sm:flex-row">
         {!image && (
@@ -227,16 +234,6 @@ function errorText(res: Response, data: Fail | null): string {
 const timeoutText = () =>
   "That took too long. Please try again. If you're worried, don't click links, call numbers or reply.";
 
-function Checking({ kind }: { kind: "text" | "screenshot" }) {
-  return (
-    <div role="status" aria-live="polite" className="check-card mx-auto flex max-w-xl flex-col items-center gap-5 py-16 text-center">
-      <div className="h-14 w-14 animate-spin rounded-full border-8 border-neutral-300 border-t-blue-700 motion-reduce:animate-none" aria-hidden="true" />
-      <p className="text-2xl font-bold">{kind === "screenshot" ? "Reading your screenshot…" : "Checking your message…"}</p>
-      <p>This usually takes about 5 seconds.</p>
-    </div>
-  );
-}
-
 const CARD: Record<Level, string> = {
   scam: "bg-red-700 text-white border-red-900",
   suspicious: "bg-amber-300 text-black border-amber-700",
@@ -270,11 +267,13 @@ export function LevelIcon({ level }: { level: Level }) {
   );
 }
 
-function Result({ result, heading, onAgain }: { result: Ok; heading: React.RefObject<HTMLHeadingElement | null>; onAgain: () => void }) {
+function Result({ result, message, heading, onAgain }: { result: Ok; message: string; heading: React.RefObject<HTMLHeadingElement | null>; onAgain: () => void }) {
   const v = result.verdict;
   const copy = LEVEL_COPY[v.verdict];
   const type = scamTypeLabel(v.scam_type);
   const [shareNote, setShareNote] = useState("");
+  // Null when no red flag points at particular words: then the flags are listed on their own, as below.
+  const marked = markMessage(message, v.red_flags);
 
   async function askFamily() {
     const text = shareText(v);
@@ -307,7 +306,9 @@ function Result({ result, heading, onAgain }: { result: Ok; heading: React.RefOb
         {type && <p className="mt-2">{type}</p>}
       </section>
 
-      {v.red_flags.length > 0 && (
+      {marked && <MarkedMessage marked={marked} fromScreenshot={result.kind === "screenshot"} />}
+
+      {!marked && v.red_flags.length > 0 && (
         <section aria-labelledby="flags-heading">
           <h2 id="flags-heading" className="text-2xl font-bold">Red flags</h2>
           <ul className="mt-3 flex flex-col gap-4">
@@ -336,7 +337,7 @@ function Result({ result, heading, onAgain }: { result: Ok; heading: React.RefOb
         </ol>
       </section>
 
-      {result.transcript && (
+      {result.transcript && !marked && (
         <details className="rounded-xl border-2 border-neutral-300 p-4">
           <summary className="cursor-pointer font-semibold">What we read from your screenshot</summary>
           <p className="mt-3 whitespace-pre-wrap font-mono text-neutral-800 [overflow-wrap:anywhere]">{result.transcript}</p>
@@ -353,6 +354,8 @@ function Result({ result, heading, onAgain }: { result: Ok; heading: React.RefOb
         </button>
       </div>
 
+      <WasThisRight id={result.id} />
+
       {result.free && <p className="font-semibold">{freeLeftText(result.free)}</p>}
       {result.free?.left === 0 && result.free.withAccount && <SignUpButton />}
       {!result.free && result.checksLeftThisHour <= 5 && (
@@ -362,8 +365,6 @@ function Result({ result, heading, onAgain }: { result: Ok; heading: React.RefOb
             : `You can do ${result.checksLeftThisHour} more ${result.checksLeftThisHour === 1 ? "check" : "checks"} this hour.`}
         </p>
       )}
-
-      <p className="text-neutral-700">Hookline can get things wrong. If you&apos;re not sure, don&apos;t act on the message: check with the company or person through a route you already trust.</p>
     </div>
   );
 }

@@ -27,7 +27,7 @@ import { clientAddress, envCap, personKey, redisFromEnv } from "./ratelimit";
 import { inboxOf } from "./same-inbox";
 import type { User } from "./supabase-auth";
 
-export const BETA_CHECKS_PER_MONTH = 4;
+export const BETA_CHECKS_PER_MONTH = 2;
 export const FREE_CHECKS_WITHOUT_ACCOUNT = 1;
 export const FREE_CHECKS_PER_MONTH = 1;
 export const NO_ACCOUNT_CHECKS_PER_CONNECTION_PER_DAY = 5;

@@ -7,7 +7,7 @@ import { addPlay, dayOf, parseProgress, recordPlay, type Store } from "../lib/sp
 import type { DrillResult } from "../lib/spot/engine";
 import { forVoice, pickVoice, readingMs, sentences, spokenDigits, spokenReply, VOICE_DRILLS } from "../lib/spot/voice";
 import { findRealDetails } from "../lib/spot/tripwire";
-import { ACTIONS, EMOJI, canRetry, markQuotes, overText, pickNext, scoreText, streakText, CHANNEL_LABEL, OFFLINE, REPLY_MAX, splitHelplines, splitLinks, TEASER, typingMs } from "../lib/spot/ui";
+import { ACTIONS, EMOJI, canRetry, markQuotes, overText, scoreText, streakText, CHANNEL_LABEL, OFFLINE, REPLY_MAX, splitHelplines, splitLinks, TEASER, typingMs } from "../lib/spot/ui";
 
 let failed = 0;
 let passed = 0;
@@ -54,12 +54,6 @@ check("signs in their last message: the score says what it counts", scoreText("w
 check("a winner isn't shown a poor mark", scoreText("win", { spotted: 3, outOf: 6 }) === "You caught 3 signs, and that was enough." && scoreText("win", { spotted: 1, outOf: 2 }) === "You caught 1 sign, and that was enough.");
 check("part and full scores", scoreText("loss", { spotted: 2, outOf: 5 }) === "You spotted 2 of the 5 signs that came up." && scoreText("win", { spotted: 3, outOf: 3 }) === "You spotted all 3 signs that came up.");
 
-const free = [{ id: "hi-mum", title: "H" }, { id: "parcel-fee", title: "P" }];
-const paid = { id: "safe-account", title: "S", why: "w" };
-check("a locked next drill gives way to an unbeaten free one", ((n) => n.id === "parcel-fee" && !n.locked)(pickNext("hi-mum", paid, free, ["hi-mum"])));
-check("free drills all beaten: the locked one is shown", ((n) => n.id === "safe-account" && n.locked)(pickNext("hi-mum", paid, free, ["hi-mum", "parcel-fee"])));
-check("never offers the drill just played", pickNext("hi-mum", paid, free, ["parcel-fee"]).id === "safe-account");
-check("the drill file's choice wins when it's open", pickNext("parcel-fee", { id: "hi-mum", title: "H", why: "w" }, free, ["hi-mum"]).id === "hi-mum");
 
 // 6. The streak.
 const d1 = addPlay(null, "parcel-fee", false, "2026-12-31");

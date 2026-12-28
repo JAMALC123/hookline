@@ -44,7 +44,7 @@ Tests: `npm run check:free-limit`. Code: `lib/free-limit.ts`. There are two stag
 
 | Stage | Without an account | With a free account |
 | --- | --- | --- |
-| **Now** | 4 a month | 4 a month |
+| **Now** | 2 a month | 2 a month |
 | **Launch** (`SIGN_UPS_OPEN` = `1`) | 1, once | 1 a month, then a paid plan |
 
 **Don't set `SIGN_UPS_OPEN` until our own sign-up emails work** (docs/logins.md, "Before anyone else can log in"). Until then only our Supabase team can sign up, so everyone else would be stuck after one check.
@@ -54,7 +54,7 @@ Change any number in Vercel → Settings → Environment Variables, then redeplo
 | Name | Default | What |
 | --- | --- | --- |
 | `SIGN_UPS_OPEN` | off | `1` moves from "Now" to "Launch" |
-| `BETA_CHECKS_PER_MONTH` | 4 | Now: free checks a month for everyone |
+| `BETA_CHECKS_PER_MONTH` | 2 | Now: free checks a month for everyone |
 | `FREE_CHECKS_WITHOUT_ACCOUNT` | 1 | Launch: checks before we ask for a sign-up |
 | `FREE_CHECKS_PER_MONTH` | 1 | Launch: free checks a month with an account |
 

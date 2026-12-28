@@ -1,6 +1,6 @@
 # Logins by email link (step 4.1)
 
-Type your email, get a link, press a button. No password. The first check and the two free drills work without an account (docs/check-api.md, "Free checks a month").
+Type your email, get a link, press a button. No password. The first check and the free drill work without an account (docs/check-api.md, "Free checks a month").
 
 Files: `lib/auth-api.ts` (the logic), `lib/supabase-auth.ts` and `lib/session.ts` (the session), `proxy.ts` (keeps people signed in), `app/account`, `app/auth/confirm`, `app/api/sign-in`, `app/api/sign-out`. Emails: `supabase/templates/`. Tests: `npm run check:auth` (offline).
 

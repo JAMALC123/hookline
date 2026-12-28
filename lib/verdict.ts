@@ -73,6 +73,25 @@ export const FALLBACK: Verdict = {
   confidence: "low",
 };
 
+/**
+ * For a greeting such as "hi": nothing to quote, so no AI answer could pass our evidence rule.
+ * Still amber, because a bare greeting from a stranger is how some scams start.
+ */
+export const TOO_SHORT: Verdict = {
+  schema_version: SCHEMA_VERSION,
+  verdict: "suspicious",
+  scam_type: "other",
+  red_flags: [
+    { flag: "This message is too short for us to judge", evidence: "Only a word or so, with no link, number or request to check", source: "lookup" },
+  ],
+  what_to_do: [
+    "If you don't know who sent it, you don't need to reply. Some scams start with just a greeting.",
+    "If it might be someone you know, contact them on the number you already have for them.",
+    "If they write again, check the whole conversation here before you act on it.",
+  ],
+  confidence: "low",
+};
+
 const norm = (s: string) =>
   s.toLowerCase().replace(/[\u2018\u2019]/g, "'").replace(/[\u201c\u201d]/g, '"').replace(/\s+/g, " ").trim();
 

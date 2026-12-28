@@ -13,6 +13,7 @@
 import { useLayoutEffect, useRef, useState } from "react";
 import type { SpotApiResponse } from "@/lib/spot/api";
 import type { DrillInfo, DrillResult, DrillView } from "@/lib/spot/engine";
+import { usesFreePlay } from "@/lib/spot/free-play";
 import { recordPlay, syncProgress, type Progress } from "@/lib/spot/progress";
 import { canRetry, LINK_OPENS_MS, OFFLINE, TAP_LINK, typingMs } from "@/lib/spot/ui";
 import { askForMic, NUDGE, speak, VOICE_DRILLS } from "@/lib/spot/voice";
@@ -20,6 +21,7 @@ import { waitText } from "@/lib/check-ui";
 import BeforeYouStart from "./before-you-start";
 import DrillEnd from "./drill-end";
 import { Conversation, Incoming, OpeningLink, PhoneFrame } from "./phone";
+import FreePlayUsed from "./free-play-used";
 import Shell from "./shell";
 import VoiceCall from "./voice-call";
 
@@ -87,7 +89,7 @@ const MIN_TYPING_MS = 900; // so a very quick answer still feels typed
 
 const clock = () => Date.now();
 
-type Answer = { ok: true; view: DrillView } | { ok: false; message: string; retry: boolean };
+type Answer = { ok: true; view: DrillView } | { ok: false; message: string; retry: boolean; played?: boolean };
 
 async function post(body: object, signal: AbortSignal): Promise<Answer> {
   try {
@@ -102,19 +104,22 @@ async function post(body: object, signal: AbortSignal): Promise<Answer> {
     if (data?.ok) return { ok: true, view: data };
     if (!data) return { ok: false, message: "Something went wrong on our side. Please try again.", retry: true };
     const wait = data.error === "rate_limited" ? ` You can play again ${waitText(Number(res.headers.get("Retry-After")))}.` : "";
-    return { ok: false, message: data.message + wait, retry: canRetry(data.error) };
+    return { ok: false, message: data.message + wait, retry: canRetry(data.error), played: data.error === "played" };
   } catch {
     return { ok: false, message: OFFLINE, retry: true };
   }
 }
 
-export default function DrillPlayer({ drill, openDrills, drillCount }: {
+export default function DrillPlayer({ drill, openDrills, onePlay, drillCount }: {
   drill: PlayerDrill;
   /** The drills this player can open. */
-  openDrills: { id: string; title: string }[];
+  openDrills: string[];
+  /** This is the free drill and the player has no plan: it can be finished once. The server enforces it. */
+  onePlay: boolean;
   drillCount: number;
 }) {
   const [s, setS] = useState<PlayState>(FRESH);
+  const [used, setUsed] = useState(false);
   // Each request or pressed button replaces the one before it: aborting stops its fetch and its typing dots.
   const current = useRef<AbortController | null>(null);
   const nextId = useRef(1);
@@ -140,6 +145,7 @@ export default function DrillPlayer({ drill, openDrills, drillCount }: {
   /** The drill is over: save the streak (a date and drill ids, never the conversation) and show the debrief. */
   const finish = (result: DrillResult) => {
     const mine = recordPlay(result, drill.id);
+    if (onePlay && usesFreePlay(result)) setUsed(true);
     setS({ ...FRESH, step: "end", result, progress: mine });
     if (!mine) return;
     // Signed in: join it with the account, then show the joined streak if this ending is still on screen.
@@ -158,6 +164,10 @@ export default function DrillPlayer({ drill, openDrills, drillCount }: {
     if (signal.aborted) return;
     const a = await post({ op: "start", drill: drill.id }, signal);
     if (signal.aborted) return;
+    if (!a.ok && a.played) {
+      setUsed(true);
+      return setS(FRESH);
+    }
     if (!a.ok) return patch({ step: "before", error: { message: a.message, restart: false } });
     const now = clock();
     unseen.current = 0;
@@ -270,10 +280,11 @@ export default function DrillPlayer({ drill, openDrills, drillCount }: {
   if (s.step === "end" && s.result) {
     return (
       <Shell>
-        <DrillEnd drill={drill} result={s.result} progress={s.progress} openDrills={openDrills} drillCount={drillCount} onAgain={quit} />
+        <DrillEnd drill={drill} result={s.result} progress={s.progress} openDrills={openDrills} drillCount={drillCount} onAgain={used ? undefined : quit} />
       </Shell>
     );
   }
+  if (used && s.step === "before") return <Shell><FreePlayUsed /></Shell>;
   if (s.step === "before" || s.step === "starting") {
     return (
       <Shell>
