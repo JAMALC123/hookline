@@ -84,6 +84,23 @@ const kinds: [string, string][] = [
 ];
 for (const [flag, want] of kinds) check(`kind: ${flag}`, kindOf(said(flag, "x")).label, want);
 
+// Colours: one per kind within a message, and the same kind always matches itself.
+const colours = (flags: string[]) => {
+  const words = ["alpha one", "bravo two", "charlie three", "delta four", "echo five", "foxtrot six"];
+  return markMessage(words.join(", "), flags.map((f, i) => said(f, words[i])))!.signs.map((s) => s.colour);
+};
+check("Threat and Urgency differ, both links match", colours(["Fake penalty charge notice", "Odd link", "Link is new", "Offers a discount to rush you"]), ["red", "violet", "violet", "blue"]);
+check("two kinds that usually share a colour are split", colours(["Offers a refund", "Asks for money"]), ["orange", "blue"]);
+check("a clash never takes another sign's usual colour", colours(["Offers a refund", "Asks for money", "Rushes you"]), ["orange", "teal", "blue"]);
+let shared = 0;
+for (let n = 0; n < 3000; n++) {
+  const pick = [...kinds].sort(() => Math.random() - 0.5).slice(0, 6).map(([f]) => f);
+  const got = colours(pick);
+  const labels = pick.map((f) => kindOf(said(f, "x")).label);
+  if (labels.some((l, i) => labels.some((m, j) => (l === m) !== (got[i] === got[j])))) shared++;
+}
+check("any six signs: colours match exactly when the kinds do", shared, 0);
+
 // 6. Long emails.
 const long = markMessage(`Hello. ${"ordinary words ".repeat(60)}Pay the fee now. ${"more words ".repeat(60)}Bye.`, [said("Asks for a fee", "Pay the fee")])!;
 const cut = shorten(long.pieces).map((p) => p.text).join("");

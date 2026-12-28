@@ -30,7 +30,7 @@ On the result, the red flags are shown on the person's own message, which also r
 - It changes how a verdict is shown, never the verdict. The AI prompt and its answer format are the same as before.
 - The label comes from the red flag's wording, matched in code. If nothing fits it says "Warning sign". To add or fix a label, edit `KINDS`.
 - The marks are drawn once, one after another, within two seconds. After that nothing moves by itself. "Reduce motion" on the person's device turns all of this off.
-- Colour groups the signs (pressure, money, contact, identity). It is never the only signal: the number and words say the same thing.
+- Within a message, every kind of sign has its own colour, and signs of the same kind share it. Each kind has a usual colour. If two clash, the later one takes a free colour. Colour is never the only signal: the number and words say the same thing.
 - Hidden characters are taken out first, as the checker does (`lib/clean-text.ts`).
 - Long unmarked stretches are shortened, with "Show the whole message".
 - If no red flag points at particular words (for example, the check failed), the flags are listed on their own and a screenshot's text is folded away, as before. "No red flags found" shows no marked message.
