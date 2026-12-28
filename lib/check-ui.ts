@@ -120,8 +120,8 @@ export function freeLeftText({ limit, left, resetsOn, withAccount }: { limit: nu
 /** "Was this right?" (step 4.6). "No" must never read as "so the message is fine": nobody has looked yet. */
 export const FEEDBACK_COPY = {
   question: "Was this right?",
-  right: "Thank you. That helps us.",
-  wrong: "Thank you. We'll look into it. Until you're sure, don't act on the message: check it through a route you already trust.",
+  right: "Thank you.",
+  wrong: "Thank you, we'll look into it. Until you're sure, don't act on the message.",
   failed: "That didn't send. Your result hasn't changed. You can try again.",
 } as const;
 
@@ -129,8 +129,9 @@ export const FEEDBACK_COPY = {
 export const KEEP_COPY = {
   question: "Help protect other people from scams",
   detail: "Can we save this message to help our checker get better at spotting scam patterns? If you say yes, we'll remove personal details first. We delete the original after 30 days.",
-  yes: "Thank you. We may keep a copy with personal details removed.",
-  no: "That's fine. We won't keep a copy. We delete the message after 30 days.",
+  yes: "Thank you for helping others.",
+  no: "Thank you. We won't save a copy.",
+  undo: "Undo",
   failed: "That didn't send, so your answer hasn't been saved. You can try again.",
 } as const;
 
