@@ -30,7 +30,7 @@ import {
   type Level,
 } from "@/lib/check-ui";
 import { shrinkImage } from "@/lib/shrink-image";
-import FreeLimit, { SignUpButton } from "./free-limit";
+import FreeLimit, { BackToMain, SignUpButton } from "./free-limit";
 import WasThisRight from "./was-this-right";
 
 type Ok = { ok: true; id: string; kind: "text" | "screenshot"; verdict: Verdict; transcript?: string; checksLeftThisHour: number; free?: FreeLeft };
@@ -129,7 +129,7 @@ export default function CheckForm({ allowance }: { allowance: string }) {
 
   if (state.step === "checking") return <Scanning message={text} picture={image?.preview} />;
   if (state.step === "result") return <Result result={state.result} message={state.result.transcript ?? text} heading={heading} onAgain={startAgain} />;
-  if (state.step === "limit") return <FreeLimit free={state.free} heading={heading} />;
+  if (state.step === "limit") return <FreeLimit free={state.free} heading={heading} onBack={startAgain} />;
 
   const count = charCount(text);
   const nearLimit = count > MAX_TEXT_CHARS * 0.8;
@@ -292,6 +292,7 @@ function Result({ result, message, heading, onAgain }: { result: Ok; message: st
 
   return (
     <div data-calm className="flex flex-col gap-7">
+      <BackToMain onBack={onAgain} />
       <section aria-labelledby="verdict-heading" className={`rounded-2xl border-4 p-5 ${CARD[v.verdict]}`}>
         <div className="flex items-start gap-4">
           <LevelIcon level={v.verdict} />

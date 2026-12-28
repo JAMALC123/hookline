@@ -3,7 +3,7 @@
  * - Yellow is only for the next thing to press. Red, amber and green keep their verdict meanings.
  * - Every movement sits in the "no-preference" block at the end, so asking for less motion switches all of it off.
  * - Text is never hidden waiting for a scroll, and nothing changes how fast the page scrolls.
- * - .home:has([data-calm]) is a result or "no free checks left": plain, still, nothing else on the page.
+ * - .home:has([data-calm]) is a result: plain, still, nothing else on the page.
  */
 /* Not in the front page's block: every page uses these. */
 :root {
@@ -687,8 +687,19 @@
   letter-spacing: -0.01em;
 }
 .home:has([data-calm]) .street,
-.home:has([data-calm]) .home-more {
+.home:has([data-calm], [data-plans]) .home-more {
   display: none;
+}
+/* The plans, when the free checks are used: on the street, with nothing else on the page. */
+[data-plans] {
+  max-width: 60rem;
+  margin-inline: auto;
+}
+.home:has([data-plans]) .hero {
+  background: linear-gradient(var(--night), #3a2b98 45%, #7a47b4 80%, #d97c9d 95%, #ffb48f);
+}
+.hero [data-plans] h1 {
+  font-size: clamp(2.3rem, 1.4rem + 3vw, 4rem);
 }
 [data-calm] {
   max-width: 44rem;

@@ -1,6 +1,7 @@
 // Tests for the free monthly limit (plan step 4.2): counting, refunds, months, and what the person sees.
 // No network, no AI, no Redis. Run: npm run check:free-limit
 import { readFileSync } from "node:fs";
+import { PLANS } from "../lib/plans";
 import type { CheckResult } from "../lib/check";
 import { handleCheck, type CheckApiDeps } from "../lib/check-api";
 import { allowanceText, freeLeftText } from "../lib/check-ui";
@@ -246,8 +247,14 @@ async function main() {
   ok(allowanceText({ signUpsOpen: false, perMonth: 2, withoutAccount: 1 }) === "You get 2 free checks a month.", "words: form, for now");
   ok(allowanceText({ signUpsOpen: true, perMonth: 1, withoutAccount: 1 }) === "Your first check is free, no account needed. After that, a free account gives you 1 free check a month.", "words: form, sign-ups open");
   const screen = readFileSync("app/free-limit.tsx", "utf8");
-  ok(screen.indexOf("Do this now") > 0 && screen.indexOf("Do this now") < screen.indexOf("Want more checks?"), "screen: what to do comes before the plans");
-  ok(screen.indexOf('href="/scammed"') > 0 && screen.indexOf('href="/scammed"') < screen.indexOf("Want more checks?"), "screen: links to the worst-day guides, before the plans");
+  const plans = screen.indexOf('id="plans-heading"');
+  const all = screen.indexOf("function AllUsed");
+  const first = screen.indexOf("Don&apos;t click, call, reply or pay.", all);
+  ok(all > 0 && first > all && first < plans, "screen: one line of help comes before the plans");
+  ok(screen.indexOf('href="#now"') < plans && /id="now"/.test(screen), "screen: that line leads to the full steps");
+  ok(screen.indexOf("<DoThisNow />", plans) > plans && screen.includes('href="/scammed"'), "screen: the full steps and the worst-day guides are under the plans");
+  ok(/nothing to pay today/.test(screen) && /Plans open on \{PLANS_LAUNCH\}/.test(screen), "screen: says the plans can't be bought yet");
+  ok(PLANS[1].small.includes((12 * 6.99 - 69).toFixed(2)), "screen: the yearly saving is right");
   ok(!/\bsafe\b/i.test(screen), 'screen: never says "safe"');
 
   console.log(`\n${passed} passed, ${failed} failed`);

@@ -1,7 +1,7 @@
 // The top of every page, the page frames, and the bottom of every page. How it looks, and why: docs/design.md.
-// No browser code and no movement of its own, because the worst-day guides use it too.
+// No movement of its own, because the worst-day guides use it too.
 import Link from "next/link";
-import { BRAND } from "@/lib/brand";
+import HomeLink from "./home-link";
 import Street from "./street";
 
 /** light: dark words on white, for the calm pages. here: the help link is left out on the help pages themselves. */
@@ -9,7 +9,7 @@ export function SiteHeader({ light, here }: { light?: boolean; here?: "scammed" 
   return (
     <header className={`home-header ${light ? "is-light" : ""}`}>
       {here !== "scammed" && <Link href="/scammed" className="home-help">Been scammed? Get help now</Link>}
-      <Link href="/" className="home-name">{BRAND}</Link>
+      <HomeLink />
       <nav aria-label="Main">
         <Link href="/spot-the-scam" className="home-link home-wide">Spot the Scam</Link>
         <Link href="/account" className="home-link">Your account</Link>
@@ -22,7 +22,7 @@ export function FootBar() {
   return (
     <div className="home-foot-bar">
       <div className="home-wrap">
-        <p className="home-name">{BRAND}</p>
+        <HomeLink />
         <nav aria-label="Footer">
           <Link href="/" className="home-link">Check a message</Link>
           <Link href="/spot-the-scam" className="home-link">Spot the Scam</Link>

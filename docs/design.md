@@ -10,7 +10,7 @@ Agreed with Jamal on 28 Dec 2026, front page first.
 
 - The checker comes first. It's whole on the first screen of a laptop, with nothing to scroll or wait for.
 - Yellow is only for the next thing to press. Red, amber and green keep their verdict meanings.
-- Results, "no free checks left" and the worst-day guides stay plain. Results switch the scene off (`data-calm`), and the only movement is the marks being drawn once on the message (docs/check-page.md).
+- Results and the worst-day guides stay plain. The "used your free checks" screen shows the plans on the street, with no new movement and no fear to sell them. Results switch the scene off (`data-calm`), and the only movement is the marks being drawn once on the message (docs/check-page.md).
 - Text is on the page from the start. Movement never hides it until you scroll, and never changes how scrolling works. The chat beside Spot the Scam is the one exception: it plays once, and is an illustration.
 - "Reduce motion" on the person's device switches every movement off.
 - The main text is at least 18px, buttons at least 56px tall, contrast at least 4.5:1.

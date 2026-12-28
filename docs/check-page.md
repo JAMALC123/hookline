@@ -8,7 +8,8 @@ Files: `app/page.tsx` (shell), `app/check-form.tsx` (the form and result screens
 2. **Checking**: "Checking your message… about 5 seconds", over their own message or screenshot with a line of light passing down it (`app/scanning.tsx`). It lasts only as long as the check.
 3. **Result**: traffic-light card, red flags (each with its quote), "What to do now", what we read from a screenshot (folded away), **Ask family**, **Check another message**.
    Under those, "Was this right?" with a thumbs up and down (docs/admin.md).
-4. **No free check left** (`app/free-limit.tsx`). Signed out with more on offer: "Sign up free", then what to do right now. All used: what to do right now, then the plans.
+4. **No free check left** (`app/free-limit.tsx`). Signed out with more on offer: "Sign up free", then what to do right now. All used: one line of help, then the plans, then what to do right now in full (Jamal asked for the plans first, 28 Dec 2026).
+   Every result and this screen start with "Back to the main page", and the name at the top goes there too (`app/home-link.tsx`).
 5. **Problems** show on the form screen, with the message still in the box so trying again is one tap.
 
 | Verdict | Card | Icon |
