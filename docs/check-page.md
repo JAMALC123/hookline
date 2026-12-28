@@ -6,7 +6,7 @@ Files: `app/page.tsx` (shell), `app/check-form.tsx` (the form and result screens
 
 1. **Form**: one paste box, "Add a screenshot", "Check this message". Pasting a copied image into the box also works.
 2. **Checking**: "Checking your message… about 5 seconds", over their own message or screenshot with a line of light passing down it (`app/scanning.tsx`). It lasts only as long as the check.
-3. **Result**: traffic-light card, the message with its red flags marked (below), "What to do now", **Ask family**, **Check another message**.
+3. **Result**: traffic-light card, red flags (each with its quote), "What to do now", what we read from a screenshot (folded away), **Ask family**, **Check another message**.
 4. **No free check left** (`app/free-limit.tsx`). Signed out with more on offer: "Sign up free", then what to do right now. All used: what to do right now, then the plans.
 5. **Problems** show on the form screen, with the message still in the box so trying again is one tap.
 
@@ -19,6 +19,8 @@ Files: `app/page.tsx` (shell), `app/check-form.tsx` (the form and result screens
 Colour is never the only signal: each card also has a word badge and an icon.
 
 ## The marked message
+
+On the result, the red flags are shown on the person's own message, which also replaces the folded-away screenshot text.
 
 `lib/highlight.ts` finds the words, `app/marked-message.tsx` draws them. Tests: `npm run check:highlight` (offline).
 
