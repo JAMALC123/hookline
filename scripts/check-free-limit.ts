@@ -62,7 +62,14 @@ function browser(counter: Counter | null = memoryCounter()) {
 }
 
 async function main() {
-  ok([BETA_CHECKS_PER_MONTH, FREE_CHECKS_WITHOUT_ACCOUNT, FREE_CHECKS_PER_MONTH].join() === "4,1,1", "the numbers are 4 for now, then 1 and 1 (Jamal, 26 Dec 2026)");
+  ok([BETA_CHECKS_PER_MONTH, FREE_CHECKS_WITHOUT_ACCOUNT, FREE_CHECKS_PER_MONTH].join() === "2,1,1", "the numbers are 2 for now, then 1 and 1 (Jamal, 28 Dec 2026)");
+  {
+    const b = browser();
+    const seen = [];
+    for (let i = 0; i < 3; i++) seen.push(await b.check());
+    ok(seen.map((r) => r.body.free.left).join() === "1,0,0" && seen[2].status === 402, "for now: 2 checks, then the limit screen");
+  }
+  process.env.BETA_CHECKS_PER_MONTH = "4"; // a longer count tests the counting better
 
   // ---------- Months ----------
   ok(JSON.stringify(ukMonth(DEC)) === JSON.stringify({ month: "2026-12", resetsOn: "1 January" }), "month: December leads to 1 January");
@@ -236,7 +243,7 @@ async function main() {
   ok(freeLeftText({ limit: 4, left: 1, resetsOn: "1 January" }) === "You have 1 free check left this month.", "words: one left");
   ok(freeLeftText({ limit: 4, left: 0, resetsOn: "1 January" }) === "That was your last free check this month. You get 4 more on 1 January.", "words: none left");
   ok(freeLeftText({ limit: 1, left: 0, resetsOn: "1 January", withAccount: 1 }) === "That was your free check without an account. Sign up free and you get 1 free check a month.", "words: sign up for more");
-  ok(allowanceText({ signUpsOpen: false, perMonth: 4, withoutAccount: 1 }) === "You get 4 free checks a month.", "words: form, for now");
+  ok(allowanceText({ signUpsOpen: false, perMonth: 2, withoutAccount: 1 }) === "You get 2 free checks a month.", "words: form, for now");
   ok(allowanceText({ signUpsOpen: true, perMonth: 1, withoutAccount: 1 }) === "Your first check is free, no account needed. After that, a free account gives you 1 free check a month.", "words: form, sign-ups open");
   const screen = readFileSync("app/free-limit.tsx", "utf8");
   ok(screen.indexOf("Do this now") > 0 && screen.indexOf("Do this now") < screen.indexOf("Want more checks?"), "screen: what to do comes before the plans");
