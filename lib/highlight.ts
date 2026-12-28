@@ -6,31 +6,33 @@
 import { cleanText } from "./clean-text";
 import type { RedFlag, Verdict } from "./verdict";
 
-export type Family = "pressure" | "money" | "contact" | "identity" | "other";
-export type Kind = { label: string; family: Family; /** What the sign means, in one or two short sentences. */ why?: string };
+/** Six colours that are easy to tell apart. A verdict has at most six red flags, so there is always one each. */
+export const COLOURS = ["blue", "teal", "orange", "violet", "red", "grey"] as const;
+export type Colour = (typeof COLOURS)[number];
+export type Kind = { label: string; /** Its usual colour. Two different kinds in one message never share: see shareOutColours(). */ colour: Colour; /** What the sign means, in one or two short sentences. */ why?: string };
 
 /** Order matters only when two words start at the same place in the red flag. */
 const KINDS: (Kind & { match: RegExp })[] = [
-  { match: /\b(new|changed|different|lost|broken?) (\w+,? )?(phone|number)|\b(claims|says|pretends)\b.*\bnew\b.*\b(phone|number)\b/, label: "New number story", family: "identity", why: "“New number” is how a stranger explains why it isn't the number you know." },
-  { match: /\b(don't tell|not to tell|secre|keep (it|this) (quiet|between))/, label: "Secrecy", family: "pressure", why: "Scammers don't want you to ask anyone, because someone else might spot it." },
-  { match: /\b(urgen|rush|hurr|deadline|pressur|quick|immediate|time limit|limited time|right away|straight away|within \d|act (now|fast)|countdown)/, label: "Urgency", family: "pressure", why: "Scammers rush you so you act before you can think or ask someone." },
-  { match: /\b(threat|fear|scare|scary|alarm|frighten|arrest|court|fine[sd]?\b|penalt|legal action|bailiff|suspend|will be (closed|cancelled|blocked|locked))/, label: "Threat", family: "pressure", why: "Fear makes people act fast. Scammers use fines, arrest or a closed account to cause it." },
-  { match: /\b(refund|rebate|money back|compensation|owed)/, label: "Refund", family: "money", why: "A surprise refund gets your hopes up, so you act before you check whether it's real." },
-  { match: /\b(prize|won\b|winner|lottery|reward|voucher|free gift|too good|easy money|guarantee|promis|high returns|profit)/, label: "Too good to be true", family: "money", why: "A big promise is bait. If it sounds too good to be true, it usually is." },
-  { match: /\b(pay|pays|paying|payments?|fees?|money|transfer|gift cards?|crypto|bitcoin|deposit|charges?|cash|loan)\b/, label: "Asks for money", family: "money", why: "Scammers often start with a small fee or an urgent favour. Money can be hard to get back once it's sent." },
-  { match: /\b(one-time|passcodes?|codes?|passwords?|pins?|log-?in details)\b/, label: "Asks for a code or password", family: "identity", why: "These open your accounts. Real companies don't ask you to pass them on." },
-  { match: /\b(details|personal information|card|date of birth|account number|id documents?|passport)\b/, label: "Asks for your details", family: "identity", why: "Scammers use these to get into accounts, or to pretend to be you." },
-  { match: /\b(links?|websites?|web address|domain|url|site)\b/, label: "Odd link", family: "contact", why: "A link can be written to look like anyone's. What counts is where it really goes." },
-  { match: /\b(email address|sender's address)\b/, label: "Odd email address", family: "contact", why: "The name on an email can say anything. The address behind it is what counts." },
-  { match: /\b(whatsapp|telegram|signal|another app|off the platform|moves? (you|the))\b/, label: "Moves the chat", family: "contact", why: "Moving to another app takes you away from checks that might stop them." },
-  { match: /\b(call|calls|phone|ring|number)\b/, label: "Number to call", family: "contact", why: "A number in a message may go straight to the scammer. Use one you already have." },
-  { match: /\b(scam checkers|hidden|invisible|look-alike)/, label: "Trick", family: "other", why: "This is there to fool software that looks for scams." },
-  { match: /\b(claims?|pretend|impersonat|pos(es|ing)|poses|sender|unknown|vague|doesn't say who|no (company )?name)\b/, label: "Who it says it is", family: "identity", why: "Anyone can type a company's or a relative's name. The name on a message proves nothing." },
-  { match: /\b(greeting|dear|spelling|grammar|wording|mistakes|your name|generic)\b/, label: "Odd wording", family: "other", why: "This isn't proof by itself, but it often comes with other signs." },
+  { match: /\b(new|changed|different|lost|broken?) (\w+,? )?(phone|number)|\b(claims|says|pretends)\b.*\bnew\b.*\b(phone|number)\b/, label: "New number story", colour: "teal", why: "“New number” is how a stranger explains why it isn't the number you know." },
+  { match: /\b(don't tell|not to tell|secre|keep (it|this) (quiet|between))/, label: "Secrecy", colour: "violet", why: "Scammers don't want you to ask anyone, because someone else might spot it." },
+  { match: /\b(urgen|rush|hurr|deadline|pressur|quick|immediate|time limit|limited time|right away|straight away|within \d|act (now|fast)|countdown)/, label: "Urgency", colour: "blue", why: "Scammers rush you so you act before you can think or ask someone." },
+  { match: /\b(threat|fear|scare|scary|alarm|frighten|arrest|court|fine[sd]?\b|penalt|legal action|bailiff|suspend|will be (closed|cancelled|blocked|locked))/, label: "Threat", colour: "red", why: "Fear makes people act fast. Scammers use fines, arrest or a closed account to cause it." },
+  { match: /\b(refund|rebate|money back|compensation|owed)/, label: "Refund", colour: "orange", why: "A surprise refund gets your hopes up, so you act before you check whether it's real." },
+  { match: /\b(prize|won\b|winner|lottery|reward|voucher|free gift|too good|easy money|guarantee|promis|high returns|profit)/, label: "Too good to be true", colour: "orange", why: "A big promise is bait. If it sounds too good to be true, it usually is." },
+  { match: /\b(pay|pays|paying|payments?|fees?|money|transfer|gift cards?|crypto|bitcoin|deposit|charges?|cash|loan)\b/, label: "Asks for money", colour: "orange", why: "Scammers often start with a small fee or an urgent favour. Money can be hard to get back once it's sent." },
+  { match: /\b(one-time|passcodes?|codes?|passwords?|pins?|log-?in details)\b/, label: "Asks for a code or password", colour: "red", why: "These open your accounts. Real companies don't ask you to pass them on." },
+  { match: /\b(details|personal information|card|date of birth|account number|id documents?|passport)\b/, label: "Asks for your details", colour: "teal", why: "Scammers use these to get into accounts, or to pretend to be you." },
+  { match: /\b(links?|websites?|web address|domain|url|site)\b/, label: "Odd link", colour: "violet", why: "A link can be written to look like anyone's. What counts is where it really goes." },
+  { match: /\b(email address|sender's address)\b/, label: "Odd email address", colour: "violet", why: "The name on an email can say anything. The address behind it is what counts." },
+  { match: /\b(whatsapp|telegram|signal|another app|off the platform|moves? (you|the))\b/, label: "Moves the chat", colour: "violet", why: "Moving to another app takes you away from checks that might stop them." },
+  { match: /\b(call|calls|phone|ring|number)\b/, label: "Number to call", colour: "violet", why: "A number in a message may go straight to the scammer. Use one you already have." },
+  { match: /\b(scam checkers|hidden|invisible|look-alike)/, label: "Trick", colour: "grey", why: "This is there to fool software that looks for scams." },
+  { match: /\b(claims?|pretend|impersonat|pos(es|ing)|poses|sender|unknown|vague|doesn't say who|no (company )?name)\b/, label: "Who it says it is", colour: "teal", why: "Anyone can type a company's or a relative's name. The name on a message proves nothing." },
+  { match: /\b(greeting|dear|spelling|grammar|wording|mistakes|your name|generic)\b/, label: "Odd wording", colour: "grey", why: "This isn't proof by itself, but it often comes with other signs." },
 ];
-const OTHER: Kind = { label: "Warning sign", family: "other" };
+const OTHER: Kind = { label: "Warning sign", colour: "grey" };
 /** Our own notes about the check, not signs in the message. */
-const NOTE: Kind = { label: "About this check", family: "other" };
+const NOTE: Kind = { label: "About this check", colour: "grey" };
 
 export function kindOf(f: RedFlag): Kind {
   const flag = f.flag.toLowerCase().replace(/[\u2018\u2019]/g, "'");
@@ -118,7 +120,7 @@ function findLookup(msg: ReturnType<typeof normalise>, text: string, f: RedFlag)
   return label === "Odd link" && inMessage.length === 1 ? inMessage[0] : null;
 }
 
-export type Sign = RedFlag & { kind: Kind; /** 1, 2, 3 in reading order. Missing when the sign isn't about particular words. */ number?: number };
+export type Sign = RedFlag & { kind: Kind; colour: Colour; /** 1, 2, 3 in reading order. Missing when the sign isn't about particular words. */ number?: number };
 export type Piece = {
   text: string;
   /** The sign these words belong to. Missing for ordinary words. */
@@ -128,6 +130,19 @@ export type Piece = {
 };
 export type Marked = { pieces: Piece[]; signs: Sign[] };
 
+/** Same kind, same colour. Different kinds, different colours: the first to appear keeps its usual one, a clash takes a free one. */
+function shareOutColours(signs: Sign[]) {
+  const given = new Map<string, Colour>();
+  const taken = new Set<Colour>();
+  const give = (label: string, colour: Colour) => {
+    given.set(label, colour);
+    taken.add(colour);
+  };
+  for (const { kind } of signs) if (!given.has(kind.label) && !taken.has(kind.colour)) give(kind.label, kind.colour);
+  for (const { kind } of signs) if (!given.has(kind.label)) give(kind.label, COLOURS.find((c) => !taken.has(c)) ?? kind.colour);
+  for (const s of signs) s.colour = given.get(s.kind.label)!;
+}
+
 /** Returns null when no red flag points at particular words, so there is nothing to mark. */
 export function markMessage(raw: string, flags: Verdict["red_flags"]): Marked | null {
   const text = cleanText(raw).trim();
@@ -135,7 +150,8 @@ export function markMessage(raw: string, flags: Verdict["red_flags"]): Marked | 
   const found: { sign: Sign; range: Range }[] = [];
   const rest: Sign[] = [];
   for (const f of flags) {
-    const sign: Sign = { ...f, kind: kindOf(f) };
+    const kind = kindOf(f);
+    const sign: Sign = { ...f, kind, colour: kind.colour };
     const range = f.source === "message" ? findQuote(msg, f.evidence) : findLookup(msg, text, f);
     if (range) found.push({ sign, range });
     else rest.push(sign);
@@ -185,7 +201,9 @@ export function markMessage(raw: string, flags: Verdict["red_flags"]): Marked | 
     pieces.splice(i + 1, 0, { text: stop, ends: pieces[i].ends });
     pieces[i].ends = [];
   }
-  return { pieces: pieces.filter((p) => p.text || p.ends.length), signs: [...labelled.map((l) => l.sign), ...rest] };
+  const signs = [...labelled.map((l) => l.sign), ...rest];
+  shareOutColours(signs);
+  return { pieces: pieces.filter((p) => p.text || p.ends.length), signs };
 }
 
 const LONG = 280; // ordinary words between two marks

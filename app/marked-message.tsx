@@ -5,16 +5,17 @@
 // - The message is untrusted. Every piece is rendered as React text: no HTML, and no links. Tapping a marked link or
 //   phone number only moves the page to our note about it.
 import { useState } from "react";
-import { shorten, type Family, type Marked, type Sign } from "@/lib/highlight";
+import { shorten, type Colour, type Marked, type Sign } from "@/lib/highlight";
 import Handset, { BUBBLE } from "./handset";
 
-/** Colour only groups the signs. The number and the words carry the meaning, so nobody has to tell colours apart. */
-const LOOK: Record<Family, { mark: string; tag: string; note: string }> = {
-  pressure: { mark: "[--tint:var(--color-rose-200)] decoration-rose-700", tag: "bg-rose-800", note: "border-rose-800 focus:bg-rose-100" },
-  money: { mark: "[--tint:var(--color-orange-200)] decoration-orange-700", tag: "bg-orange-800", note: "border-orange-800 focus:bg-orange-100" },
-  contact: { mark: "[--tint:var(--color-violet-200)] decoration-violet-700", tag: "bg-violet-800", note: "border-violet-800 focus:bg-violet-100" },
-  identity: { mark: "[--tint:var(--color-sky-200)] decoration-sky-700", tag: "bg-sky-800", note: "border-sky-800 focus:bg-sky-100" },
-  other: { mark: "[--tint:var(--color-stone-200)] decoration-stone-600", tag: "bg-stone-700", note: "border-stone-700 focus:bg-stone-100" },
+/** Each kind of sign has its own colour. The number and the words say the same, so nobody has to rely on colour. */
+const LOOK: Record<Colour, { mark: string; tag: string; note: string }> = {
+  blue: { mark: "[--tint:var(--color-sky-200)] decoration-sky-700", tag: "bg-sky-800", note: "border-sky-800 focus:bg-sky-100" },
+  teal: { mark: "[--tint:var(--color-teal-200)] decoration-teal-700", tag: "bg-teal-800", note: "border-teal-800 focus:bg-teal-100" },
+  orange: { mark: "[--tint:var(--color-orange-200)] decoration-orange-700", tag: "bg-orange-700", note: "border-orange-700 focus:bg-orange-100" },
+  violet: { mark: "[--tint:var(--color-violet-200)] decoration-violet-700", tag: "bg-violet-800", note: "border-violet-800 focus:bg-violet-100" },
+  red: { mark: "[--tint:var(--color-red-200)] decoration-red-700", tag: "bg-red-800", note: "border-red-800 focus:bg-red-100" },
+  grey: { mark: "[--tint:var(--color-stone-200)] decoration-stone-700", tag: "bg-stone-700", note: "border-stone-700 focus:bg-stone-100" },
 };
 
 const noteId = (s: Sign) => `sign-note-${s.number}`;
@@ -56,7 +57,7 @@ export default function MarkedMessage({ marked, fromScreenshot }: { marked: Mark
                     <mark
                       onClick={() => goTo(noteId(sign))}
                       style={inTurn(sign)}
-                      className={`sign-mark cursor-pointer rounded box-decoration-clone px-1 py-0.5 text-inherit underline decoration-[3px] underline-offset-[5px] ${LOOK[sign.kind.family].mark}`}
+                      className={`sign-mark cursor-pointer rounded box-decoration-clone px-1 py-0.5 text-inherit underline decoration-[3px] underline-offset-[5px] ${LOOK[sign.colour].mark}`}
                     >
                       {p.text}
                     </mark>
@@ -71,7 +72,7 @@ export default function MarkedMessage({ marked, fromScreenshot }: { marked: Mark
                       onClick={() => goTo(noteId(s))}
                       aria-label={`${s.number}: ${s.kind.label}. See what it means`}
                       style={inTurn(s)}
-                      className={`sign-number mx-1 inline-grid size-7 cursor-pointer place-items-center rounded-full align-middle text-[0.9rem] leading-none font-bold text-white outline-none select-none focus:ring-4 focus:ring-blue-400 ${LOOK[s.kind.family].tag}`}
+                      className={`sign-number mx-1 inline-grid size-7 cursor-pointer place-items-center rounded-full align-middle text-[0.9rem] leading-none font-bold text-white outline-none select-none focus:ring-4 focus:ring-blue-400 ${LOOK[s.colour].tag}`}
                     >
                       {s.number}
                     </button>
@@ -98,7 +99,7 @@ export default function MarkedMessage({ marked, fromScreenshot }: { marked: Mark
 }
 
 function Meaning({ sign, explain }: { sign: Sign; explain: boolean }) {
-  const look = LOOK[sign.kind.family];
+  const look = LOOK[sign.colour];
   return (
     <li {...(sign.number && { id: noteId(sign), tabIndex: -1 })} className={`rounded-r-2xl border-l-[6px] py-2 pr-3 pl-4 outline-none ${look.note}`}>
       <p className="flex items-center gap-2.5 text-xl font-bold">
