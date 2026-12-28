@@ -5,7 +5,7 @@ Files: `app/page.tsx` (shell), `app/check-form.tsx` (the form and result screens
 ## Screens
 
 1. **Form**: one paste box, "Add a screenshot", "Check this message". Pasting a copied image into the box also works.
-2. **Checking**: "Checking your message… about 5 seconds".
+2. **Checking**: "Checking your message… about 5 seconds", over their own message or screenshot with a line of light passing down it (`app/scanning.tsx`). It lasts only as long as the check.
 3. **Result**: traffic-light card, red flags (each with its quote), "What to do now", what we read from a screenshot (folded away), **Ask family**, **Check another message**.
 4. **No free check left** (`app/free-limit.tsx`). Signed out with more on offer: "Sign up free", then what to do right now. All used: what to do right now, then the plans.
 5. **Problems** show on the form screen, with the message still in the box so trying again is one tap.
@@ -17,6 +17,21 @@ Files: `app/page.tsx` (shell), `app/check-form.tsx` (the form and result screens
 | no_red_flags | Pale green: "No red flags found" + "That doesn't prove it's genuine" | Information "i", never a tick |
 
 Colour is never the only signal: each card also has a word badge and an icon.
+
+## The marked message
+
+On the result, the red flags are shown on the person's own message, which also replaces the folded-away screenshot text.
+
+`lib/highlight.ts` finds the words, `app/marked-message.tsx` draws them. Tests: `npm run check:highlight` (offline).
+
+- Each quoted red flag is highlighted in the person's own message, with a number straight after it. A note with the same number names the sign ("Urgency") and explains it. Tapping the words or the number goes to the note, and "Back to the message" returns. Look-ups mark the link, email address or number they are about.
+- It changes how a verdict is shown, never the verdict. The AI prompt and its answer format are the same as before.
+- The label comes from the red flag's wording, matched in code. If nothing fits it says "Warning sign". To add or fix a label, edit `KINDS`.
+- The marks are drawn once, one after another, within two seconds. After that nothing moves by itself. "Reduce motion" on the person's device turns all of this off.
+- Colour groups the signs (pressure, money, contact, identity). It is never the only signal: the number and words say the same thing.
+- Hidden characters are taken out first, as the checker does (`lib/clean-text.ts`).
+- Long unmarked stretches are shortened, with "Show the whole message".
+- If no red flag points at particular words (for example, the check failed), the flags are listed on their own and a screenshot's text is folded away, as before. "No red flags found" shows no marked message.
 
 ## Rules the page keeps
 
