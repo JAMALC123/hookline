@@ -53,6 +53,7 @@ export type Allowance = (req: Request) => Promise<
   | { ok: true; free: FreeLeft; cookie: string; giveBack: () => Promise<void> }
   | { ok: false; reason: "used_up" | "sign_up"; free: FreeLeft }
   | { ok: false; reason: "unavailable"; free?: undefined }
+  | undefined // no monthly limit: they have a plan
 >;
 
 export interface Counter {

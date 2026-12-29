@@ -706,6 +706,293 @@
   margin-inline: auto;
 }
 
+/* ---------- The family hub (docs/family.md): their own house on the street ---------- */
+.hub {
+  flex: 1;
+  color: var(--ink);
+}
+.hub-top {
+  overflow: hidden;
+}
+.hub-top .street {
+  position: absolute;
+  inset-inline: 0;
+  bottom: 0;
+  margin: 0;
+}
+.hub-top > .home-wrap {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  gap: 2.5rem;
+}
+.hub-words h1 {
+  overflow-wrap: anywhere;
+}
+.house {
+  width: min(100%, 30rem);
+  margin-inline: auto;
+  align-self: end;
+  /* The pavement it stands on, drawn by the street. */
+  margin-bottom: clamp(0.8rem, 1.5vw, 1.5rem);
+}
+.house-roof {
+  display: block;
+  width: 100%;
+  height: 5rem;
+  overflow: visible;
+}
+.house-wall {
+  margin-inline: 1.2%;
+  background: #54439f;
+  padding: 1.1rem 1.1rem 0;
+  box-shadow: 0 0 5rem rgb(255 211 160 / 0.18);
+}
+.house-rooms {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.6rem 0.9rem;
+}
+.house-ground {
+  display: block;
+  overflow: visible;
+  width: 100%;
+  margin-top: 0.6rem;
+}
+.pane {
+  position: relative;
+  display: flex;
+  height: clamp(5rem, 9vw, 6.4rem);
+  align-items: flex-end;
+  justify-content: center;
+  overflow: hidden;
+  border: 5px solid #b9aef0;
+  background: #241d66;
+}
+/* The glazing bars. */
+.pane::after {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(#b9aef0, #b9aef0) 50% 0 / 3px 100% no-repeat, linear-gradient(#b9aef0, #b9aef0) 0 50% / 100% 3px no-repeat;
+  content: "";
+}
+.pane.is-home {
+  background: linear-gradient(#ffdfb4, #ffc583);
+  box-shadow: 0 0 1.6rem rgb(255 211 160 / 0.45);
+}
+.pane.is-curtains {
+  background:
+    repeating-linear-gradient(90deg, rgb(70 25 40 / 0.2) 0 3px, transparent 3px 12px),
+    linear-gradient(90deg, transparent calc(50% - 2px), #ffdfb4 calc(50% - 2px) calc(50% + 2px), transparent calc(50% + 2px)),
+    #d98a7e;
+}
+.pane.is-curtains::after {
+  display: none;
+}
+.pane svg {
+  width: 80%;
+  fill: #2c2270;
+}
+.pane .pane-letter {
+  align-self: center;
+  position: relative;
+  z-index: 1;
+  width: 60%;
+  fill: #fff;
+  stroke: #241d66;
+  stroke-width: 3;
+}
+.pane-name {
+  display: block;
+  overflow: hidden;
+  padding: 0.2rem 0 0.1rem;
+  color: #fff;
+  font-size: 1.1rem;
+  font-weight: 700;
+  text-align: center;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.pane-plus {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  width: 2.75rem;
+  height: 2.75rem;
+  margin: auto;
+  place-items: center;
+  border-radius: 50%;
+  background: #fff;
+  color: #312e81;
+  font-size: 2rem;
+  font-weight: 700;
+  line-height: 1;
+}
+.pane-add {
+  display: block;
+  outline: none;
+}
+.pane-add .pane-name {
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+.pane-add:hover .pane {
+  background: #3a2f8c;
+}
+.pane-add:focus-visible {
+  outline: 4px solid #60a5fa;
+  outline-offset: 3px;
+}
+.house .st-wall { fill: #54439f; }
+.house .st-pot { fill: #6d5fc4; }
+.house .st-roof,
+.house .st-chimney { fill: #14104a; }
+.house .st-frame { fill: #b9aef0; }
+.house .st-lit { fill: #ffd3a0; }
+.house .st-bar { stroke: #b9aef0; stroke-width: 4; }
+.house-door { fill: #a3325a; }
+.house-bulb { fill: #241d66; }
+.house-lamp.is-on .house-bulb { fill: #ffe9c4; }
+@media (min-width: 1024px) {
+  .hub-top > .home-wrap {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 30rem);
+    gap: clamp(2rem, 5vw, 5rem);
+  }
+  /* Keeps the words off the rooftops. */
+  .hub-words {
+    padding-bottom: clamp(12rem, 21vw, 19rem);
+  }
+}
+.hub-rest {
+  display: grid;
+  gap: clamp(3.5rem, 7vw, 6rem);
+  background: linear-gradient(#ffe9db, #f1e6ff 40rem, #fff);
+  padding-block: clamp(3rem, 6vw, 5rem) clamp(4rem, 7vw, 6rem);
+}
+.hub-card {
+  border-radius: 1.5rem;
+  background: #fff;
+  padding: clamp(1.25rem, 2.4vw, 1.9rem);
+  box-shadow: 0 0.5rem 1.5rem rgb(27 22 80 / 0.1);
+}
+.hub-card.is-quiet {
+  border: 2px dashed #8b7fd6;
+  background: transparent;
+  box-shadow: none;
+}
+.hub-pair {
+  display: grid;
+  gap: 1.5rem;
+}
+@media (min-width: 900px) {
+  .hub-pair {
+    grid-template-columns: minmax(0, 1.4fr) auto;
+    align-items: center;
+    gap: 4rem;
+  }
+}
+.hub-ask {
+  margin-top: 1.75rem;
+  border-radius: 1.75rem;
+  background: linear-gradient(115deg, #1e3a9e, #3d2aa3 45%, #6322b8);
+  color: #fff;
+  padding: clamp(1.5rem, 4vw, 3.25rem);
+}
+.hub-ask blockquote {
+  max-width: 48rem;
+  font-size: clamp(1.6rem, 1.1rem + 2vw, 2.6rem);
+  font-weight: 800;
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+  text-wrap: balance;
+}
+.hub-ask figcaption {
+  margin-top: 1rem;
+  font-size: 1.15rem;
+}
+.hub-get {
+  display: grid;
+  gap: 2rem 4rem;
+  margin-top: 2rem;
+}
+.hub-get dt {
+  font-size: 1.5rem;
+  font-weight: 800;
+  line-height: 1.2;
+}
+.hub-get dd {
+  margin-top: 0.4rem;
+  font-size: 1.15rem;
+}
+@media (min-width: 720px) {
+  .hub-get {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* The fridge card: on screen it looks like the paper it prints on. */
+.fridge-card {
+  max-width: 44rem;
+  margin-top: 2rem;
+  border: 4px solid var(--ink);
+  border-radius: 1.5rem;
+  background: #fff;
+  color: var(--ink);
+  padding: clamp(1.25rem, 4vw, 2.5rem);
+  font-size: 1.4rem;
+  line-height: 1.35;
+}
+.fridge-card h1 {
+  font-size: clamp(2rem, 6vw, 3rem);
+  font-weight: 800;
+  line-height: 1.05;
+}
+.fridge-card h2 {
+  margin-top: 1.5rem;
+  font-size: 1.4rem;
+  font-weight: 800;
+}
+.fridge-card ol {
+  display: grid;
+  gap: 0.9rem;
+  margin-top: 1.25rem;
+  padding-left: 2rem;
+  list-style: decimal;
+}
+.fridge-card li::marker {
+  font-weight: 800;
+}
+.fridge-bank {
+  margin-top: 1.5rem;
+  border-radius: 1rem;
+  background: #ffe9db;
+  padding: 1rem 1.25rem;
+}
+.fridge-bank strong {
+  display: block;
+  font-size: 1.8em;
+  line-height: 1.1;
+}
+.fridge-lines i {
+  display: block;
+  height: 2.9rem;
+  border-bottom: 2px solid var(--ink);
+}
+.fridge-small {
+  margin-top: 1.5rem;
+  font-weight: 700;
+}
+@media print {
+  .home-header,
+  .fridge-tools {
+    display: none;
+  }
+  .fridge-card {
+    margin: 0;
+    break-inside: avoid;
+  }
+}
+
 /* ---------- Movement ---------- */
 @media (prefers-reduced-motion: no-preference) {
   .btn-go,
@@ -723,6 +1010,10 @@
   /* The street's lights come on, once. */
   .street-dusk .st-lit {
     animation: st-on 0.45s ease-out backwards;
+  }
+  /* The family's lights come on, one after another, once. */
+  .pane.is-home {
+    animation: pane-on 0.45s ease-out backwards;
   }
   .story-steps li {
     transition: color 0.3s;
@@ -763,6 +1054,9 @@
 }
 @keyframes st-on {
   from { opacity: 0; }
+}
+@keyframes pane-on {
+  from { background: #241d66; box-shadow: none; }
 }
 @keyframes st-sink {
   from { transform: translateY(24px); }

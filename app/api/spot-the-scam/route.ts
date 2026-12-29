@@ -9,7 +9,7 @@ import { envCap, namedLimiter } from "@/lib/ratelimit";
 export const maxDuration = 30;
 
 export async function GET(): Promise<Response> {
-  return handleSpotList(canPlayPaid());
+  return handleSpotList(await canPlayPaid());
 }
 
 export async function POST(request: Request): Promise<Response> {

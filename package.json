@@ -26,6 +26,7 @@
     "check:auth": "tsx scripts/check-auth.ts",
     "check:free-limit": "tsx scripts/check-free-limit.ts",
     "check:admin": "tsx scripts/check-admin.ts",
+    "check:family": "tsx scripts/check-family.ts",
     "check:progress": "tsx scripts/check-progress.ts",
     "check:scenarios": "tsx scripts/check-scenarios.ts",
     "check:spot": "tsx scripts/check-spot.ts",

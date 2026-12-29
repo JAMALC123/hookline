@@ -35,7 +35,8 @@ async function DrillContent({ params }: Pick<PageProps<"/spot-the-scam/[drill]">
   const drill = getDrill((await params).drill);
   if (!drill) notFound();
 
-  if (!drill.free && !canPlayPaid()) {
+  const paid = await canPlayPaid();
+  if (!drill.free && !paid) {
     return (
       <Shell>
         <div className="mx-auto max-w-2xl">
@@ -48,7 +49,7 @@ async function DrillContent({ params }: Pick<PageProps<"/spot-the-scam/[drill]">
     );
   }
 
-  const onePlay = drill.free && !canPlayPaid();
+  const onePlay = drill.free && !paid;
   if (onePlay && playedFree((await cookies()).toString())) return <Shell><FreePlayUsed /></Shell>;
 
   // Only what the screen needs. The playbook, red flags and debrief stay on the server until the drill ends.
@@ -64,7 +65,7 @@ async function DrillContent({ params }: Pick<PageProps<"/spot-the-scam/[drill]">
         ...(drill.secondSender && { secondSender: drill.secondSender }),
         ...(drill.intro && { intro: drill.intro }),
       }}
-      openDrills={[...allDrills().values()].filter((d) => d.free || canPlayPaid()).map((d) => d.id)}
+      openDrills={[...allDrills().values()].filter((d) => d.free || paid).map((d) => d.id)}
       onePlay={onePlay}
       drillCount={allDrills().size}
     />

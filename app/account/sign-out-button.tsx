@@ -1,5 +1,6 @@
 "use client";
 import { useState } from "react";
+import { forgetInvite } from "@/lib/family";
 import { forgetProgress } from "@/lib/spot/progress";
 import { ErrorBox } from "./error-box";
 import { post } from "./post";
@@ -14,6 +15,7 @@ export default function SignOutButton() {
     // A full page load, so nothing about this person stays in the browser's memory.
     if (!failed) {
       forgetProgress();
+      forgetInvite();
       return window.location.replace("/account");
     }
     setError(failed.error);

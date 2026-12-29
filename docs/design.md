@@ -2,7 +2,7 @@
 
 Agreed with Jamal on 28 Dec 2026, front page first.
 
-**Where things are:** `app/look.css` holds the look, `app/site.tsx` the top, bottom and page frames, `app/street.tsx` the houses. `Scene` is one card on the street (signing in, starting a drill). `Calm` is for the help guides: white and peach, no street, nothing moves. A new page should use one of them.
+**Where things are:** `app/look.css` holds the look, `app/site.tsx` the top, bottom and page frames, `app/street.tsx` the houses. `Scene` is one card on the street (signing in, starting a drill). `Calm` is for the help guides: white and peach, no street, nothing moves. A new page should use one of them. The family hub (`app/family`) has its own house on the same street: docs/family.md.
 
 **The idea:** a British street at dusk, when the message arrives. The checker is the brightest thing in it. Scroll down through the night, see how a scam is taken apart, and come out the next morning.
 
