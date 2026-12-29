@@ -254,7 +254,7 @@ async function main() {
   ok(screen.indexOf('href="#now"') < plans && /id="now"/.test(screen), "screen: that line leads to the full steps");
   ok(screen.indexOf("<DoThisNow />", plans) > plans && screen.includes('href="/scammed"'), "screen: the full steps and the worst-day guides are under the plans");
   ok(/nothing to pay today/.test(screen) && /Plans open on \{PLANS_LAUNCH\}/.test(screen), "screen: says the plans can't be bought yet");
-  ok(PLANS[1].small.includes((12 * 6.99 - 69).toFixed(2)), "screen: the yearly saving is right");
+  ok(PLANS[1].small.includes((12 * 14.99 - 129).toFixed(2)), "screen: the yearly saving is right");
   ok(!/\bsafe\b/i.test(screen), 'screen: never says "safe"');
 
   console.log(`\n${passed} passed, ${failed} failed`);

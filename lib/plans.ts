@@ -11,11 +11,11 @@ export const PLANS = [
   },
   {
     name: "Family",
-    price: "£6.99 a month, or £69 a year",
+    price: "£14.99 a month, or £129 a year",
     what: "The same, for up to 6 people.",
-    big: "£6.99",
-    // 12 x £6.99 = £83.88, so a year saves £14.88.
-    small: "Or £69 a year, which saves £14.88",
+    big: "£14.99",
+    // 12 x £14.99 = £179.88, so a year saves £50.88.
+    small: "Or £129 a year, which saves £50.88",
     points: ["Everything in Personal, for up to 6 people", "Help your parents practise too", "Your family never sees the messages you check"],
   },
 ];
