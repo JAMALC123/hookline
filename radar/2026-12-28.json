@@ -6,6 +6,7 @@
       "id": "bank-call",
       "title": "Fake calls from your bank's fraud team",
       "by": "call",
+      "trick": "They sound like your bank, then rush you into moving or posting your money.",
       "facts": [
         {
           "text": "Someone rings and says they're from your bank's fraud team. They say your account has been broken into, and you have to act now.",
@@ -93,6 +94,7 @@
       "id": "hotel-messages",
       "title": "WhatsApp messages about your hotel booking",
       "by": "text",
+      "trick": "They can already know your booking, so the message looks real.",
       "facts": [
         {
           "text": "A WhatsApp message arrives about a hotel stay you have coming up. It asks for your personal and bank details to confirm the booking.",
@@ -171,6 +173,7 @@
       "id": "fake-sales",
       "title": "Fake shops in the January sales",
       "by": "online",
+      "trick": "A huge discount and a ticking clock, so you pay before you think.",
       "facts": [
         {
           "text": "On Boxing Day, police in North Wales warned about emails, texts and adverts with huge sale discounts. Many have a clock counting down, to rush you.",

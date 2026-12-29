@@ -8,6 +8,6 @@ export const metadata: Metadata = {
   description: "Three scams going round in the UK this week, how to spot each one and what to do. Every fact has its source.",
 };
 
-export default function RadarPage() {
-  return <RadarView edition={latest()} />;
+export default function RadarPage({ searchParams }: PageProps<"/radar">) {
+  return <RadarView edition={latest()} search={searchParams} />;
 }

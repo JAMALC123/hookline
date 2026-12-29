@@ -14,8 +14,8 @@ export async function generateMetadata({ params }: PageProps<"/radar/[week]">): 
   return { title: edition ? `Scam Radar: week of ${dayText(edition.week, true)}` : "Scam Radar" };
 }
 
-export default async function RadarWeekPage({ params }: PageProps<"/radar/[week]">) {
+export default async function RadarWeekPage({ params, searchParams }: PageProps<"/radar/[week]">) {
   const edition = getEdition((await params).week);
   if (!edition) notFound();
-  return <RadarView edition={edition} />;
+  return <RadarView edition={edition} search={searchParams} />;
 }

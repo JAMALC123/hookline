@@ -66,7 +66,7 @@ export default function Home() {
               <div>
                 <h2 id="radar" className="home-h2">Scams going round the UK</h2>
                 {/* The date stays beside it, so a late edition never passes for this week's. */}
-                <p className="home-lead">From our Scam Radar, week of {dayText(radar.week)}.</p>
+                <p className="home-lead">New on our Scam Radar every Monday. This is the week of {dayText(radar.week)}.</p>
                 <ol>
                   {radar.stories.map((s, i) => <li key={s.id}><span aria-hidden="true" className="radar-n">{i + 1}</span>{s.title}</li>)}
                 </ol>

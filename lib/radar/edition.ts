@@ -39,6 +39,8 @@ const story = z.strictObject({
   id: z.string().regex(/^[a-z0-9-]{3,40}$/),
   title: z.string().min(10).max(60),
   by: way,
+  /** What's clever about it, in one line. The one thing to remember, so it's said again at the end. */
+  trick: z.string().min(20).max(90),
   facts: z.array(fact).min(2).max(4),
   /** Always our own words, with invented names. {1|words} marks what sign 1 is about. `top` is a shop's name, an email's subject or a card's heading. */
   example: z.strictObject({ form: z.enum(["call", "text", "chat", "email", "web", "card"]), sender: z.string().min(2).max(40), top: z.string().min(2).max(60).optional(), text: line }),
@@ -104,8 +106,18 @@ export function pieces(text: string): Piece[] {
 export const plain = (text: string) => pieces(text).map((p) => p.text).join("");
 
 /** Everything a story says to the reader, without the example. */
-export const storyWords = (s: Story) => [s.title, ...s.facts.map((f) => f.text), ...s.signs.flatMap((x) => [x.title, x.text]), ...s.todo, ...s.real.map((f) => f.text)];
+export const storyWords = (s: Story) => [s.title, s.trick, ...s.facts.map((f) => f.text), ...s.signs.flatMap((x) => [x.title, x.text]), ...s.todo, ...s.real.map((f) => f.text)];
 export const shortWords = (s: Short) => [s.title, s.text];
+
+/** How many scams an edition covers. */
+export const scams = (e: Edition) => e.stories.length + e.also.length + e.ahead.length;
+/** "3 new warnings, 3 still going round and 2 to watch for" */
+export const covers = (e: Edition) => {
+  const parts = [`${e.stories.length} new warnings`, ...(e.also.length ? [`${e.also.length} still going round`] : []), ...(e.ahead.length ? [`${e.ahead.length} to watch for`] : [])];
+  return parts.length > 1 ? `${parts.slice(0, -1).join(", ")} and ${parts.at(-1)}` : parts[0];
+};
+/** The Monday after. */
+export const nextWeek = (week: string) => new Date(at(week).getTime() + 7 * 86_400_000).toISOString().slice(0, 10);
 
 /** Minutes to read, at an unhurried 200 words a minute. */
 export function minutes(e: Edition): number {

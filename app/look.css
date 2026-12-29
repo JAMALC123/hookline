@@ -994,6 +994,13 @@
 }
 
 /* ---------- The Scam Radar (docs/scam-radar.md): lights in the sky over the street ---------- */
+/* Only on previews and a developer's machine. */
+.radar-draft {
+  background: #ece7ff;
+  padding: 0.75rem 1.25rem;
+  color: var(--ink);
+  text-align: center;
+}
 .radar-top {
   overflow: hidden;
 }
@@ -1253,6 +1260,68 @@
   border-radius: 0 0 0.6rem 0.6rem;
   background: #fff;
   padding: 1.25rem 1.25rem 1.75rem;
+}
+/* One light for each scam on this week's Radar. Lit means you've read it. */
+.radar-lights {
+  display: flex;
+  flex-wrap: wrap;
+  gap: clamp(0.4rem, 1.5vw, 0.6rem);
+}
+.radar-lights span {
+  width: clamp(1.45rem, 6vw, 2.75rem);
+  aspect-ratio: 4 / 5;
+  border: 3px solid #8f83e0;
+  border-radius: 0.3rem;
+  background: linear-gradient(#8f83e0 0 0) center / 3px 100% no-repeat, linear-gradient(#8f83e0 0 0) center / 100% 3px no-repeat, #241b6b;
+}
+.radar-lights .is-on {
+  border-color: #fff1d8;
+  background: linear-gradient(#b9762a 0 0) center / 3px 100% no-repeat, linear-gradient(#b9762a 0 0) center / 100% 3px no-repeat, #ffd3a0;
+  box-shadow: 0 0 1.4rem rgb(255 211 160 / 0.65);
+}
+/* A locked story: its shape, fading out, with a padlock on it. */
+.peek {
+  position: relative;
+}
+.peek-fade {
+  max-height: 20rem;
+  overflow: hidden;
+  padding: 0 1rem;
+  mask-image: linear-gradient(#000 45%, transparent);
+}
+.peek .handset,
+.peek .exhibit-web,
+.peek .exhibit-paper {
+  width: 100%;
+  box-shadow: none;
+}
+.peek-line {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  margin-block: 0.9rem;
+}
+.peek-line i {
+  height: 0.9rem;
+  border-radius: 99px;
+  background: var(--tint, #cfcaf0);
+}
+.peek-lock {
+  position: absolute;
+  inset: auto 0 1.5rem;
+  display: grid;
+  width: 5rem;
+  height: 5rem;
+  margin-inline: auto;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--ink);
+  color: #ffe9c4;
+  box-shadow: 0 1rem 2.5rem rgb(27 22 80 / 0.35);
+}
+.peek-lock svg {
+  width: 2.4rem;
+  height: 2.4rem;
 }
 .radar-todo {
   display: grid;

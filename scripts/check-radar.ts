@@ -2,11 +2,18 @@
 // Run: npm run check:radar
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { canReadAll } from "../lib/radar/access";
-import { editionShape, minutes, pieces, plain, WAYS, type Edition } from "../lib/radar/edition";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { eachText, FAMILY_OF } from "../app/radar/locked";
+import { Radar } from "../app/radar/view";
+import { MAX_PEOPLE } from "../lib/family";
+import { PLANS, PLANS_LAUNCH } from "../lib/plans";
+import { canReadAll, isDraft } from "../lib/radar/access";
+import { covers, editionShape, minutes, nextWeek, scams, pieces, plain, WAYS, type Edition } from "../lib/radar/edition";
 import { EDITIONS, latest, readEdition } from "../lib/radar/editions";
 import { radarEmail } from "../lib/radar/email";
 import { PUBLISHERS } from "../lib/radar/publishers";
+import { peek } from "../lib/radar/peek";
 import { problems, unsupportedNumbers } from "../lib/radar/rules";
 import { flat, missing, pageText } from "../lib/radar/verify";
 import { allDrills } from "../lib/spot/scenario";
@@ -161,13 +168,65 @@ function breaks(name: string, words: string, change: (e: Edition) => void) {
   ok(plain("a {1|b c}. d") === "a b c. d", "marks: and joined again");
 }
 
+// ---------- The sneak peek ----------
+/** Everything in an edition that a free reader must never be sent, in the page or an email. */
+const secrets = (e: Edition) => [
+  ...e.stories.slice(1).flatMap((s) => [
+    s.trick,
+    ...s.facts.slice(1).map((f) => f.text),
+    ...s.real.map((f) => f.text),
+    ...s.signs.flatMap((x) => [x.title, x.text]),
+    ...s.todo,
+    ...pieces(s.example.text).map((p) => p.text.trim()).filter((t) => t.length > 8),
+    s.example.sender,
+    ...(s.example.top ? [s.example.top] : []),
+    ...s.sources.flatMap((x) => x.quotes),
+  ]),
+  ...[...e.also, ...e.ahead].flatMap((s) => [s.text, ...s.source.quotes, s.source.url]),
+  ...(e.word ? [e.word] : []),
+];
+{
+  // The page as the server sends it, read back as plain words.
+  const page = (all: boolean, e = good, today = "2026-12-30") => renderToStaticMarkup(createElement(Radar, { edition: e, all, today }));
+  // Page addresses are in links, so look in the code as well as the words. A free story's source may be a locked one's too.
+  const freeAddresses = new Set([...good.stories[0].sources, ...good.stories.slice(1).flatMap((s) => peek(s).sources)].map((s) => s.url));
+  const withWord = { ...copy(), word: "Something only people with a plan should be able to read." };
+  const free = page(false, withWord);
+  const words = pageText(free);
+  const leaked = secrets(withWord).filter((t) => !freeAddresses.has(t) && (words.includes(flat(t)) || free.includes(t)));
+  ok(leaked.length === 0, "peek: nothing locked is on a free reader's page", leaked.join("\n        "));
+  ok(secrets(withWord).length > 50, "peek: and we looked for plenty", String(secrets(withWord).length));
+  const full = pageText(page(true, withWord));
+  const story = (s: Edition["stories"][number]) => [...s.facts, ...s.real].map((f) => f.text).concat(s.todo, s.signs.map((x) => x.text));
+  ok(good.stories.flatMap(story).every((t) => full.includes(flat(t))) && full.includes(flat(withWord.word)), "peek: with a plan it's all there");
+  ok(story(good.stories[0]).every((t) => words.includes(flat(t))), "peek: the first story is free, in full");
+  ok(good.stories.every((s) => words.includes(flat(s.title)) && words.includes(flat(s.facts[0].text))), "peek: every scam's name and warning are free");
+  ok([...good.also, ...good.ahead].every((s) => words.includes(flat(s.title))), "peek: and the names of the rest");
+  ok(good.stories.every((s) => free.includes(`href="#${s.id}"`) && free.includes(`id="${s.id}"`)), "peek: the list at the top goes to each one");
+  ok(free.includes('href="#plans"') && free.includes('id="plans"'), "peek: the buttons go to the plans");
+  ok(words.includes(flat(`Plans open on ${PLANS_LAUNCH}`)) && words.includes("nothing to pay today") && !/\b(?:buy now|subscribe now|start your plan|last chance|only today)\b/.test(words), "peek: honest that nobody can pay yet, and no pressure");
+  ok(PLANS.every((p) => words.includes(flat(p.big))), "peek: with the prices");
+  ok(FAMILY_OF === MAX_PEOPLE && eachText() === "£2.50" && PLANS[1].big === "£14.99", "peek: the price each is worked out right");
+  ok(good.stories.every((s) => (peek(s).inside.includes("How the real ones behave")) === s.real.length > 0), "peek: only promises what the story has");
+  // "You're up to date", for people with a plan
+  ok(scams(good) === 8 && covers(good) === "3 new warnings, 3 still going round and 2 to watch for", "up to date: counts what's really there", covers(good));
+  ok(covers({ ...good, also: [], ahead: [] }) === "3 new warnings", "up to date: and copes with a quiet week");
+  ok(full.includes("you're up to date") && !words.includes("you're up to date"), "up to date: only said to someone who could read it all");
+  ok(good.stories.every((s) => full.split(flat(s.trick)).length === 3), "up to date: every trick is said again at the end");
+  ok((page(true).match(/class="is-on"/g) ?? []).length === 8 && (free.match(/class="is-on"/g) ?? []).length === 1, "up to date: a light for each one read");
+  ok(nextWeek("2026-12-28") === "2027-01-04" && full.includes("due on monday 4 january"), "up to date: says when the next one is due");
+  ok(!pageText(page(true, good, "2027-01-04")).includes("due on"), "up to date: but not once that day has come");
+  ok(!/\b(?:every scam|all scams|all the scams|never be fooled|can't be scammed)\b/.test(`${full} ${words}`), "up to date: never says it covers every scam");
+  ok(!/blur/.test(readFileSync("app/radar/locked.tsx", "utf8").replace(/^\/\/.*$/gm, "")), "peek: nothing is only blurred");
+}
+
 // ---------- The lock ----------
 void (async () => {
   const env = process.env as Record<string, string | undefined>;
   const before = { ...env };
   const locked = async () => { try { return !(await canReadAll()); } catch { return true; } }; // no request here, so no session
   env.VERCEL_ENV = "production"; env.RADAR_UNLOCK = "1"; env.NODE_ENV = "production";
-  ok(await locked(), "lock: the test switch does nothing on the live site");
+  ok((await locked()) && !isDraft(), "lock: the test switch does nothing on the live site");
   env.VERCEL_ENV = "preview"; delete env.RADAR_UNLOCK;
   ok(!(await locked()), "lock: a preview shows the whole draft");
   Object.assign(env, before);
@@ -179,6 +238,7 @@ void (async () => {
   ok(client.every((f) => !/radar\/(?:editions|rules)|radar\/.*\.json/.test(readFileSync(f, "utf8"))), "lock: no browser code loads the editions");
   const view = readFileSync("app/radar/view.tsx", "utf8");
   ok(view.includes("fallback={<Radar edition={edition} all={false} />}"), "lock: what's ready first is the free part");
+  ok(view.includes("const all = !free && (await canReadAll());"), "lock: the address can only take away, never unlock");
   ok(/matcher[\s\S]*\/radar\/:path\*/.test(readFileSync("proxy.ts", "utf8")), "lock: people stay signed in on /radar");
 
   // ---------- The email ----------
@@ -200,7 +260,9 @@ void (async () => {
   }
   ok(full.html.includes("Premier") === /Premier/.test(two.facts.slice(0, 2).map((f) => f.text).join()) && [two, three].every((s) => full.text.includes(s.todo[0])), "email: a plan gets all three");
   ok([two, three].every((s) => !free.html.includes(s.todo[0].slice(0, 18)) && !free.text.includes(s.todo[0])) && free.text.includes(one.todo[0]), "email: without one, only the first");
-  ok(good.also.every((s) => !free.text.includes(s.text)), "email: nor the rest");
+  const sent = `${flat(free.text)} ${pageText(free.html)}`;
+  ok(secrets(good).every((t) => t.startsWith("https:") || !sent.includes(flat(t))), "email: nothing locked is in a free reader's", secrets(good).filter((t) => sent.includes(flat(t))).join());
+  ok(good.stories.every((s) => sent.includes(flat(s.facts[0].text))), "email: every warning is");
 
   const nasty = copy();
   nasty.stories[0].facts[0].text = `<img src=x onerror="alert(1)"> & 'more'`;

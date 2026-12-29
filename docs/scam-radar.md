@@ -1,13 +1,32 @@
 # The Scam Radar (step 4.4)
 
-A new edition every Monday: three UK scams, how to spot each one and what to do. Then what's still going round, what's coming up, and one message to send the family.
+A new edition every Monday: three UK scams, the trick behind each one, how to spot it and what to do. Then what's still going round, what's coming up, and one message to send the family.
 
 | Address | What it does |
 | --- | --- |
 | `/radar` | The newest edition |
 | `/radar/2026-12-28` | That week's, at an address that never changes |
 
-**Who reads what:** the first story is free, in full. The rest needs a plan, your own or your family's (`lib/radar/access.ts`). For everyone else the server leaves it out, so it never reaches their browser. A Vercel preview shows all of it, because that's where Jamal reads the draft.
+**Who reads what:** the rest of the Radar needs a plan, your own or your family's (`lib/radar/access.ts`).
+
+| Part | Without a plan | With one |
+| --- | --- | --- |
+| First story | All of it | All of it |
+| Stories 2 and 3 | The name, the warning and its source, then a locked outline | All of it |
+| Still going round, coming up | The names | All of it |
+| Message for the family | Yes | Yes |
+
+**The sneak peek** (Jamal asked for it on 29 Dec 2026, to turn free readers into subscribers). The free story shows how good the whole thing is. The others start, then stop. Three rules:
+
+- The warning itself is always free. People pay for how to spot it and what to do, not to find out that a scam exists. The page also points to a free check.
+- The locked words never leave the server (`lib/radar/peek.ts`). The grey lines are drawn, the same every time. Nothing is blurred or hidden.
+- No pressure: no countdowns, no "last chance". Nobody can pay until Phase 8, so the buttons say "See the plans", and the plans say when they open.
+
+**The feeling it should leave** (Jamal, 29 Dec 2026): "I know exactly the scams going round right now." So each story has its trick in one line, and the Radar ends with "You're up to date", the three tricks again, and the day the next one is due. The row of windows shows it: one for each scam that week, lit when you've read it. Free readers see one lit. "Up to date" always means with this week's Radar. We never say it covers every scam.
+
+**Phase 8:** put the pay buttons in `app/radar/locked.tsx` (`RadarPlans`), in place of "Try Spot the Scam".
+
+A Vercel preview shows all of it, because that's where Jamal reads the draft. A line at the top switches to what free readers see (`?free`).
 
 **The picture:** the radar rises behind the street. It's a chart. Left to right is how a scam reaches you, and the nearer the street, the sooner. The page says all of it in words too.
 
@@ -58,6 +77,7 @@ Then the news (BBC, The Guardian) for real cases. News is never enough on its ow
 ## The words in an edition
 
 - Names of real companies are fine in the facts, because that's the news. Never in the example.
+- `trick` is what's clever about the scam, in one line of 90 characters or fewer. It has to be in the sources, like everything else.
 - `{1|words}` in the example marks what sign 1 is about. Marks go 1, 2, 3.
 - `drill` is the Spot the Scam drill that practises it, if one fits. `guide` is the worst-day guide for someone who has already paid.
 - `share` is what people send on. It has to make sense by itself, with no link: we teach people not to trust links.
@@ -74,12 +94,12 @@ Made from the same file as the page (`lib/radar/email.ts`), so the two never dis
 
 - Every link goes to our own site. It also tells people they can type our address instead.
 - A link to stop in every email. No pictures, no forms, nothing that counts who opened it.
-- Free readers' emails have the first story only.
+- Free readers' emails have the same sneak peek as the page.
 
 Still to build with the domain: the box to tick, one-press stop, the sending job, and who we are and how to reach us at the bottom, which UK email marketing rules ask for. Check the [ICO's guide](https://ico.org.uk/for-organisations/direct-marketing-and-privacy-and-electronic-communications/) then.
 
 ## Tests
 
-`npm run check:radar`, offline. It breaks a good edition in more than 30 ways and checks each one is caught, that locked stories stay out of browser code, and the email rules above.
+`npm run check:radar`, offline. It breaks a good edition in more than 30 ways and checks each one is caught, that nothing locked is on a free reader's page, in their email or in browser code, and the email rules above.
 
 To see the whole page on your own machine: `RADAR_UNLOCK=1 npm run dev`. That switch does nothing on the live site.

@@ -7,7 +7,7 @@ export const PLANS = [
     what: "Unlimited checks, every Spot the Scam drill and the weekly Scam Radar, for you.",
     big: "£3.99",
     small: "Just for you",
-    points: ["Check as many messages as you like", "Play all 10 Spot the Scam drills, as often as you like", "Read the whole Scam Radar, every Monday"],
+    points: ["Check as many messages as you like", "Play all 10 Spot the Scam drills, as often as you like", "Know the new scams, with the whole Scam Radar every Monday"],
   },
   {
     name: "Family",
