@@ -12,6 +12,9 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // The films: a library that is already minified, and finished frames.
+    "videos/kit/*.min.js",
+    "videos/out/**",
   ]),
 ]);
 

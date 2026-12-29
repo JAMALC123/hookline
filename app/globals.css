@@ -1,4 +1,6 @@
 @import "tailwindcss";
+/* The films in videos/ have their own styles. Don't look for class names there. */
+@source not "../videos";
 
 /*
  * Designed for older eyes (plan 2.8): 1rem = 18px, so the smallest normal text is 18px,
