@@ -58,7 +58,7 @@ export function Calm({ top, children }: { top: React.ReactNode; children: React.
         <div className="calm-top"><div className="home-wrap">{top}</div></div>
         <div className="home-wrap">{children}</div>
       </main>
-      <FootBar />
+      <footer><FootBar /></footer>
     </>
   );
 }

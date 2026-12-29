@@ -94,7 +94,7 @@ const WATCH_BANK: Line = { do: "Check your bank statements every week for a whil
 
 const NOT_YOUR_FAULT: Line = { do: "This is a crime, and it isn't your fault.", more: "Scammers do this all day, to all kinds of people. Tell someone you trust today." };
 const VICTIM_SUPPORT: Line = { do: "England and Wales: call Victim Support on 0808 168 9111.", more: "They help people after a crime. It's free, day and night." };
-const VICTIM_SUPPORT_ELSEWHERE: Line = { do: "Scotland: 0800 160 1985. Northern Ireland: 028 9024 3133.", more: "These are Victim Support too. The Scottish line is open Monday to Friday, 8am to 8pm." };
+const VICTIM_SUPPORT_ELSEWHERE: Line = { do: "Scotland: 0800 160 1985. Northern Ireland: 028 9024 3133.", more: "These are Victim Support too. The Scottish line is open 8am to 8pm, or 10am to 4pm at weekends." };
 const SAMARITANS: Line = { do: "Feeling you can't cope? Call Samaritans on 116 123.", more: "Someone will listen. It's free, day and night." };
 const SUPPORT = [NOT_YOUR_FAULT, VICTIM_SUPPORT, VICTIM_SUPPORT_ELSEWHERE, SAMARITANS];
 

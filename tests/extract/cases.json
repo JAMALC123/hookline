@@ -604,5 +604,60 @@
         }
       ]
     }
+  },
+  {
+    "name": "a slash in front doesn't hide a link: one slash",
+    "text": "Pay now https:/evil-fee.com/pay",
+    "expect": {
+      "links": [
+        {
+          "domain": "evil-fee.com"
+        }
+      ]
+    }
+  },
+  {
+    "name": "a slash in front doesn't hide a link: two slashes",
+    "text": "Pay now //evil-fee.com/pay",
+    "expect": {
+      "links": [
+        {
+          "domain": "evil-fee.com"
+        }
+      ]
+    }
+  },
+  {
+    "name": "a slash in front doesn't hide a link: after a name",
+    "text": "Royal Mail/evil-fee.com",
+    "expect": {
+      "links": [
+        {
+          "domain": "evil-fee.com"
+        }
+      ]
+    }
+  },
+  {
+    "name": "a slash in front doesn't hide a link: hxxps",
+    "text": "Pay now hxxps://evil-fee.com/pay",
+    "expect": {
+      "links": [
+        {
+          "domain": "evil-fee.com"
+        }
+      ]
+    }
+  },
+  {
+    "name": "a file name in a path is not a second link",
+    "text": "See https://www.gov.uk/guidance/form.com today",
+    "expect": {
+      "links": [
+        {
+          "host": "www.gov.uk"
+        }
+      ]
+    }
   }
 ]

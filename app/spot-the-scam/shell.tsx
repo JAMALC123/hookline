@@ -6,7 +6,7 @@ export default function Shell({ children }: { children: React.ReactNode }) {
     <div className="flex flex-1 flex-col text-indigo-950 bg-linear-to-b from-indigo-100 via-violet-50 to-white">
       <SiteHeader />
       <main className="home-wrap flex-1 py-10">{children}</main>
-      <FootBar />
+      <footer><FootBar /></footer>
     </div>
   );
 }

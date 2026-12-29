@@ -110,6 +110,9 @@ export function allowanceText({ signUpsOpen, perMonth, withoutAccount }: { signU
   return `Your first ${withoutAccount === 1 ? "check is" : `${withoutAccount} checks are`} free, no account needed. After that, a free account gives you ${checks(perMonth)} a month.`;
 }
 
+/** The same line for someone with a plan, their own or their family's. */
+export const PLAN_ALLOWANCE = "Check as many messages as you like. It's part of your plan.";
+
 /** Under a result: how many free checks are left, and how to get more. */
 export function freeLeftText({ limit, left, resetsOn, withAccount }: { limit: number; left: number; resetsOn: string; withAccount?: number }): string {
   if (left > 0) return `You have ${checks(left)} left${withAccount ? " without an account" : " this month"}.`;

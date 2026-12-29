@@ -15,6 +15,7 @@ Every check returns this JSON. Code: `lib/verdict.ts`. Examples: `tests/verdicts
 
 ## Rules
 - There is no "safe". The best verdict is `no_red_flags`, and code always adds the "check it through the official route" line.
+- Our own advice never calls a message safe or genuine. The prompt forbids it, and `callsItSafe()` drops any sentence that does ("This is safe to reply to"). The verdict stays the same.
 - `no_red_flags` means `scam_type: "none"` and no red flags. `scam` and `suspicious` need a real `scam_type` and at least one red flag.
 - Evidence with `source: "message"` must appear word for word in the message. Made-up quotes are dropped.
 - No links in our own words (`flag`, `what_to_do`), except gov.uk, nhs.uk, police.uk and citizensadvice.org.uk. The UI never makes evidence clickable.

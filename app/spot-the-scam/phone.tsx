@@ -389,7 +389,7 @@ export function Composer({ channel, waiting, onSend }: { channel: DrillChannel; 
   }
 
   return (
-    <form onSubmit={(e) => { e.preventDefault(); submit(); }}>
+    <form method="dialog" onSubmit={(e) => { e.preventDefault(); submit(); }}>
       {count > REPLY_MAX * 0.8 && <p role="status" className={`mb-1 font-semibold ${tooLong ? "text-red-800" : ""}`}>{count} of {REPLY_MAX} characters</p>}
       <div className="flex items-end gap-2">
         <label htmlFor={id} className="sr-only">{label}</label>

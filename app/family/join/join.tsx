@@ -63,7 +63,7 @@ export default function Join({ signedInAs, children }: { signedInAs: string | nu
   }
 
   return (
-    <form onSubmit={join} noValidate className="flex flex-col gap-6">
+    <form method="dialog" onSubmit={join} noValidate className="flex flex-col gap-6">
       <div>
         <h1>{from} has invited you to their family</h1>
         <p className="mt-3 text-lg">On Hookline, you&apos;ll practise spotting scams together and agree a safe word. It costs you nothing.</p>

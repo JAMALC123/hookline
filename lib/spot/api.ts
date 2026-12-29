@@ -23,6 +23,7 @@
 // - Errors to the browser are fixed sentences. No model names, costs or stack traces.
 import { randomUUID } from "node:crypto";
 import { readCapped, sameOrigin, TooLarge } from "../check-api";
+import { PLANS_LAUNCH } from "../plans";
 import { clientAddress, personKey, type Limiter } from "../ratelimit";
 import { drillList, leaveDrill, playerReply, pressButton, startDrill, type DrillView, type EngineError, type EngineResult, type SpotCreateFn, type Trace } from "./engine";
 import { allDrills, getDrill } from "./scenario";
@@ -57,8 +58,8 @@ const MESSAGES: Record<SpotErrorCode, string> = {
   bad_request: "Something didn't look right. Please start the drill again.",
   unsupported_type: "Please use the Hookline website to play.",
   not_found: "We couldn't find that drill.",
-  locked: "This drill is part of the paid plans, which launch on 1 March.",
-  played: "You've finished your free drill. The paid plans open every drill. They launch on 1 March.",
+  locked: `This drill is part of the paid plans, which launch on ${PLANS_LAUNCH}.`,
+  played: `You've finished your free drill. The paid plans open every drill. They launch on ${PLANS_LAUNCH}.`,
   rate_limited: "You've played a lot this hour. Please take a break and come back later.",
   busy: "Hookline is very busy right now. Please try again in a few minutes.",
   expired: "This drill timed out. Please start it again.",

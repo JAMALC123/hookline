@@ -28,7 +28,7 @@ Still true outside our database, for the privacy policy (Phase 7): the message i
 ## Steps in the Supabase dashboard (about 10 minutes)
 
 1. Open the `hookline` project. Go to **Integrations**, find **Cron**, and click **Enable** (this turns on `pg_cron`).
-2. Go to **SQL Editor**, click **New query**, paste the whole of `supabase/migrations/20261221170000_checks_and_patterns.sql`, and click **Run**. Expect "Success" and two result rows from `cron.schedule`. It is safe to run again.
+2. Go to **SQL Editor**, click **New query**, paste the whole of `supabase/migrations/20261221170000_checks_and_patterns.sql`, and click **Run**. Expect "Success" and two result rows from `cron.schedule`. It can be run again, but it takes back the right that `/admin` uses to read checks, so run the 4.5 file (`supabase/migrations/20261227090000_feedback_and_admin.sql`) straight after it.
 3. Check the locks. In a new query, run:
    ```sql
    select relname, relrowsecurity from pg_class where relname in ('checks', 'patterns');
