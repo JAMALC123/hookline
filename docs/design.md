@@ -2,7 +2,7 @@
 
 Agreed with Jamal on 28 Dec 2026, front page first.
 
-**Where things are:** `app/look.css` holds the look, `app/site.tsx` the top, bottom and page frames, `app/street.tsx` the houses. `Scene` is one card on the street (signing in, starting a drill). `Calm` is for the help guides: white and peach, no street, nothing moves. A new page should use one of them. The family hub (`app/family`) has its own house on the same street: docs/family.md.
+**Where things are:** `app/look.css` holds the look, `app/site.tsx` the top, bottom and page frames, `app/street.tsx` the houses. `Scene` is one card on the street (signing in, starting a drill). `Calm` is for the help guides: white and peach, no street, nothing moves. A new page should use one of them. The family hub (`app/family`) has its own house on the same street: docs/family.md. The Scam Radar (`app/radar`) rises behind the same rooftops: docs/scam-radar.md.
 
 **The idea:** a British street at dusk, when the message arrives. The checker is the brightest thing in it. Scroll down through the night, see how a scam is taken apart, and come out the next morning.
 
@@ -11,7 +11,7 @@ Agreed with Jamal on 28 Dec 2026, front page first.
 - The checker comes first. It's whole on the first screen of a laptop, with nothing to scroll or wait for.
 - Yellow is only for the next thing to press. Red, amber and green keep their verdict meanings.
 - Results and the worst-day guides stay plain. The "used your free checks" screen shows the plans on the street, with no new movement and no fear to sell them. Results switch the scene off (`data-calm`), and the only movement is the marks being drawn once on the message (docs/check-page.md).
-- Text is on the page from the start. Movement never hides it until you scroll, and never changes how scrolling works. The chat beside Spot the Scam is the one exception: it plays once, and is an illustration.
+- Text is on the page from the start. Movement never hides it until you scroll, and never changes how scrolling works. There are two exceptions, and both are illustrations that play once: the chat beside Spot the Scam, and the light that crosses the Scam Radar in 2 seconds. Everything the radar shows is in words beside it.
 - "Reduce motion" on the person's device switches every movement off.
 - The main text is at least 18px, buttons at least 56px tall, contrast at least 4.5:1.
 - No invented reviews, numbers or badges. Example messages use invented companies and `.example` addresses.

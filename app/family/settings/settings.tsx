@@ -103,7 +103,7 @@ export default function Settings({ family }: { family: Family }) {
 
       <section aria-labelledby="leave">
         <h2 id="leave" className="text-xl font-bold">{family.mine ? "Close the family" : "Leave this family"}</h2>
-        <p className="mt-2">{family.mine ? "Everyone leaves the house, and their paid drills and unlimited checks end. This doesn't cancel your plan." : "You keep your account and your drills. Paid drills and unlimited checks end for you."}</p>
+        <p className="mt-2">{family.mine ? "Everyone leaves the house, and their paid drills, full Scam Radar and unlimited checks end. This doesn't cancel your plan." : "You keep your account and your drills. Paid drills, the full Scam Radar and unlimited checks end for you."}</p>
         <button type="button" className="btn-secondary mt-4 w-full" onClick={() => open(family.mine
           ? { title: "Close your family?", text: "Everyone leaves, and open invitations stop working. To start again, you'd invite everyone again.", yes: "Yes, close the family", body: { op: "close" }, away: true }
           : { title: "Leave this family?", text: "To come back, you'd need a new invitation. The others will see that you've gone.", yes: "Yes, leave", body: { op: "leave" }, away: true })}>

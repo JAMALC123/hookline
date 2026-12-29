@@ -10,7 +10,7 @@ Files: `app/was-this-right.tsx`, `lib/feedback-api.ts`, `app/admin/`, `lib/admin
 2. **Latest checks**: 25 at a time, newest first, with "Older".
 3. **Waiting for the test set**: cleaned copies, ready to copy as CSV rows.
 
-The Scam Radar draft (4.4) can be one more section when it's built.
+The Scam Radar draft isn't here: it's a pull request with a preview (docs/scam-radar.md).
 
 ## How it's locked to one person
 
