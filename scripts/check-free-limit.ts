@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 import { PLANS } from "../lib/plans";
 import type { CheckResult } from "../lib/check";
 import { handleCheck, type CheckApiDeps } from "../lib/check-api";
-import { allowanceText, freeLeftText } from "../lib/check-ui";
+import { PLAN_ALLOWANCE, allowanceText, freeLeftText } from "../lib/check-ui";
 import { BETA_CHECKS_PER_MONTH, FREE_CHECKS_PER_MONTH, FREE_CHECKS_WITHOUT_ACCOUNT, freeAllowance, memoryCounter, ukMonth, usedInBrowser, type Counter } from "../lib/free-limit";
 import { inboxOf, isThrowaway } from "../lib/same-inbox";
 import type { Limiter } from "../lib/ratelimit";
@@ -246,6 +246,9 @@ async function main() {
   ok(freeLeftText({ limit: 1, left: 0, resetsOn: "1 January", withAccount: 1 }) === "That was your free check without an account. Sign up free and you get 1 free check a month.", "words: sign up for more");
   ok(allowanceText({ signUpsOpen: false, perMonth: 2, withoutAccount: 1 }) === "You get 2 free checks a month.", "words: form, for now");
   ok(allowanceText({ signUpsOpen: true, perMonth: 1, withoutAccount: 1 }) === "Your first check is free, no account needed. After that, a free account gives you 1 free check a month.", "words: form, sign-ups open");
+  ok(!/free|\d/.test(PLAN_ALLOWANCE), "words: plan holders aren't told about free checks");
+  const front = readFileSync("app/page.tsx", "utf8");
+  ok(/\(await currentPlan\(\)\) \? PLAN_ALLOWANCE/.test(front) && /matcher: \["\/",/.test(readFileSync("proxy.ts", "utf8")), "front page: looks up the plan, and keeps the person signed in");
   const screen = readFileSync("app/free-limit.tsx", "utf8");
   const plans = screen.indexOf('id="plans-heading"');
   const all = screen.indexOf("function AllUsed");

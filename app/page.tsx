@@ -3,11 +3,13 @@
 // The page shell is static; the form is a client component. How it looks, and why: docs/design.md.
 import type { Metadata } from "next";
 import Link from "next/link";
+import { Suspense } from "react";
 import { BRAND } from "@/lib/brand";
 import { freeLimits } from "@/lib/free-limit";
+import { LEVEL_COPY, PLAN_ALLOWANCE, allowanceText, type Level } from "@/lib/check-ui";
+import { currentPlan } from "@/lib/plan";
 import { dayText } from "@/lib/radar/edition";
 import { latest } from "@/lib/radar/editions";
-import { LEVEL_COPY, allowanceText, type Level } from "@/lib/check-ui";
 import CheckForm, { LevelIcon } from "./check-form";
 import Chat from "./home/chat";
 import Story from "./home/story";
@@ -23,6 +25,11 @@ const ANSWERS: { level: Level; look: string }[] = [
   { level: "no_red_flags", look: "bg-green-100 text-green-950" },
 ];
 
+/** What this person can check: worked out per visitor, so someone with a plan is never told they get 2 a month. */
+async function Allowance() {
+  return (await currentPlan()) ? PLAN_ALLOWANCE : allowanceText(freeLimits());
+}
+
 export default function Home() {
   const radar = latest();
   return (
@@ -32,7 +39,7 @@ export default function Home() {
       <main>
         <div className="hero">
           <div className="home-wrap">
-            <CheckForm allowance={allowanceText(freeLimits())} />
+            <CheckForm allowance={<Suspense fallback={allowanceText(freeLimits())}><Allowance /></Suspense>} />
           </div>
           <Street time="dusk" />
         </div>

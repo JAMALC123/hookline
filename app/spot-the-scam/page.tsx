@@ -34,7 +34,7 @@ export default function SpotTheScamMenu() {
           <MenuForPlayer />
         </Suspense>
       </main>
-      <FootBar />
+      <footer><FootBar /></footer>
     </>
   );
 }

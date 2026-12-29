@@ -31,6 +31,7 @@ import {
 } from "@/lib/check-ui";
 import { shrinkImage } from "@/lib/shrink-image";
 import FreeLimit, { BackToMain, SignUpButton } from "./free-limit";
+import { useTypedEarly } from "./typed-early";
 import WasThisRight from "./was-this-right";
 
 type Ok = { ok: true; id?: string; kind: "text" | "screenshot"; verdict: Verdict; transcript?: string; checksLeftThisHour: number; free?: FreeLeft };
@@ -44,9 +45,10 @@ type State =
 
 const CLIENT_TIMEOUT_MS = 20_000; // the server gives up at 10 s; this only catches a dead connection
 
-export default function CheckForm({ allowance }: { allowance: string }) {
+export default function CheckForm({ allowance }: { allowance: React.ReactNode }) {
   const [state, setState] = useState<State>({ step: "form" });
   const [text, setText] = useState("");
+  const messageBox = useTypedEarly<HTMLTextAreaElement>(setText);
   const [image, setImage] = useState<{ file: Blob; preview: string } | null>(null);
   const [preparing, setPreparing] = useState(false);
   const fileInput = useRef<HTMLInputElement>(null);
@@ -134,8 +136,10 @@ export default function CheckForm({ allowance }: { allowance: string }) {
   const count = charCount(text);
   const nearLimit = count > MAX_TEXT_CHARS * 0.8;
 
+  // method="dialog" and no `name` on the box: if someone taps the button before this script has loaded, the browser would
+  // otherwise send the form itself and put their message in the web address, the history and the server logs.
   return (
-    <form onSubmit={submit} noValidate className="check-grid">
+    <form method="dialog" onSubmit={submit} noValidate className="check-grid">
       <div className="lg:pt-6">
         <h1>Is this message a scam?</h1>
         <p className="mt-5 max-w-lg text-xl">Paste a text, email or WhatsApp message, or add a screenshot of it. We&apos;ll point out the warning signs and tell you what to do.</p>
@@ -162,8 +166,8 @@ export default function CheckForm({ allowance }: { allowance: string }) {
           <div className="flex flex-col gap-2">
             <label htmlFor="message" className="text-xl font-bold">Paste the message here</label>
             <textarea
+              ref={messageBox}
               id="message"
-              name="message"
               rows={5}
               value={text}
               onChange={(e) => setText(e.target.value)}
@@ -193,6 +197,9 @@ export default function CheckForm({ allowance }: { allowance: string }) {
             id="screenshot"
             type="file"
             accept="image/*"
+            // The button below opens it, so the keyboard stops once, not twice.
+            aria-label="Choose a screenshot"
+            tabIndex={-1}
             className="sr-only"
             onChange={(e) => void addImage(e.target.files?.[0])}
           />

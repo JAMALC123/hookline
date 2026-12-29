@@ -3,9 +3,11 @@
 import { useEffect, useRef, useState } from "react";
 import { ErrorBox } from "./error-box";
 import { post } from "./post";
+import { useTypedEarly } from "../typed-early";
 
 export default function SignInForm() {
   const [email, setEmail] = useState("");
+  const emailBox = useTypedEarly<HTMLInputElement>(setEmail);
   const [step, setStep] = useState<"form" | "sending" | "sent">("form");
   const [error, setError] = useState("");
   const sentHeading = useRef<HTMLHeadingElement>(null);
@@ -43,18 +45,18 @@ export default function SignInForm() {
   }
 
   return (
-    <form onSubmit={submit} noValidate className="flex flex-col gap-5">
+    <form method="dialog" onSubmit={submit} noValidate className="flex flex-col gap-5">
       <div>
         <h1 className="text-3xl font-bold leading-tight">Sign in or create an account</h1>
         <p className="mt-2">Type your email and we&apos;ll send you a link. There&apos;s no password to remember.</p>
-        <p className="mt-2 text-neutral-700">You don&apos;t need an account for your first check or the free drill.</p>
+        <p className="mt-2 text-neutral-700">You don&apos;t need an account to try a check or play the free drill.</p>
       </div>
       {error && <ErrorBox>{error}</ErrorBox>}
       <div className="flex flex-col gap-2">
         <label htmlFor="email" className="font-semibold">Your email address</label>
         <input
+          ref={emailBox}
           id="email"
-          name="email"
           type="email"
           inputMode="email"
           autoComplete="email"

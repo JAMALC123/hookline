@@ -1,36 +1,42 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Hookline
 
-## Getting Started
+Scam protection for ordinary people and their families. What it is and the rules it must follow: [docs/brief.md](docs/brief.md).
 
-First, run the development server:
+## Run it
+
+Use Node 22.
 
 ```bash
+npm install
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open http://localhost:3000. The pages work without any keys, but checks, drills and logins need them. Keys go in `.env.local`, never in git. The page for each part, below, says which ones it needs.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Test it
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+```bash
+npm run lint
+npm run typecheck
+npm run build
+```
 
-## Learn More
+Every `check:` command in `package.json` is a free, offline test, except `check:live`. These call the real AI or other live services, and can cost money: `check:live`, `eval`, `compare:speed`, `spot:play`, `spot:live` and `lookup:live`.
 
-To learn more about Next.js, take a look at the following resources:
+`supabase/tests/family_break_in.sql` tries to break into the database. Run it in the Supabase SQL Editor. It undoes itself.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Where things are written down
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+| Part | Read |
+| --- | --- |
+| Checking a message | [check-page](docs/check-page.md), [check-api](docs/check-api.md), [check](docs/check.md), [extract](docs/extract.md), [lookups](docs/lookups.md), [verdict-format](docs/verdict-format.md) |
+| Testing the checker | [eval](docs/eval.md) |
+| Spot the Scam | [spot-the-scam](docs/spot-the-scam.md) |
+| Family hub | [family](docs/family.md) |
+| Help after a scam | [worst-day](docs/worst-day.md) |
+| Logins | [logins](docs/logins.md) |
+| Stored checks and the 30-day delete | [storage](docs/storage.md) |
+| Votes and the admin page | [admin](docs/admin.md) |
+| Look and movement | [design](docs/design.md) |
 
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Merging to `main` puts the site live through Vercel. Database changes in `supabase/migrations/` are run by hand in the Supabase SQL Editor.

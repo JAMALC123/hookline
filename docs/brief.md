@@ -9,7 +9,7 @@ Adults who get scam texts, emails and calls, and the families who worry about th
 
 ## The six parts
 1. Check (free): paste or screenshot a message. Traffic-light verdict, plain-English red flags, what to do next. Under 10 seconds.
-2. Scam Gym (paid): AI plays the scammer in short, realistic drills, then a debrief.
+2. Spot the Scam (paid): AI plays the scammer in short, realistic drills, then a debrief.
 3. Surprise drills (paid): practice emails to family members who opted in themselves.
 4. Family hub (paid): up to 6 people. Shows progress only. Safe-word set-up.
 5. Scam Radar: weekly UK scam briefing. The first story is free, the rest comes with a plan.

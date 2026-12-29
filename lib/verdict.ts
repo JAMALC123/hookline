@@ -165,6 +165,34 @@ function salvage(data: unknown): string[] {
 }
 
 /**
+ * Advice that calls the message safe or genuine breaks our first rule. The prompt forbids it, and this makes sure.
+ * Matched as a statement ("it looks genuine", "safe to reply"), so "the bank's real number" and “safe account” stay.
+ */
+const IS = "(?:\\b(?:is|are|looks?|seems?|appears?|sounds?|(?:should|must|will) be)|\\b(?:it|that|this|everything|all)['\u2019]s)\\s+(?:like\\s+|to be\\s+)?";
+const VERY = "(?:(?:all|both|most|very|quite|almost|really|actually|probably|likely|certainly|definitely|perfectly|completely|totally|100%)\\s+)*";
+const GOOD = "(?:safe|genuine|legit|legitimate|harmless|trustworthy|authentic|real)";
+const CLEARS = [
+  new RegExp(`${IS}${VERY}(?:${GOOD}\\b(?!-)|(?:fine|ok|okay)\\b(?!\\s+to\\b))`, "i"),
+  new RegExp(`${IS}${VERY}(?:an?|the)\\s+${VERY}${GOOD}\\s+(?:[\\w-]+\\s+){0,2}(?:message|text|email|letter|link|website|reminder|notification|alert|request)\\b`, "i"),
+  /\bsafe(?: for you)? to\b|\bsafely (?:reply|respond|click|open|tap|pay|use|follow|call|ring)\b/i,
+  /\b(?:nothing|no need|no reason) to worry\b|\b(?:not|isn['\u2019]t) a scam\b/i,
+];
+/** What comes just before turns it into a warning: "check whether it is", "that doesn't mean it's", "it isn't safe to". */
+const WARNS = /(?:\b(?:if|whether|unless|until|check|confirm|verify|ask|prove|proves|so you know|make sure|(?:to|not) be sure|not sure)|n['\u2019]t (?:be )?sure|(?:\b(?:not|never|cannot)|n['\u2019]t)(?:\s+\w+)?\s+(?:assume|think|believe|mean|trust|rely))(?:\s+[\w'\u2019]+){0,4}\s*$|(?:\b(?:not|never|cannot|no longer)|n['\u2019]t)(?:\s+\w+)?\s*$/i;
+
+/** True if a sentence tells the person the message is all right. */
+export function callsItSafe(sentence: string): boolean {
+  return CLEARS.some((re) => {
+    const m = re.exec(sentence);
+    return !!m && !WARNS.test(sentence.slice(0, m.index));
+  });
+}
+
+/** The advice without any such sentence. The verdict never changes because of it. */
+const withoutAllClear = (steps: string[]) =>
+  steps.map((s) => s.split(/(?<=[.!?])\s+/).filter((x) => !callsItSafe(x)).join(" ")).filter(Boolean);
+
+/**
  * Turn the AI's raw answer into a verdict we're willing to show.
  * - raw: whatever the model returned (string or parsed JSON)
  * - messageText: the text the user checked (or the text read from a screenshot)
@@ -207,6 +235,13 @@ export function finaliseVerdict(raw: unknown, messageText: string): Result {
   if (v.verdict === "no_red_flags" && v.confidence === "low") {
     problems.push("low-confidence no_red_flags raised to suspicious");
     return { verdict: { ...FALLBACK, red_flags: [{ flag: "We're not sure about this one", evidence: "Low confidence", source: "lookup" }] }, problems };
+  }
+
+  // Never "safe", in our own advice either.
+  const steps = withoutAllClear(v.what_to_do);
+  if (steps.join() !== v.what_to_do.join()) {
+    problems.push("dropped advice that called the message safe");
+    v.what_to_do = steps.length || v.verdict === "no_red_flags" ? steps : [...FALLBACK.what_to_do];
   }
 
   // The best verdict always tells people to verify. Code adds it, not the AI.

@@ -9,6 +9,9 @@ import NameField from "../name-field";
 /** Something that can't be undone: a second screen's worth of words before it happens. */
 type Ask = { title: string; text: string; yes: string; body: Record<string, unknown>; away?: boolean };
 
+/** Here and not inline: an inline one runs again on every redraw, and would pull the focus back off the buttons. */
+const focusOnce = (el: HTMLElement | null) => el?.focus();
+
 export default function Settings({ family }: { family: Family }) {
   const router = useRouter();
   const me = family.people.find((p) => p.me)!;
@@ -33,7 +36,7 @@ export default function Settings({ family }: { family: Family }) {
   if (ask) {
     return (
       <div className="flex flex-col gap-5">
-        <h1 tabIndex={-1} ref={(el) => el?.focus()} className="outline-none">{ask.title}</h1>
+        <h1 tabIndex={-1} ref={focusOnce} className="outline-none">{ask.title}</h1>
         <p className="text-lg">{ask.text}</p>
         {error && <ErrorBox>{error}</ErrorBox>}
         <button type="button" className="btn-primary w-full" disabled={busy} onClick={async () => {
@@ -56,7 +59,7 @@ export default function Settings({ family }: { family: Family }) {
       </div>
       {error && <ErrorBox>{error}</ErrorBox>}
 
-      <form noValidate className="flex flex-col gap-3" onSubmit={(e) => {
+      <form method="dialog" noValidate className="flex flex-col gap-3" onSubmit={(e) => {
         e.preventDefault();
         void change({ op: "me", name }, "Your name is saved.");
       }}>
