@@ -56,6 +56,9 @@
   font-weight: 800;
   letter-spacing: -0.02em;
 }
+.home-header nav {
+  margin-left: auto;
+}
 .home-header nav,
 .home-foot-bar nav {
   display: flex;
@@ -72,8 +75,18 @@
   text-decoration-color: rgb(255 255 255 / 0.45);
   text-underline-offset: 0.35em;
 }
-@media (max-width: 639px) {
-  .home-wide {
+/* On phones the menu has its own row under the name and "Your account", with every part in sight.
+   The help guides keep the short one: nothing to distract. */
+@media (max-width: 719px) {
+  .home-header,
+  .home-header nav {
+    column-gap: 1rem;
+  }
+  .home-header:not(.is-help) nav {
+    order: 1;
+    flex: 0 0 100%;
+  }
+  .is-help .home-wide {
     display: none;
   }
 }
@@ -102,9 +115,6 @@
     margin: 0;
     padding: 0.6rem 1.25rem;
     border-radius: 99px;
-  }
-  .home-header nav {
-    margin-left: auto;
   }
 }
 

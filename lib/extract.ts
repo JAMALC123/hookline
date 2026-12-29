@@ -144,8 +144,10 @@ const LABEL = `[${L}](?:[${L}-]{0,62})`;
 const EMAIL_RE = new RegExp(`[${L}._%+-]{1,64}@((?:${LABEL}\\.){1,10}[\\p{L}]{2,24})(?![${L}-])`, "gu");
 const URL_RE = /\b(?:https?:\/\/|www\.)[^\s<>"'`]{1,2000}/giu;
 const IP_RE = /(?<![\d.])\d{1,3}(?:\.\d{1,3}){3}(?::\d{2,5})?(?:\/[^\s<>"'`]{0,2000})?/g;
+// A slash in front must not hide a link ("https:/evil.com", "Royal Mail/evil.com"). Real paths can't be mistaken for one:
+// whole links are blanked out first.
 const BARE_RE = new RegExp(
-  `(?<![${L}@.\\-/])(?:${LABEL}\\.){1,10}[\\p{L}]{2,24}(?::\\d{2,5})?(?:/[^\\s<>"'\`]{0,2000})?`,
+  `(?<![${L}@.\\-])(?:${LABEL}\\.){1,10}[\\p{L}]{2,24}(?::\\d{2,5})?(?:/[^\\s<>"'\`]{0,2000})?`,
   "gu",
 );
 // Characters that end a sentence, not a link.

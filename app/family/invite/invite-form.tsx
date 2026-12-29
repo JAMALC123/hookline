@@ -64,7 +64,7 @@ export default function InviteForm({ me, places }: { me: string; places: number 
     );
   }
   return (
-    <form onSubmit={submit} noValidate className="flex flex-col gap-5">
+    <form method="dialog" onSubmit={submit} noValidate className="flex flex-col gap-5">
       <div>
         <h1>Who would you like to invite?</h1>
         <p className="mt-3 text-lg">You&apos;ll get a link to send them. They join for themselves, and you can&apos;t see anything until they do.</p>

@@ -30,7 +30,7 @@ export default function BeforeYouStart({ drill, starting, error, onStart }: {
   }
 
   return (
-    <form onSubmit={submit} className="check-grid">
+    <form method="dialog" onSubmit={submit} className="check-grid">
       <div className="lg:pt-6">
         <p aria-hidden="true" className="spot-pop text-7xl leading-none lg:text-8xl">{EMOJI[drill.id]}</p>
         <h1 className="mt-5">{drill.title}</h1>

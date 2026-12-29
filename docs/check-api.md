@@ -94,7 +94,7 @@ It can still be got round with several real email addresses on several devices o
 ## Known limits, for 2.7 and later
 
 - Screenshots share the 10-second budget: reading takes up to 5 s, leaving less time for the stronger model. Measure in 2.7.
-- On a timeout the person gets "try again" at 10 s, but the check finishes in the background (it stops itself at about 9 s), so it is still paid for.
+- On a timeout the person gets "try again" at 10 s. The AI call in progress is stopped and no second one starts, so little is spent. The check stops itself at about 9 s anyway.
 - Plan says 5 MB images. Vercel caps request bodies at 4.5 MB on our plan, so the limit is 4 MB. 2.8 should shrink large screenshots in the browser before sending.
 - People behind one shared address (a care home, an office, some mobile networks) share 20 an hour. Signed-in users can get their own limit later.
 - The IP headers are trusted because Vercel overwrites them. On any other host this must be revisited.

@@ -186,7 +186,7 @@ export default function DrillEnd({ drill, result, progress, openDrills, drillCou
           {d.signs.length > 0 && (
             <section>
               <h2 className="text-2xl font-bold leading-tight">The signs</h2>
-              {score && <p className="mt-1">{score} Tap one to see why it matters.</p>}
+              {score && <p className="mt-1">{score} Tap {d.signs.length === 1 ? "it" : "one"} to see why it matters.</p>}
               <ul className="mt-2 divide-y-2 divide-neutral-200">{signs.map((s) => <SignRow key={s.id} sign={s} />)}</ul>
             </section>
           )}

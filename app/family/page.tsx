@@ -240,7 +240,7 @@ const EXAMPLE: Room[] = [
 
 const GET = [
   { title: "Agree a safe word", text: "A 5-minute guide to a word only your family knows, for the day someone rings sounding just like one of you." },
-  { title: "Practise together", text: "All 10 Spot the Scam drills for everyone, with a new one to talk about each week." },
+  { title: "Practise together", text: "All 10 Spot the Scam drills for everyone, with a different one to talk about each week." },
   { title: "Check anything", text: "Everyone can check as many messages as they like, and your family never sees them." },
   { title: "Keep it on the fridge", text: "A card to print, with what to do when a call feels wrong and who to ring." },
 ];

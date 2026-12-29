@@ -7,14 +7,14 @@ import Street from "./street";
 /** light: dark words on white, for the calm pages. here: the help link is left out on the help pages themselves. */
 export function SiteHeader({ light, here }: { light?: boolean; here?: "scammed" }) {
   return (
-    <header className={`home-header ${light ? "is-light" : ""}`}>
+    <header className={`home-header ${light ? "is-light" : ""} ${here === "scammed" ? "is-help" : ""}`}>
       {here !== "scammed" && <Link href="/scammed" className="home-help">Been scammed? Get help now</Link>}
       <HomeLink />
       <nav aria-label="Main">
         <Link href="/spot-the-scam" className="home-link home-wide">Spot the Scam</Link>
         <Link href="/family" className="home-link">Family</Link>
-        <Link href="/account" className="home-link">Your account</Link>
       </nav>
+      <Link href="/account" className="home-link">Your account</Link>
     </header>
   );
 }
@@ -58,7 +58,7 @@ export function Calm({ top, children }: { top: React.ReactNode; children: React.
         <div className="calm-top"><div className="home-wrap">{top}</div></div>
         <div className="home-wrap">{children}</div>
       </main>
-      <FootBar />
+      <footer><FootBar /></footer>
     </>
   );
 }

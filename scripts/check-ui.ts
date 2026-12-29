@@ -1,5 +1,5 @@
 // Offline checks for the Check page's words (plan step 2.8). Run: npm run check:ui
-import { readFileSync } from "node:fs";
+import { readFileSync, readdirSync } from "node:fs";
 import { CLIENT_ERRORS, LEVEL_COPY, SCAM_TYPE_LABEL, shareText, waitText } from "../lib/check-ui";
 import { SCAM_TYPES, VERIFY_LINE, type Verdict } from "../lib/verdict";
 
@@ -65,7 +65,17 @@ check("no-red-flags share keeps the verify line", sharedClear.includes(VERIFY_LI
 check('no-red-flags share never says "safe"', !SAFE.test(sharedClear));
 check("no-red-flags share has no Type line", !sharedClear.includes("Type:"));
 
-// 5. Wait times.
+// 5. A tap before the page has loaded must never put a message or an email in the web address (see the note in check-form.tsx).
+const forms = readdirSync("app", { recursive: true, encoding: "utf8" })
+  .filter((f) => f.endsWith(".tsx"))
+  .flatMap((f) => (readFileSync(`app/${f}`, "utf8").match(/<form\b.{0,40}/g) ?? []).map((tag) => ({ f, tag })));
+const loose = forms.filter((x) => !x.tag.startsWith('<form method="dialog"')).map((x) => x.f);
+check("no form can be sent by the browser itself", forms.length >= 9 && loose.length === 0, loose.join(", "));
+const boxes = ["app/check-form.tsx", "app/account/sign-in-form.tsx", "app/family/name-field.tsx"].map((f) => readFileSync(f, "utf8"));
+check("the message, email and name boxes have no name to send", boxes.every((s) => !/^\s*name=/m.test(s)));
+check("those boxes keep what was typed before the page loaded", boxes.every((s) => s.includes("useTypedEarly<")));
+
+// 6. Wait times.
 check("waitText 40 min", waitText(2400) === "in about 40 minutes", waitText(2400));
 check("waitText bad input", waitText(NaN) === "later" && waitText(null) === "later");
 check("waitText 30 s", waitText(30) === "in a minute");

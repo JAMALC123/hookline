@@ -35,6 +35,7 @@ Re-check before launch, then every six months, and change `CHECKED` in `lib/wors
 | Threats to share private photos: don't pay, 101, StopNCII | [Report Fraud](https://www.reportfraud.police.uk/sextortion/), [Police Scotland](https://www.scotland.police.uk/advice/cybercrime/sextortion/) |
 | FCA 0800 111 6768, can't get money back; "we'll recover your money" scams | [FCA](https://www.fca.org.uk/consumers/report-scam-us), [FCA on recovery scams](https://www.fca.org.uk/consumers/recovery-room-scams) |
 | Victim Support: England and Wales, Scotland, Northern Ireland | [Stop! Think Fraud](https://stopthinkfraud.campaign.gov.uk/recovery-from-fraud/get-support-after-fraud/) |
+| Victim Support Scotland 0800 160 1985: 8am to 8pm Monday to Friday, 10am to 4pm at weekends, closed some bank holidays (read 29 December 2026) | [Victim Support Scotland](https://victimsupport.scot/) |
 | Samaritans 116 123, free, day and night | [Samaritans](https://www.samaritans.org/how-we-can-help-you/contact) |
 
 Our own judgement, not from a source: the words to say to the bank, freezing a card in the banking app, not paying to get a hacked account back, and never sending a safe word in a message.

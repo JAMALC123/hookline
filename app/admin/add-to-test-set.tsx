@@ -27,7 +27,7 @@ export default function AddToTestSet({ id, cleaned, guess }: { id: string; clean
 
   const field = "rounded-lg border-2 border-neutral-500 bg-white p-2";
   return (
-    <form onSubmit={save} className="mt-3 flex flex-col gap-3 rounded-lg bg-blue-50 p-3">
+    <form method="dialog" onSubmit={save} className="mt-3 flex flex-col gap-3 rounded-lg bg-blue-50 p-3">
       <label className="font-semibold">
         This copy is kept for good. Take out any names, addresses or personal details still in it.
         <textarea className={`${field} mt-2 w-full font-mono font-normal`} rows={6} value={text} onChange={(e) => setText(e.target.value)} required maxLength={10_000} spellCheck={false} />
