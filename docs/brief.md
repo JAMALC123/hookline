@@ -15,7 +15,7 @@ Adults who get scam texts, emails and calls, and the families who worry about th
 5. Scam Radar: weekly UK scam briefing.
 6. Worst-day plan (free): step by step after a scam.
 
-Pricing: Personal £3.99/month. Family £6.99/month or £69/year. Organisation plans later.
+Pricing: Personal £3.99/month. Family £14.99/month or £129/year. Organisation plans later.
 
 ## Verdict rules (Check)
 - NEVER say "safe". Best verdict: "No red flags found, but verify through the official route."
