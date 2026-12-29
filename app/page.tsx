@@ -1,13 +1,17 @@
-// The front page: the checker (plan step 2.8) first, then how it works, Spot the Scam and the worst-day guides.
+// The front page: the checker (plan step 2.8) first, then how it works, this week's Scam Radar, Spot the Scam and the
+// worst-day guides.
 // The page shell is static; the form is a client component. How it looks, and why: docs/design.md.
 import type { Metadata } from "next";
 import Link from "next/link";
 import { BRAND } from "@/lib/brand";
 import { freeLimits } from "@/lib/free-limit";
+import { dayText } from "@/lib/radar/edition";
+import { latest } from "@/lib/radar/editions";
 import { LEVEL_COPY, allowanceText, type Level } from "@/lib/check-ui";
 import CheckForm, { LevelIcon } from "./check-form";
 import Chat from "./home/chat";
 import Story from "./home/story";
+import Dish, { DishKey } from "./radar/dish";
 import { FootBar, SiteHeader } from "./site";
 import Street from "./street";
 
@@ -20,6 +24,7 @@ const ANSWERS: { level: Level; look: string }[] = [
 ];
 
 export default function Home() {
+  const radar = latest();
   return (
     <div className="home">
       <SiteHeader />
@@ -54,6 +59,24 @@ export default function Home() {
                 </li>
               ))}
             </ul>
+          </section>
+
+          <section className="home-radar" aria-labelledby="radar">
+            <div className="home-wrap">
+              <div>
+                <h2 id="radar" className="home-h2">Scams going round the UK</h2>
+                {/* The date stays beside it, so a late edition never passes for this week's. */}
+                <p className="home-lead">From our Scam Radar, week of {dayText(radar.week)}.</p>
+                <ol>
+                  {radar.stories.map((s, i) => <li key={s.id}><span aria-hidden="true" className="radar-n">{i + 1}</span>{s.title}</li>)}
+                </ol>
+                <Link href="/radar" className="btn-go mt-8">See how they work<Arrow /></Link>
+              </div>
+              <div className="home-dish">
+                <DishKey />
+                <Dish edition={radar} links={false} />
+              </div>
+            </div>
           </section>
 
           <section className="home-spot" aria-labelledby="spot">

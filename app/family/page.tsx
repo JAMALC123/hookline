@@ -6,6 +6,8 @@ import { Suspense } from "react";
 import { beatenText, lastText, listNames, MAX_PEOPLE, nextStep, thisWeek, wordText, type Family, type Person } from "@/lib/family";
 import { myFamily } from "@/lib/family-db";
 import { currentPlan } from "@/lib/plan";
+import { dayText } from "@/lib/radar/edition";
+import { latest } from "@/lib/radar/editions";
 import { PLANS, PLANS_LAUNCH } from "@/lib/plans";
 import { currentUser } from "@/lib/session";
 import { allDrills } from "@/lib/spot/scenario";
@@ -71,6 +73,7 @@ function Hub({ family, now }: { family: Family; now: Date }) {
   const free = MAX_PEOPLE - rooms.length;
   const next = nextStep(family);
   const week = thisWeek(now);
+  const radar = latest();
   const drill = allDrills().get(week.drill)!;
   const drills = allDrills().size;
   const total = people.reduce((n, p) => n + (p.beaten ?? 0), 0);
@@ -85,7 +88,7 @@ function Hub({ family, now }: { family: Family; now: Date }) {
             <p className="mt-4 text-2xl font-bold">{others.length ? `${listNames(others)} ${others.length === 1 ? "is" : "are"} home too.` : "Your house is ready. Who's moving in?"}</p>
             {!active && (
               <p className="mt-5 rounded-2xl bg-amber-100 p-4 text-lg font-semibold text-black">
-                {mine ? "Your Family plan has ended." : "This family's plan has ended."} Everyone keeps their place here. The paid drills and unlimited checks are off until it starts again.
+                {mine ? "Your Family plan has ended." : "This family's plan has ended."} Everyone keeps their place here. The paid drills, the full Scam Radar and unlimited checks are off until it starts again.
               </p>
             )}
             <div className="check-card mt-6">
@@ -168,6 +171,19 @@ function Hub({ family, now }: { family: Family; now: Date }) {
           </figure>
         </section>
 
+        <section aria-labelledby="radar" className="home-wrap">
+          <div className="hub-pair">
+            <div>
+              <h2 id="radar" className="home-h2">On the Scam Radar</h2>
+              <p className="home-lead">Week of {dayText(radar.week)}.</p>
+              <ol className="mt-5 flex flex-col gap-3">
+                {radar.stories.map((s, i) => <li key={s.id} className="flex items-center gap-4 text-xl font-bold"><span aria-hidden="true" className="radar-n">{i + 1}</span>{s.title}</li>)}
+              </ol>
+            </div>
+            <Link href="/radar" className="btn-primary">{active ? "Read the Scam Radar" : "See the Scam Radar"}</Link>
+          </div>
+        </section>
+
         <section aria-labelledby="word" className="home-wrap">
           <div className="hub-pair">
             <div>
@@ -242,6 +258,7 @@ const GET = [
   { title: "Agree a safe word", text: "A 5-minute guide to a word only your family knows, for the day someone rings sounding just like one of you." },
   { title: "Practise together", text: "All 10 Spot the Scam drills for everyone, with a new one to talk about each week." },
   { title: "Check anything", text: "Everyone can check as many messages as they like, and your family never sees them." },
+  { title: "Know what's going round", text: "The Scam Radar, every Monday: how this week's scams work, how to spot them, and a message to send the family." },
   { title: "Keep it on the fridge", text: "A card to print, with what to do when a call feels wrong and who to ring." },
 ];
 

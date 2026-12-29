@@ -860,7 +860,7 @@
   }
   /* Keeps the words off the rooftops. */
   .hub-words {
-    padding-bottom: clamp(12rem, 21vw, 19rem);
+    padding-bottom: clamp(11rem, 19.5vw, 19rem);
   }
 }
 .hub-rest {
@@ -993,6 +993,384 @@
   }
 }
 
+/* ---------- The Scam Radar (docs/scam-radar.md): lights in the sky over the street ---------- */
+.radar-top {
+  overflow: hidden;
+}
+.radar-top .street {
+  position: absolute;
+  inset-inline: 0;
+  bottom: 0;
+  z-index: 2;
+  margin: 0;
+  pointer-events: none;
+}
+/* The words are in front of the street, and the radar rises from behind it. */
+.radar-top > .home-wrap {
+  display: grid;
+  gap: 2.5rem;
+}
+.radar-words {
+  position: relative;
+  z-index: 3;
+}
+.radar-dish {
+  position: relative;
+  z-index: 1;
+  width: min(100%, 50rem);
+  margin-inline: auto;
+  align-self: end;
+  margin-bottom: clamp(7rem, 13.5vw, 12.5rem);
+}
+.dish {
+  container-type: inline-size;
+  position: relative;
+  aspect-ratio: 1160 / 600;
+}
+.dish-face {
+  position: absolute;
+  inset: 20% 8.62% 0;
+  overflow: hidden;
+  border-radius: 50% 50% 0 0 / 100% 100% 0 0;
+  background: radial-gradient(circle at 50% 100%, rgb(255 211 160 / 0.5), rgb(190 150 255 / 0.32) 42%, rgb(130 110 235 / 0.22) 100%);
+}
+.dish-sweep {
+  position: absolute;
+  inset: 0 0 -100%;
+  border-radius: 50%;
+  background: conic-gradient(transparent 0 78%, rgb(255 227 188 / 0.75) 100%);
+  opacity: 0;
+}
+.dish-lines {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  fill: none;
+  stroke: #c9c0ff;
+  stroke-width: 2.5;
+}
+.dish-spoke {
+  opacity: 0.35;
+}
+.dish-way {
+  position: absolute;
+  font-weight: 700;
+}
+.blip {
+  display: inline-grid;
+  place-items: center;
+  border-radius: 50%;
+}
+.dish .blip {
+  position: absolute;
+  translate: -50% -50%;
+}
+.blip.is-now {
+  width: clamp(1.85rem, 8cqw, 3.6rem);
+  height: clamp(1.85rem, 8cqw, 3.6rem);
+  background: #ffe9c4;
+  color: var(--ink);
+  font-size: clamp(1.15rem, 4cqw, 1.7rem);
+  font-weight: 800;
+  line-height: 1;
+  box-shadow: 0 0 3.6cqw 0.7cqw rgb(255 211 160 / 0.7);
+}
+.blip.is-still {
+  width: clamp(0.8rem, 3cqw, 1.3rem);
+  height: clamp(0.8rem, 3cqw, 1.3rem);
+  background: #ffd3a0;
+  box-shadow: 0 0 0.9rem rgb(255 211 160 / 0.7);
+}
+.blip.is-soon {
+  width: clamp(0.8rem, 3cqw, 1.3rem);
+  height: clamp(0.8rem, 3cqw, 1.3rem);
+  border: 3px solid #ffd3a0;
+}
+.dish-key {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.25rem 1.5rem;
+  margin-bottom: 0.75rem;
+  font-weight: 600;
+}
+.dish-key li {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+.dish-key .blip {
+  width: 1.15rem;
+  height: 1.15rem;
+}
+.dish-key .blip.is-now {
+  width: 1.5rem;
+  height: 1.5rem;
+  box-shadow: 0 0 0.9rem rgb(255 211 160 / 0.7);
+}
+@media (min-width: 1024px) {
+  .radar-top > .home-wrap {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr);
+    gap: clamp(1.5rem, 3vw, 4rem);
+  }
+  /* Keeps the words off the rooftops. */
+  .radar-words {
+    padding-bottom: clamp(11rem, 19.5vw, 19rem);
+  }
+}
+.radar-pick {
+  display: flex;
+  min-height: 3.5rem;
+  align-items: center;
+  gap: 1rem;
+  border-radius: 1rem;
+  padding: 0.6rem;
+  margin-inline: -0.6rem;
+}
+.radar-pick:hover {
+  background: #eef2ff;
+}
+/* The same light as on the radar, for the story's number. */
+.radar-n {
+  display: inline-grid;
+  width: 2.75rem;
+  height: 2.75rem;
+  flex: none;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--ink);
+  color: #ffe9c4;
+  font-size: 1.35rem;
+  font-weight: 800;
+  line-height: 1;
+}
+.radar-n.is-big {
+  width: clamp(3.5rem, 6vw, 5.5rem);
+  height: clamp(3.5rem, 6vw, 5.5rem);
+  font-size: clamp(1.9rem, 3.4vw, 3rem);
+}
+.radar-story {
+  display: grid;
+  gap: 2.5rem;
+  margin-block: 2rem 2.5rem;
+}
+@media (min-width: 1024px) {
+  .radar-story {
+    grid-template: "example facts" auto "example signs" 1fr / minmax(0, 27rem) minmax(0, 1fr);
+    gap: 2.75rem clamp(3rem, 6vw, 6rem);
+    margin-block: 2.75rem 3rem;
+  }
+  .radar-example { grid-area: example; }
+  .radar-facts { grid-area: facts; }
+  .radar-signs { grid-area: signs; }
+}
+@media (min-width: 1024px) and (min-height: 760px) {
+  /* The example stays beside the words about it. */
+  .radar-example .exhibit {
+    position: sticky;
+    top: 1.5rem;
+  }
+}
+.exhibit figcaption {
+  margin-top: 1rem;
+  text-align: center;
+  color: #404040;
+}
+.exhibit-call {
+  display: grid;
+  justify-items: center;
+  padding-block: 0.5rem 0.75rem;
+  text-align: center;
+}
+.exhibit-call span {
+  display: grid;
+  width: 5rem;
+  height: 5rem;
+  margin-bottom: 0.6rem;
+  place-items: center;
+  border-radius: 50%;
+  background: #6d28d9;
+  color: #fff;
+}
+.exhibit-call svg {
+  width: 3rem;
+}
+.exhibit-web,
+.exhibit-paper {
+  overflow: hidden;
+  border-radius: 1.25rem;
+  background: #fff;
+  box-shadow: 0 2rem 4rem rgb(27 22 80 / 0.2);
+}
+.exhibit-web {
+  border: 10px solid #120e3d;
+  background: #120e3d;
+}
+.exhibit-paper {
+  padding: 1.5rem;
+}
+.exhibit-bar {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  background: #120e3d;
+  padding: 0.35rem 0.4rem 0.9rem;
+}
+.exhibit-bar i {
+  width: 0.7rem;
+  height: 0.7rem;
+  flex: none;
+  border-radius: 50%;
+  background: #6d5fc4;
+}
+.exhibit-bar span {
+  flex: 1;
+  margin-left: 0.5rem;
+  border-radius: 99px;
+  background: #e6e3ff;
+  padding: 0.3rem 1rem;
+  color: #17124a;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.exhibit-shop {
+  background: linear-gradient(100deg, #6d28d9, #1e3a9f);
+  padding: 1.4rem 1.25rem;
+  color: #fff;
+  font-size: 1.9rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1.1;
+}
+.exhibit-body {
+  font-size: 1.35rem;
+  font-weight: 600;
+  line-height: 1.95;
+}
+.exhibit-web .exhibit-body {
+  border-radius: 0 0 0.6rem 0.6rem;
+  background: #fff;
+  padding: 1.25rem 1.25rem 1.75rem;
+}
+.radar-todo {
+  display: grid;
+  gap: 1.5rem 2.5rem;
+  margin-top: 1.25rem;
+  font-size: 1.25rem;
+  font-weight: 600;
+}
+.radar-todo li {
+  display: flex;
+  gap: 1rem;
+}
+.radar-todo span[aria-hidden] {
+  display: grid;
+  width: 2.5rem;
+  height: 2.5rem;
+  flex: none;
+  place-items: center;
+  border-radius: 50%;
+  background: #fff;
+  color: #312e81;
+  font-weight: 800;
+}
+@media (min-width: 900px) {
+  .radar-todo {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .radar-todo li {
+    flex-direction: column;
+  }
+}
+.radar-tel a {
+  color: inherit;
+}
+.radar-evidence {
+  margin-top: 1.25rem;
+}
+.radar-evidence summary {
+  display: inline-flex;
+  min-height: 3rem;
+  cursor: pointer;
+  align-items: center;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 0.25em;
+}
+.radar-evidence summary:focus-visible {
+  outline: 4px solid #60a5fa;
+  outline-offset: 3px;
+}
+.radar-evidence ul {
+  display: grid;
+  gap: 1.5rem;
+  margin-top: 0.75rem;
+  border-radius: 1.25rem;
+  background: rgb(255 255 255 / 0.75);
+  padding: 1.25rem;
+}
+.radar-evidence blockquote {
+  margin-top: 0.5rem;
+  border-left: 4px solid #8b7fd6;
+  padding-left: 0.9rem;
+}
+.radar-date {
+  display: inline-block;
+  margin-bottom: 1rem;
+  border-radius: 0.75rem;
+  border-top: 0.6rem solid #6d28d9;
+  background: #ece7ff;
+  padding: 0.4rem 1.1rem 0.5rem;
+  font-size: 1.35rem;
+  font-weight: 800;
+}
+.radar-send {
+  position: relative;
+  border-radius: 1.6rem 1.6rem 0.4rem 1.6rem;
+  background: #6d28d9;
+  color: #fff;
+  padding: 1.25rem 1.5rem;
+  font-size: 1.25rem;
+}
+/* On the front page: the radar in the night sky, over the edge of the next part. */
+.home-radar {
+  overflow: hidden;
+  background: linear-gradient(#17124a, #2a2180);
+  color: #fff;
+  padding-top: clamp(3.5rem, 7vw, 6rem);
+}
+.home-radar .home-wrap {
+  display: grid;
+  gap: 3rem;
+}
+.home-radar ol {
+  display: grid;
+  gap: 1rem;
+  margin-top: 1.75rem;
+  font-size: 1.3rem;
+  font-weight: 700;
+}
+.home-radar ol li {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+.home-radar .radar-n {
+  background: #ffe9c4;
+  color: var(--ink);
+}
+@media (min-width: 900px) {
+  .home-radar .home-wrap {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+    align-items: end;
+  }
+  .home-radar .home-wrap > :first-child {
+    padding-bottom: clamp(3.5rem, 7vw, 6rem);
+  }
+}
+
 /* ---------- Movement ---------- */
 @media (prefers-reduced-motion: no-preference) {
   .btn-go,
@@ -1014,6 +1392,13 @@
   /* The family's lights come on, one after another, once. */
   .pane.is-home {
     animation: pane-on 0.45s ease-out backwards;
+  }
+  /* The radar's light crosses the sky once, and each scam lights up as it passes. */
+  .dish-sweep {
+    animation: dish-sweep 1.9s 0.3s ease-in-out;
+  }
+  .dish .blip {
+    animation: blip-on 0.45s cubic-bezier(0.2, 0.9, 0.3, 1.4) backwards;
   }
   .story-steps li {
     transition: color 0.3s;
@@ -1057,6 +1442,14 @@
 }
 @keyframes pane-on {
   from { background: #241d66; box-shadow: none; }
+}
+@keyframes dish-sweep {
+  from { transform: rotate(-90deg); opacity: 1; }
+  85% { opacity: 1; }
+  to { transform: rotate(110deg); opacity: 0; }
+}
+@keyframes blip-on {
+  from { opacity: 0; scale: 0.2; }
 }
 @keyframes st-sink {
   from { transform: translateY(24px); }

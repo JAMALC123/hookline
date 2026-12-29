@@ -12,6 +12,7 @@ export function SiteHeader({ light, here }: { light?: boolean; here?: "scammed" 
       <HomeLink />
       <nav aria-label="Main">
         <Link href="/spot-the-scam" className="home-link home-wide">Spot the Scam</Link>
+        <Link href="/radar" className="home-link home-wide">Scam Radar</Link>
         <Link href="/family" className="home-link">Family</Link>
         <Link href="/account" className="home-link">Your account</Link>
       </nav>
@@ -27,6 +28,7 @@ export function FootBar() {
         <nav aria-label="Footer">
           <Link href="/" className="home-link">Check a message</Link>
           <Link href="/spot-the-scam" className="home-link">Spot the Scam</Link>
+          <Link href="/radar" className="home-link">Scam Radar</Link>
           <Link href="/family" className="home-link">Family</Link>
           <Link href="/scammed" className="home-link">Been scammed?</Link>
           <Link href="/account" className="home-link">Your account</Link>

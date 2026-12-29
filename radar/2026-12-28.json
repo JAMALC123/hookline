@@ -1,0 +1,334 @@
+{
+  "week": "2026-12-28",
+  "checked": "2026-12-29",
+  "stories": [
+    {
+      "id": "bank-call",
+      "title": "Fake calls from your bank's fraud team",
+      "by": "call",
+      "facts": [
+        {
+          "text": "Someone rings and says they're from your bank's fraud team. They say your account has been broken into, and you have to act now.",
+          "from": ["bbc"]
+        },
+        {
+          "text": "On 23 December, police in Northern Ireland warned about two banking scams. The victims believed they were talking to genuine customer service staff. Between them, they lost more than £800,000.",
+          "from": ["psni"]
+        },
+        {
+          "text": "In Derbyshire, a 79-year-old woman posted £2,000 in cash to a caller like this. She told the police, and they got it back for her with Royal Mail.",
+          "from": ["bbc"]
+        }
+      ],
+      "example": {
+        "form": "call",
+        "sender": "Your bank?",
+        "text": "Hello, this is the fraud team at your bank. {1|Someone is taking money from your account right now.} We need you to {2|move it to a safe account today.} If the bank asks, {3|say it's for a holiday.}"
+      },
+      "signs": [
+        {"title": "It starts with a scare", "text": "Bad news makes it hard to think. That's why they open with it."},
+        {"title": "They want your money moved", "text": "“Safe account” is the scammer's phrase. The account is theirs."},
+        {"title": "They tell you what to say", "text": "They want you to lie, so that bank staff don't step in."}
+      ],
+      "todo": [
+        "Hang up. You don't have to be polite or give a reason.",
+        "Ring your bank yourself. Dial 159, or use the number on the back of your card.",
+        "Never share a code or approve a payment because a caller asks you to."
+      ],
+      "real": [
+        {"text": "Your bank and the police will never ask you to move money to a “safe account”.", "from": ["crimestoppers"]},
+        {"text": "159 never rings you. You ring it.", "from": ["stop-scams"]}
+      ],
+      "guide": "bank-transfer",
+      "drill": "safe-account",
+      "sources": [
+        {
+          "id": "psni",
+          "publisher": "psni",
+          "title": "Police urge vigilance following recent reports of banking scams",
+          "url": "https://www.psni.police.uk/latest-news/police-urge-viligance-following-recent-reports-banking-scams",
+          "date": "2026-12-23",
+          "quotes": [
+            "two recent reports of banking scams, amounting to combined losses of more than £800,000",
+            "believed they had been contacted by genuine customer service advisors",
+            "Never approve a payment or new payee at someone else's request."
+          ]
+        },
+        {
+          "id": "bbc",
+          "publisher": "bbc",
+          "title": "Woman sent £2k in cash to phone scammers",
+          "url": "https://www.yahoo.com/news/world/articles/woman-sent-2k-cash-phone-113428742.html",
+          "date": "2026-12-27",
+          "quotes": [
+            "scammers pretending to be from Nationwide's fraud department",
+            "almost scammed out of £2,000 by fraudsters claiming her bank accounts had been breached",
+            "the 79-year-old woman was contacted earlier this month by scammers",
+            "officers worked with Royal Mail to intercept the parcel and return the money to the victim",
+            "needed to act quickly to withdraw funds to be moved to a ‘safe account’"
+          ]
+        },
+        {
+          "id": "crimestoppers",
+          "publisher": "crimestoppers",
+          "title": "Protecting yourself against financial fraud",
+          "url": "https://crimestoppers-uk.org/keeping-safe/fraud/protecting-yourself-against-financial-fraud",
+          "date": null,
+          "quotes": [
+            "Your bank or the police will never:",
+            "Ask you to transfer money to a safe account for fraud reasons, even if they say it is in your name."
+          ]
+        },
+        {
+          "id": "stop-scams",
+          "publisher": "stop-scams",
+          "title": "Get help now: 159",
+          "url": "https://stopscamsuk.org.uk/campaign/get-help-now/",
+          "date": null,
+          "quotes": ["can't be faked so 159 will never call you"]
+        }
+      ]
+    },
+    {
+      "id": "hotel-messages",
+      "title": "WhatsApp messages about your hotel booking",
+      "by": "text",
+      "facts": [
+        {
+          "text": "A WhatsApp message arrives about a hotel stay you have coming up. It asks for your personal and bank details to confirm the booking.",
+          "from": ["which"]
+        },
+        {"text": "It can look real. One person told Which? that theirs had their booking details and home address in it.", "from": ["which"]},
+        {
+          "text": "Premier Inn has told guests that someone got into their names, contact details and stay dates. It said no card details were taken.",
+          "from": ["premier-inn"]
+        },
+        {"text": "Travelodge says someone may have got hold of some of its customers' information too.", "from": ["travelodge"]}
+      ],
+      "example": {
+        "form": "chat",
+        "sender": "Hotel reception",
+        "text": "Hello Sam, this is reception, about {1|your stay on 9 January}. Your booking isn't confirmed yet. {2|Please check your card at stay-confirm.example} or {3|we'll release your room tonight.}"
+      },
+      "signs": [
+        {"title": "It knows about your booking", "text": "Real details don't make a message real. They can come from a hacked booking system."},
+        {"title": "It wants your card, by a link", "text": "You've already booked. The link goes to the scammer's website, not the hotel's."},
+        {"title": "It rushes you", "text": "Losing your room tonight is there to stop you ringing the hotel first."}
+      ],
+      "todo": [
+        "Don't tap the link, and don't reply.",
+        "Look at your booking in the hotel's own app or website. Or ring the hotel, using the number on its website.",
+        "In WhatsApp, tap the number at the top. Then choose “Block”, and “Block and report”."
+      ],
+      "real": [
+        {
+          "text": "Premier Inn says it doesn't message guests first on WhatsApp. It never asks for payment by a link there or in an email.",
+          "from": ["premier-inn"]
+        }
+      ],
+      "guide": "card",
+      "sources": [
+        {
+          "id": "which",
+          "publisher": "which",
+          "title": "The latest scam alerts from Which?",
+          "url": "https://www.which.co.uk/news/article/the-latest-scam-alerts-from-which-aBRLy2b02WkC",
+          "date": "2026-12-21",
+          "quotes": [
+            "WhatsApp messages are being received claiming to be linked to an upcoming stay at Premier Inn.",
+            "ask you to provide your personal and bank details to confirm bookings",
+            "the message included their booking details and home address",
+            "You can report someone on WhatsApp by selecting the number at the top of the message"
+          ]
+        },
+        {
+          "id": "premier-inn",
+          "publisher": "retail-tech",
+          "title": "Customer details exposed as Premier Inn is hit by online security incident",
+          "url": "https://retailtechinnovationhub.com/home/2026/12/11/customer-details-exposed-as-uk-hotel-chain-premier-inn-is-hit-by-online-security-incident",
+          "date": "2026-12-11",
+          "quotes": [
+            "some of their information has been accessed by an unauthorised third party",
+            "Booking information including hotel location and dates of stay",
+            "no payment card details or other financial information was accessed",
+            "we do not proactively use WhatsApp to contact our guests",
+            "will never ask for payment via link over WhatsApp or email"
+          ]
+        },
+        {
+          "id": "travelodge",
+          "publisher": "lbc",
+          "title": "Travelodge hit by suspected cyber attack",
+          "url": "https://www.lbc.co.uk/article/travelodge-cyber-attack-latest-data-breach-5HjdpMt_2/",
+          "date": "2026-12-13",
+          "quotes": [
+            "The hotel chain said an unauthorised party may have obtained some customer information"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "fake-sales",
+      "title": "Fake shops in the January sales",
+      "by": "online",
+      "facts": [
+        {
+          "text": "On Boxing Day, police in North Wales warned about emails, texts and adverts with huge sale discounts. Many have a clock counting down, to rush you.",
+          "from": ["north-wales"]
+        },
+        {"text": "Some people pay and get nothing. Others are sent something worth little or nothing.", "from": ["report-fraud"]},
+        {
+          "text": "Between November 2025 and January 2026, people made more than 14,000 reports of online shopping fraud. Criminals took £18.3 million.",
+          "from": ["report-fraud"]
+        }
+      ],
+      "example": {
+        "form": "web",
+        "sender": "merrowby-winter-sale.example",
+        "top": "Merrowby Home",
+        "text": "Our biggest sale ever. {1|90% off everything.} {2|Ends in 09:58.} {3|Pay by bank transfer and save another 10%.}"
+      },
+      "signs": [
+        {"title": "The price is too good", "text": "See what the same thing costs in shops you know."},
+        {"title": "There's a clock ticking", "text": "It's there so you buy before you check who's selling."},
+        {"title": "They want a bank transfer", "text": "Which? calls this a red flag. Paying by card gives you more protection."}
+      ],
+      "todo": [
+        "Type the shop's address in yourself. Don't tap the advert.",
+        "New shop? Search for its name with the word “reviews” before you buy.",
+        "Pay by card. For anything over £100, a credit card protects you best."
+      ],
+      "real": [],
+      "guide": "card",
+      "sources": [
+        {
+          "id": "north-wales",
+          "publisher": "north-wales-live",
+          "title": "Police warn shoppers to stay vigilant for scams as Boxing Day sales get under way",
+          "url": "https://uk.news.yahoo.com/police-warn-shoppers-stay-vigilant-094908273.html",
+          "date": "2026-12-26",
+          "quotes": [
+            "unexpected emails, texts and social media adverts promoting unbelievable Boxing Day discounts",
+            "being rushed by limited-time offers and countdown timers"
+          ]
+        },
+        {
+          "id": "report-fraud",
+          "publisher": "report-fraud",
+          "title": "Have a Fraud Free Xmas",
+          "url": "https://www.cityoflondon.police.uk/news/city-of-london/news/2026/november/have-a-fraud-free-xmas-report-fraud-warns-as-criminals-stole-18.3-million-through-online-shopping-fraud-last-festive-season/",
+          "date": "2026-11-23",
+          "quotes": [
+            "either never arrived or were replaced with substitute items of little or no value",
+            "Report Fraud received more than 14,000 reports of online shopping fraud",
+            "criminals targeting online shoppers stole £18.3 million",
+            "between 1 November 2025 and 31 January 2026"
+          ]
+        },
+        {
+          "id": "which",
+          "publisher": "which",
+          "title": "Shopping in the sales? How to spot common online scams",
+          "url": "https://www.which.co.uk/news/article/safest-ways-to-shop-in-the-sales-a1Apz7p2CvBJ",
+          "date": "2026-12-15",
+          "quotes": [
+            "It's a red flag if a seller asks you to send them money by bank transfer, gift card or PayPal Friends and Family.",
+            "Credit cards offer the best purchase protection for goods costing over £100"
+          ]
+        }
+      ]
+    }
+  ],
+  "also": [
+    {
+      "title": "Fake Royal Mail cards on your doormat",
+      "text": "They look like a missed delivery card, with a QR code and a small fee to pay. Royal Mail never charges to rearrange a missed delivery.",
+      "by": "door",
+      "source": {
+        "id": "which",
+        "publisher": "which",
+        "title": "The latest scam alerts from Which?",
+        "url": "https://www.which.co.uk/news/article/the-latest-scam-alerts-from-which-aBRLy2b02WkC",
+        "date": "2026-12-07",
+        "quotes": [
+          "Fake missed-delivery cards featuring QR codes take you to fraudulent websites",
+          "ask you for a small fee to rearrange your delivery",
+          "Royal Mail will never ask you to pay to rearrange a missed delivery."
+        ]
+      }
+    },
+    {
+      "title": "A “Sainsbury's” survey with a gift",
+      "text": "An email asks for your feedback. The website offers you a gift, then asks you to pay 99p for it. That's how they get your card details.",
+      "by": "email",
+      "source": {
+        "id": "which",
+        "publisher": "which",
+        "title": "The latest scam alerts from Which?",
+        "url": "https://www.which.co.uk/news/article/the-latest-scam-alerts-from-which-aBRLy2b02WkC",
+        "date": "2026-12-21",
+        "quotes": [
+          "An email claiming to be from Sainsbury's asks for customer feedback and links to a dodgy copycat website.",
+          "The website asks four questions before offering a range of gifts to choose from.",
+          "you're then asked to pay 99p"
+        ]
+      }
+    },
+    {
+      "title": "Fake police calls that show a real number",
+      "text": "The caller says your personal data has got out, and your phone may show a real police number. The police never ask you to move money or withdraw cash. Hang up, then ring 101 from another phone.",
+      "by": "call",
+      "source": {
+        "id": "avon-somerset",
+        "publisher": "avon-somerset-police",
+        "title": "Warning over fraudsters impersonating Avon and Somerset Police officers",
+        "url": "https://www.avonandsomerset.police.uk/news/2026/12/warning-over-fraudsters-impersonating-avon-and-somerset-police-officers",
+        "date": "2026-12-08",
+        "quotes": [
+          "personal data has been compromised",
+          "making calls appear to come from genuine Avon and Somerset Police telephone numbers",
+          "Police will never ask you to move money into a “safe account”.",
+          "Police will never ask you to withdraw cash, purchase goods, buy gift cards, or hand over bank cards",
+          "To check whether a call is genuine, contact police on 101 or, in an emergency, 999."
+        ]
+      }
+    }
+  ],
+  "ahead": [
+    {
+      "when": "January",
+      "title": "Student loan payments",
+      "text": "Watch for a text or email saying there's an urgent problem with a payment. The Student Loans Company never asks for personal or bank details that way.",
+      "by": "text",
+      "source": {
+        "id": "slc",
+        "publisher": "slc",
+        "title": "SLC issues New Year scam warning to students",
+        "url": "https://www.gov.uk/government/news/slc-issues-new-year-scam-warning-to-students",
+        "date": "2026-12-22",
+        "quotes": [
+          "claiming there is an issue with an upcoming payment that needs urgent action",
+          "Ask you to provide your personal or financial information by email or text message."
+        ]
+      }
+    },
+    {
+      "when": "31 January",
+      "title": "The tax return deadline",
+      "text": "Expect fake tax messages before it. HMRC never emails, texts or rings to say you're due a refund.",
+      "by": "email",
+      "source": {
+        "id": "hmrc",
+        "publisher": "hmrc",
+        "title": "Nearly 2,000 Self Assessment scams reported",
+        "url": "https://www.gov.uk/government/news/nearly-2000-self-assessment-scams-reported",
+        "date": "2026-11-17",
+        "quotes": [
+          "contact customers by email, text or phone to tell them they are due a refund or ask them to claim one",
+          "The Self Assessment deadline to file returns and pay any tax owed for the 2025 to 2026 tax year is 31 January 2027."
+        ]
+      }
+    }
+  ],
+  "share": "Scammers are ringing people and pretending to be their bank's fraud team. They ask you to move your money, or even post cash. Your bank will never do that. If you get a call like this, hang up and ring 159."
+}

@@ -21,7 +21,7 @@ Files: `app/family/`, `app/api/family/`, `lib/family.ts` (words), `lib/family-ap
 
 ## What a Family plan opens
 
-`currentPlan()` in `lib/plan.ts` asks the database. With a plan, your own or your family's: all 10 drills, as often as you like, and no monthly limit on checks. The hourly limits still apply to everyone.
+`currentPlan()` in `lib/plan.ts` asks the database. With a plan, your own or your family's: all 10 drills, as often as you like, the whole Scam Radar, and no monthly limit on checks. The hourly limits still apply to everyone.
 
 Payments don't exist yet, so `paid_plans` is changed by hand in the dashboard. **Phase 8:** the Stripe webhook writes to it. It will need a narrow grant for `service_role`: today that key can't touch it.
 

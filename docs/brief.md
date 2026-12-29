@@ -12,7 +12,7 @@ Adults who get scam texts, emails and calls, and the families who worry about th
 2. Scam Gym (paid): AI plays the scammer in short, realistic drills, then a debrief.
 3. Surprise drills (paid): practice emails to family members who opted in themselves.
 4. Family hub (paid): up to 6 people. Shows progress only. Safe-word set-up.
-5. Scam Radar: weekly UK scam briefing.
+5. Scam Radar: weekly UK scam briefing. The first story is free, the rest comes with a plan.
 6. Worst-day plan (free): step by step after a scam.
 
 Pricing: Personal £3.99/month. Family £14.99/month or £129/year. Organisation plans later.
